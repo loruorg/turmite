@@ -40,6 +40,8 @@ cargo test
 
 Tests use PostgreSQL on `127.0.0.1:5433`. To use another server, set `TURMITE_TEST_PG=postgres://user:pass@host:port`.
 
+The web fonts of the site and the dashboard come from `site/scripts/subset-fonts.py`. After new characters in content or UI text, a new font weight or OpenType feature in CSS, or a font update, run `pnpm build && uv run scripts/subset-fonts.py` in `site/` and commit the result.
+
 See [Contributing](https://turmite.com/docs/contributing/).
 
 ## License

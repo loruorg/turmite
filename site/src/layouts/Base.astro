@@ -1,6 +1,6 @@
 ---
-import { Font } from 'astro:assets';
 import '../styles/global.css';
+import Fonts from '../components/Fonts.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 
@@ -59,8 +59,7 @@ const og = new URL('/og.png', site).href;
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Turmite: self-hosted crypto payment gateway" />
     <meta name="twitter:card" content="summary_large_image" />
-    <Font cssVariable="--font-sans" preload />
-    <Font cssVariable="--font-mono" />
+    <Fonts />
     <slot name="head" />
   </head>
   <body>

@@ -22,8 +22,19 @@ const ASSETS: &[Asset] = &[
     Asset { name: "dashboard.css", mime: "text/css; charset=utf-8", body: include_bytes!("../../assets/dashboard.css") },
     Asset { name: "dashboard.js", mime: "text/javascript; charset=utf-8", body: include_bytes!("../../assets/dashboard.js") },
     Asset { name: "checkout.css", mime: "text/css; charset=utf-8", body: include_bytes!("../../assets/checkout.css") },
-    Asset { name: "fonts/inter.woff2", mime: "font/woff2", body: include_bytes!("../../assets/fonts/inter.woff2") },
-    Asset { name: "fonts/jetbrains-mono.woff2", mime: "font/woff2", body: include_bytes!("../../assets/fonts/jetbrains-mono.woff2") },
+    // Written by site/scripts/subset-fonts.py. The ext files load only for characters outside the core.
+    Asset { name: "fonts/inter-core.woff2", mime: "font/woff2", body: include_bytes!("../../assets/fonts/inter-core.woff2") },
+    Asset { name: "fonts/inter-ext.woff2", mime: "font/woff2", body: include_bytes!("../../assets/fonts/inter-ext.woff2") },
+    Asset {
+        name: "fonts/jetbrains-mono-core.woff2",
+        mime: "font/woff2",
+        body: include_bytes!("../../assets/fonts/jetbrains-mono-core.woff2"),
+    },
+    Asset {
+        name: "fonts/jetbrains-mono-ext.woff2",
+        mime: "font/woff2",
+        body: include_bytes!("../../assets/fonts/jetbrains-mono-ext.woff2"),
+    },
     Asset { name: "favicon.svg", mime: "image/svg+xml", body: include_bytes!("../../assets/favicon.svg") },
 ];
 

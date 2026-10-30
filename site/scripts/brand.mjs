@@ -34,7 +34,7 @@ function n(v) {
 }
 
 // Wordmark outlines: Inter, weight 600, tracking -0.025em.
-const interWoff2 = path.join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
+const interWoff2 = path.join(root, 'scripts/fonts/inter-latin-wght-normal.woff2');
 const interTtf = Buffer.from(await wawoff2.decompress(fs.readFileSync(interWoff2)));
 const inter = fontkit.create(interTtf);
 function textPath(str, { weight = 600, size = 100, x = 0, y = 0, tracking = -0.025 } = {}) {
