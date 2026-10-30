@@ -4,10 +4,12 @@ import interExt from '../fonts/inter-ext.woff2?url';
 import interCore from '../fonts/inter-core.woff2?url';
 import jetbrainsMonoExt from '../fonts/jetbrains-mono-ext.woff2?url';
 import jetbrainsMonoCore from '../fonts/jetbrains-mono-core.woff2?url';
+interface Props { interPreload?: boolean; jetbrainsMonoPreload?: boolean; }
+const { interPreload = true, jetbrainsMonoPreload = true } = Astro.props;
 const interCss = `@font-face{font-family:"Inter";src:url(${interExt}) format("woff2");font-display:swap;font-weight:400 900;font-style:normal;unicode-range:U+00A4,U+00A6-00A8,U+00AF,U+00B2-00B4,U+00B8-00B9,U+02BB,U+02C6,U+02DA,U+02DC,U+2032-2033,U+2191,U+2193}@font-face{font-family:"Inter";src:url(${interCore}) format("woff2");font-display:swap;font-weight:400 900;font-style:normal;unicode-range:U+0000,U+0020-007E,U+00A0-00A3,U+00A5,U+00A9-00AC,U+00AE,U+00B0-00B1,U+00B5-00B7,U+00BA-00FF,U+0131,U+0152-0153,U+02BC,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+FEFF}@font-face{font-family:"Inter fallback";src:local("Arial");font-display:swap;font-weight:100 900;font-style:normal;size-adjust:107.1194%;ascent-override:90.4365%;descent-override:22.518%;line-gap-override:0%;}:root{--font-sans:"Inter","Inter fallback",system-ui,sans-serif;}`;
 const jetbrainsMonoCss = `@font-face{font-family:"JetBrains Mono";src:url(${jetbrainsMonoExt}) format("woff2");font-display:swap;font-weight:400 800;font-style:normal;unicode-range:U+00A1-00A7,U+00A9-00AC,U+00AE,U+00B0-00B3,U+00B5-00BF,U+00D7,U+00DF,U+00E6,U+00F0,U+00F7-00F8,U+00FE,U+0131,U+0153,U+02BC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}@font-face{font-family:"JetBrains Mono";src:url(${jetbrainsMonoCore}) format("woff2");font-display:swap;font-weight:400 800;font-style:normal;unicode-range:U+000D,U+0020-007E,U+00A0,U+00A8,U+00AD,U+00AF,U+00B4,U+00C0-00D6,U+00D8-00DE,U+00E0-00E5,U+00E7-00EF,U+00F1-00F6,U+00F9-00FD,U+00FF,U+0102,U+0152,U+02C6,U+02DA,U+02DC,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+2026,U+FEFF}@font-face{font-family:"JetBrains Mono fallback";src:local("Courier New");font-display:swap;font-weight:100 800;font-style:normal;size-adjust:99.9837%;ascent-override:102.0166%;descent-override:30.0049%;}:root{--font-mono:"JetBrains Mono","JetBrains Mono fallback",ui-monospace,monospace;}`;
 ---
 <style is:inline set:html={interCss} />
-<link rel="preload" href={interCore} as="font" type="font/woff2" crossorigin />
+{interPreload && <link rel="preload" href={interCore} as="font" type="font/woff2" crossorigin />}
 <style is:inline set:html={jetbrainsMonoCss} />
-<link rel="preload" href={jetbrainsMonoCore} as="font" type="font/woff2" crossorigin />
+{jetbrainsMonoPreload && <link rel="preload" href={jetbrainsMonoCore} as="font" type="font/woff2" crossorigin />}

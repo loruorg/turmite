@@ -283,7 +283,7 @@ def js_name(fam: Family, part: str) -> str:
 def site_component(ranges: dict) -> str:
     """The <head> part that the Astro Fonts API made before: an inline style per family and the
     preload. Inline and not minified: Vite's CSS minifier rounds the fallback metrics."""
-    imports, consts, tags = [], [], []
+    imports, consts, tags, props = [], [], [], []
     for fam in FAMILIES:
         imports += [f"import {js_name(fam, p)} from '../fonts/{fam.slug}-{p}.woff2?url';" for p in PARTS]
         rules = face_rules(fam, ranges[fam.slug], lambda p: "${" + js_name(fam, p) + "}")
@@ -293,11 +293,17 @@ def site_component(ranges: dict) -> str:
         consts.append(f"const {var} = `{''.join(rules)}`;")
         tags.append(f"<style is:inline set:html={{{var}}} />")
         if fam.preload:
-            tags.append(f'<link rel="preload" href={{{js_name(fam, "core")}}} as="font" type="font/woff2" crossorigin />')
+            # A page without this family turns its preload off: <Fonts interPreload={false} />.
+            prop = js_name(fam, "preload")
+            props.append(prop)
+            tags.append(f'{{{prop} && <link rel="preload" href={{{js_name(fam, "core")}}} as="font" type="font/woff2" crossorigin />}}')
     return "\n".join([
         "---",
         "// Made by scripts/subset-fonts.py. Do not edit: change the script and run it again.",
-        *imports, *consts, "---", *tags,
+        *imports,
+        f"interface Props {{ {' '.join(f'{p}?: boolean;' for p in props)} }}",
+        f"const {{ {', '.join(f'{p} = true' for p in props)} }} = Astro.props;",
+        *consts, "---", *tags,
     ]) + "\n"
 
 
