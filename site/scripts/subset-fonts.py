@@ -79,8 +79,9 @@ FAMILIES = [
            'src:local("Arial");font-display:swap;font-weight:100 900;font-style:normal;'
            "size-adjust:107.1194%;ascent-override:90.4365%;descent-override:22.518%;line-gap-override:0%;"),
     # 400 to 650 in CSS, 700 for bold code tokens; `bolder` gives 800 (the end of the axis).
+    # Preloaded: the docs sidebar and the home page labels draw it in the first view.
     Family("JetBrains Mono", "jetbrains-mono", "jetbrains-mono-latin-wght-normal.woff2", (400, 800), [],
-           "--font-mono", "ui-monospace,monospace", False,
+           "--font-mono", "ui-monospace,monospace", True,
            'src:local("Courier New");font-display:swap;font-weight:100 800;font-style:normal;'
            "size-adjust:99.9837%;ascent-override:102.0166%;descent-override:30.0049%;"),
 ]
