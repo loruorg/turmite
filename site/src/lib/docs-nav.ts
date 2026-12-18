@@ -35,7 +35,7 @@ export const docsNav: { section: string; items: string[] }[] = [
     ],
   },
   { section: 'Security', items: ['security-model', 'architecture', 'threat-model', 'report-vulnerability'] },
-  { section: 'Reference', items: ['cli', 'environment', 'statuses', 'changelog'] },
+  { section: 'Reference', items: ['cli', 'environment', 'statuses'] },
   { section: 'Community', items: ['contributing', 'license'] },
 ];
 

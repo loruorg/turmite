@@ -7,7 +7,7 @@ Turmite releases are on [GitHub](https://github.com/loruorg/turmite/releases). T
 
 ## Before you upgrade
 
-1. Read the release notes in the [changelog](/docs/changelog/). Look for steps that the release needs.
+1. Read the release notes on [GitHub Releases](https://github.com/loruorg/turmite/releases). Look for steps that the release needs.
 2. If the passphrase is not stored in `secrets/`, be ready to type it after the upgrade. See [Run without a stored passphrase](/docs/install/#run-without-a-stored-passphrase).
 
 Payouts in `signing` or `initiated` need no action. The worker stores each signed transaction before it broadcasts it, and it continues after a restart.
