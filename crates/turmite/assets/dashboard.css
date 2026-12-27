@@ -297,7 +297,7 @@ button.link:hover{color:var(--fg);text-decoration:underline}
 .choices .field:first-child{grid-column:1/-1}
 .form-end{position:sticky;bottom:0;margin:4px -22px -20px;padding:14px 22px;background:var(--bg);border-radius:0 0 var(--r) var(--r);box-shadow:0 -1px 0 var(--line)}
 input[type=range]{flex:1;max-width:300px;padding:0;border:0;accent-color:var(--ink)}
-.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px}
 .preset{display:grid;gap:7px;font-size:13px;text-decoration:none;color:var(--fg)}
 .preset-art{display:grid;place-items:end center;height:76px;border-radius:var(--r-sm);overflow:hidden;box-shadow:inset 0 0 0 1px rgb(128 128 128/.16)}
 .preset-art>span{display:grid;align-content:start;gap:5px;width:64%;height:58px;padding:9px;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
