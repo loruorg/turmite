@@ -19,19 +19,19 @@
   {% endfor %}
   </tbody></table></div>
   {% endif %}
-  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/networks/{{ n.id }}/nodes" style="border-top:1px solid var(--line)">
+  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/networks/{{ n.id }}/nodes">
     <div class="field" style="flex:3"><label for="u{{ n.id }}">Add node</label><input id="u{{ n.id }}" class="mono" name="url" type="url" placeholder="{{ n.hint }}" required spellcheck="false" autocomplete="off"><span class="hint">{{ n.hint }}. Stored encrypted; API keys in the URL are never shown. Nodes are used in the order you add them.</span></div>
     <div class="field" style="max-width:150px"><label for="l{{ n.id }}">Label</label><input id="l{{ n.id }}" name="label" maxlength="40"></div>
     <div class="field" style="max-width:130px"><label for="t{{ n.id }}">Two-factor code</label><input id="t{{ n.id }}" class="mono" name="totp" inputmode="numeric" autocomplete="one-time-code"></div>
     <button class="btn" type="submit">Add</button>
   </form>
-  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/networks/{{ n.id }}" style="border-top:1px solid var(--line)">
+  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/networks/{{ n.id }}">
     <div class="field" style="max-width:180px"><label for="c{{ n.id }}">Confirmations</label><input id="c{{ n.id }}" name="confirmations" type="number" min="0" max="10000" value="{{ n.confirmations }}" required></div>
     <label class="check" style="align-self:center"><input type="checkbox" name="enabled" value="1"{% if n.enabled %} checked{% endif %}> Network on</label>
     <div class="field" style="max-width:130px"><label for="ct{{ n.id }}">Two-factor code</label><input id="ct{{ n.id }}" class="mono" name="totp" inputmode="numeric" autocomplete="one-time-code"><span class="hint">Needed to lower confirmations.</span></div>
     <button class="btn btn-2" type="submit">Save</button>
   </form>
-  <details class="card-pad" style="border-top:1px solid var(--line)">
+  <details class="card-pad">
     <summary>Assets ({{ n.tokens.len() }})</summary>
     <form class="tokens-form" method="post" action="{{ shell.base }}/dashboard/admin/networks/{{ n.id }}/tokens">
       <div class="table-wrap" tabindex="0" style="margin-top:12px"><table><thead><tr><th>On</th><th>Ticker</th><th>Asset</th><th>Contract</th><th class="num">Decimals</th></tr></thead><tbody>

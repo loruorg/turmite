@@ -19,7 +19,7 @@
   <div class="card-pad">
     <div class="secret"><code>{{ command }}</code><button class="btn btn-sm btn-2 copy" type="button" data-copy="{{ command }}" hidden>Copy</button></div>
   </div>
-  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/updates/settings" style="border-top:1px solid var(--line)">
+  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/updates/settings">
     <label class="check" style="align-self:center"><input type="checkbox" name="enabled" value="1"{% if enabled %} checked{% endif %}> Check for updates every day</label>
     <div class="field" style="max-width:130px"><label for="ut">Two-factor code</label><input id="ut" class="mono" name="totp" inputmode="numeric" autocomplete="one-time-code"><span class="hint">Needed to turn checks off.</span></div>
     <button class="btn btn-2" type="submit">Save</button>

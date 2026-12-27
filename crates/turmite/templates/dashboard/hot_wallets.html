@@ -34,7 +34,7 @@
   {% for a in assignments %}<tr><td>{{ a.project }}</td><td>{{ a.family }}</td><td class="mono truncate">{{ a.wallet }}</td></tr>{% endfor %}
   </tbody></table></div>
   {% endif %}
-  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/hot-wallets/assign"{% if !assignments.is_empty() %} style="border-top:1px solid var(--line)"{% endif %}>
+  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/hot-wallets/assign">
     <div class="field"><label for="ap">Project</label><select id="ap" name="project" required>{% for (id, name) in projects %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="af">Family</label><select id="af" name="family" required>{% for (f, name) in families %}<option value="{{ f }}">{{ name }}</option>{% endfor %}</select></div>
     <div class="field" style="flex:2"><label for="aw">Hot wallet</label><select id="aw" name="wallet"><option value="">None (remove)</option>{% for (id, label) in options %}<option value="{{ id }}">{{ label }}</option>{% endfor %}</select></div>

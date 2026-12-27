@@ -80,7 +80,8 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 
 /* ---- page header ---- */
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:28px}
-.page-head p{color:var(--muted);margin-top:6px;max-width:62ch}
+.page-head>div{min-width:0}
+.page-head p{overflow-wrap:anywhere;color:var(--muted);margin-top:6px;max-width:62ch}
 .crumbs{font-size:13px;color:var(--muted);margin-bottom:8px}
 .crumbs a{text-decoration:none}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -122,7 +123,7 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 @keyframes grow{from{transform:scaleY(0)}}
 
 /* ---- tables ---- */
-.table-wrap{overflow-x:auto}
+.table-wrap{position:relative;overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font-weight:500;font-size:12px;color:var(--muted);padding:10px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -182,7 +183,7 @@ fieldset{border:0;padding:0;margin:0}
 .btn-danger:hover{background:var(--bad-bg);border-color:var(--bad);opacity:1}
 .btn-sm{height:30px;padding:0 10px;font-size:13px}
 .btn-block{width:100%}
-button.link{background:none;border:0;padding:0;font:inherit;color:var(--muted);cursor:pointer;font-size:13px}
+button.link{background:none;border:0;padding:0;font:inherit;color:var(--muted);cursor:pointer;font-size:13px;white-space:nowrap}
 button.link:hover{color:var(--fg);text-decoration:underline}
 .inline{display:inline}
 
@@ -202,8 +203,8 @@ button.link:hover{color:var(--fg);text-decoration:underline}
 
 /* ---- pagination, tabs ---- */
 .pager{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
-.tabs a{padding:9px 12px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs{display:flex;overflow-x:auto;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs a{white-space:nowrap;padding:9px 12px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs a[aria-current]{color:var(--fg);border-color:var(--fg);font-weight:550}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .filters select,.filters input{width:auto;height:34px}
@@ -217,6 +218,7 @@ button.link:hover{color:var(--fg);text-decoration:underline}
 .cmd{margin:-10px 0 22px;padding:10px 12px;border-radius:var(--r-sm);background:var(--bg-3);overflow-x:auto}
 .auth-foot{margin-top:18px;font-size:12.5px;color:var(--muted);text-align:center}
 .alert{padding:10px 12px;border-radius:var(--r-sm);font-size:13px;background:var(--bad-bg);color:var(--bad)}
+.content>.alert{margin-bottom:16px}
 .alert-ok{background:var(--ok-bg);color:var(--ok)}
 .qr svg{width:180px;height:180px;display:block;border-radius:8px;background:#fff;padding:8px}
 
@@ -286,7 +288,7 @@ input.color{width:46px;height:36px;padding:3px;border:1px solid var(--line-2);bo
 .callout{margin-bottom:16px;padding:12px 16px;border-radius:var(--r);background:var(--bg-3);color:var(--fg-2);font-size:13px}
 .field-sm{max-width:220px}
 .steps-plain{margin:0;padding-left:20px;color:var(--fg-2);font-size:13px;display:grid;gap:4px}
-@media (max-width:1180px){.split{grid-template-columns:1fr}.split-side{position:static}.preview-frame{max-width:440px}}
+@media (max-width:1180px){.split{grid-template-columns:minmax(0,1fr)}.split-side{position:static}.preview-frame{max-width:440px}}
 /* ---- EVM wallets ---- */
 .evm-actions{justify-content:flex-end;align-items:center}
 .evm-actions .row{gap:6px;flex-wrap:nowrap}
