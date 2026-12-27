@@ -12,10 +12,10 @@
 
 <section class="card">
   {% if keys.is_empty() %}
-  <div class="empty"><h3>No keys yet</h3><p>Create a key for each shop or service that calls the API.</p></div>
+  <div class="empty"><h2>No keys yet</h2><p>Create a key for each shop or service that calls the API.</p></div>
   {% else %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>Label</th><th>Key</th><th>Created by</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+  <div class="table-wrap" tabindex="0"><table>
+    <thead><tr><th>Label</th><th>Key</th><th>Created by</th><th>Last used</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead>
     <tbody>
     {% for k in keys %}
       <tr>

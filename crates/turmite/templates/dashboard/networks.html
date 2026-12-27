@@ -9,7 +9,7 @@
     <div class="actions">{% if n.stale %}<span class="badge badge-bad" title="No new block since {{ n.last_block_age }}">No new block</span>{% endif %}{% if !n.enabled %}<span class="badge">Off</span>{% else if n.connected %}<span class="badge badge-ok">Connected</span>{% else if n.nodes.is_empty() %}<span class="badge badge-plain">No node</span>{% else %}<span class="badge badge-bad">Not connected</span>{% endif %}</div>
   </div>
   {% if !n.nodes.is_empty() %}
-  <div class="table-wrap"><table><thead><tr><th>Node</th><th>URL</th><th>Status</th><th class="num">Height</th><th>Checked</th><th></th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Node</th><th>URL</th><th>Status</th><th class="num">Height</th><th>Checked</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
   {% for x in n.nodes %}
     <tr><td>{{ x.label }}{% if x.in_use %} <span class="badge badge-plain">In use</span>{% endif %}</td><td class="mono small truncate">{{ x.url }}</td>
     <td class="small">{% if x.state == "error" %}<span class="badge badge-bad">Error</span>{% else if x.state == "ok" %}<span class="badge badge-ok">OK</span>{% else if x.state == "off" %}<span class="badge">Off</span>{% else %}<span class="badge">Unknown</span>{% endif %}{% if !x.lag.is_empty() %} <span class="{% if x.behind %}badge badge-bad{% else %}dim{% endif %}">{{ x.lag }}</span>{% endif %}{% if !x.error.is_empty() %}<span class="dim node-error">{{ x.error }}</span>{% endif %}</td>
@@ -34,7 +34,7 @@
   <details class="card-pad" style="border-top:1px solid var(--line)">
     <summary>Assets ({{ n.tokens.len() }})</summary>
     <form class="tokens-form" method="post" action="{{ shell.base }}/dashboard/admin/networks/{{ n.id }}/tokens">
-      <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>On</th><th>Ticker</th><th>Asset</th><th>Contract</th><th class="num">Decimals</th></tr></thead><tbody>
+      <div class="table-wrap" tabindex="0" style="margin-top:12px"><table><thead><tr><th>On</th><th>Ticker</th><th>Asset</th><th>Contract</th><th class="num">Decimals</th></tr></thead><tbody>
       {% for t in n.tokens %}
         <tr><td><input type="checkbox" name="t{{ t.id }}" value="1" aria-label="{{ t.ticker }} on"{% if t.enabled %} checked{% endif %}></td><td class="mono">{{ t.ticker }}</td><td>{{ t.symbol }}</td><td class="mono small truncate">{% if t.contract.is_empty() %}<span class="dim">Native coin</span>{% else %}{{ t.contract }}{% endif %}</td><td class="num">{{ t.decimals }}</td></tr>
       {% endfor %}

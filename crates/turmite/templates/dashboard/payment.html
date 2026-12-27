@@ -14,8 +14,8 @@
 
 <div class="section-title"><h2>Deposits</h2></div>
 <section class="card">
-  {% if txs.is_empty() %}<div class="empty"><h3>No deposit yet</h3><p>Deposits show here as soon as a node sees them.</p></div>{% else %}
-  <div class="table-wrap"><table><thead><tr><th>Transaction</th><th class="num">Amount</th><th class="num">Confirmations</th><th>Seen</th></tr></thead><tbody>
+  {% if txs.is_empty() %}<div class="empty"><h2>No deposit yet</h2><p>Deposits show here as soon as a node sees them.</p></div>{% else %}
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Transaction</th><th class="num">Amount</th><th class="num">Confirmations</th><th>Seen</th></tr></thead><tbody>
   {% for t in txs %}<tr><td class="truncate mono">{% if t.href.is_empty() %}{{ t.txid }}{% else %}<a href="{{ t.href }}" target="_blank" rel="noopener">{{ t.txid }}</a>{% endif %}</td><td class="num mono">{{ t.amount }}</td><td class="num">{{ t.confirmations }}</td><td class="dim">{{ t.seen }}</td></tr>{% endfor %}
   </tbody></table></div>{% endif %}
 </section>
@@ -24,7 +24,7 @@
 <div class="section-title"><h2>Sweeps to your wallet</h2></div>
 {% if !stuck.is_empty() %}<p class="alert" role="alert" style="margin-bottom:12px">{{ stuck }}</p>{% endif %}
 {% if !sweeps.is_empty() %}
-<section class="card"><div class="table-wrap"><table><thead><tr><th>Transaction</th><th class="num">Amount</th><th>Status</th><th>Sent</th></tr></thead><tbody>
+<section class="card"><div class="table-wrap" tabindex="0"><table><thead><tr><th>Transaction</th><th class="num">Amount</th><th>Status</th><th>Sent</th></tr></thead><tbody>
 {% for s in sweeps %}<tr><td class="truncate mono">{% if s.tx.href.is_empty() %}{{ s.tx.txid }}{% else %}<a href="{{ s.tx.href }}" target="_blank" rel="noopener">{{ s.tx.txid }}</a>{% endif %}</td><td class="num mono">{{ s.tx.amount }}</td><td>{{ s.status }}</td><td class="dim">{{ s.tx.seen }}</td></tr>{% endfor %}
 </tbody></table></div></section>
 {% endif %}

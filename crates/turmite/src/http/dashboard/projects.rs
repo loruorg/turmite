@@ -134,7 +134,7 @@ async fn overview(State(app): State<App>, p: Proj) -> DashResult {
         .collect();
     let volume = app.store.paid_volume(pid, since).await?;
     let (volume_text, other_currencies) = match volume.first() {
-        Some((cur, sum)) => (format!("{:.2} {}", sum, cur.to_ascii_uppercase()), volume.len() - 1),
+        Some((cur, sum)) => (crate::http::checkout::fmt_fiat(*sum, cur), volume.len() - 1),
         None => ("0".to_string(), 0),
     };
     let shell = Shell::new(&app, &p.user, Some(&p.project), "overview", &p.project.name).await;

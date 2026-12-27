@@ -3,10 +3,10 @@
 <header class="page-head"><div><h1>Team</h1><p>People who can open this project. Server admins can open every project.</p></div></header>
 <section class="card">
   {% if members.is_empty() %}
-  <div class="empty"><h3>No members</h3><p>Only server admins can open this project.</p></div>
+  <div class="empty"><h2>No members</h2><p>Only server admins can open this project.</p></div>
   {% else %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>Email</th><th>Role</th><th></th></tr></thead>
+  <div class="table-wrap" tabindex="0"><table>
+    <thead><tr><th>Email</th><th>Role</th><th><span class="sr">Actions</span></th></tr></thead>
     <tbody>
     {% for m in members %}
       <tr><td>{{ m.email }}</td><td><span class="badge badge-plain">{% if m.role == "project_admin" %}Project admin{% else if m.role == "developer" %}Developer{% else %}Read only{% endif %}</span></td>

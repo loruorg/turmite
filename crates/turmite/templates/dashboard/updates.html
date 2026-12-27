@@ -29,9 +29,9 @@
 <section class="card" style="margin-top:16px">
   <div class="card-head"><div><h2>Security advisories</h2><p>Published advisories for the Turmite server. Development builds get none.</p></div></div>
   {% if advisories.is_empty() %}
-  <div class="empty"><h3>No advisories</h3><p>{% if checked.is_empty() %}No check has run yet.{% else %}GitHub lists no published advisory for Turmite.{% endif %}</p></div>
+  <div class="empty"><h2>No advisories</h2><p>{% if checked.is_empty() %}No check has run yet.{% else %}GitHub lists no published advisory for Turmite.{% endif %}</p></div>
   {% else %}
-  <div class="table-wrap"><table><thead><tr><th>Advisory</th><th>Severity</th><th>Affected</th><th>Fixed in</th><th>This server</th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Advisory</th><th>Severity</th><th>Affected</th><th>Fixed in</th><th>This server</th></tr></thead><tbody>
   {% for a in advisories %}
     <tr><td><a class="mono" href="{{ a.url }}" rel="noopener noreferrer">{{ a.id }}</a><br><span class="small">{{ a.summary }}</span>{% if !a.published.is_empty() %} <span class="dim small">{{ a.published }}</span>{% endif %}</td>
     <td>{% if a.severity == "critical" || a.severity == "high" %}<span class="badge badge-bad">{{ a.severity }}</span>{% else %}<span class="badge">{{ a.severity }}</span>{% endif %}</td>

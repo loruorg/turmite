@@ -18,9 +18,9 @@
 </form>
 <section class="card">
   {% if lines.is_empty() %}
-  <div class="empty"><h3>No payouts</h3><p>Create one here, or send a batch to <code>POST /v1/payout</code>.</p></div>
+  <div class="empty"><h2>No payouts</h2><p>Create one here, or send a batch to <code>POST /v1/payout</code>.</p></div>
   {% else %}
-  <div class="table-wrap"><table>
+  <div class="table-wrap" tabindex="0"><table>
     <thead><tr><th>Payout</th><th class="num">Amount</th><th>Network</th><th>To</th><th>Status</th><th>Created</th></tr></thead>
     <tbody>
     {% for l in lines %}

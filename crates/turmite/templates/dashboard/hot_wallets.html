@@ -5,7 +5,7 @@
 {% if !can_store %}<div class="alert" role="status">TURMITE_HOT_RECIPIENT is not set, so this server cannot store hot keys. Run <code>turmite init</code>.</div>{% endif %}
 
 {% if wallets.is_empty() %}
-<section class="card"><div class="empty"><h3>No hot wallets</h3><p>Make or import one below. Then fund it and assign it to projects.</p></div></section>
+<section class="card"><div class="empty"><h2>No hot wallets</h2><p>Make or import one below. Then fund it and assign it to projects.</p></div></section>
 {% else %}
 <div class="grid grid-2">
 {% for w in wallets %}
@@ -30,7 +30,7 @@
 <div class="section-title"><h2>Assign to a project</h2></div>
 <section class="card">
   {% if !assignments.is_empty() %}
-  <div class="table-wrap"><table><thead><tr><th>Project</th><th>Family</th><th>Hot wallet</th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Project</th><th>Family</th><th>Hot wallet</th></tr></thead><tbody>
   {% for a in assignments %}<tr><td>{{ a.project }}</td><td>{{ a.family }}</td><td class="mono truncate">{{ a.wallet }}</td></tr>{% endfor %}
   </tbody></table></div>
   {% endif %}
