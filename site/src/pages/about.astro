@@ -59,8 +59,8 @@ const faqs: Faq[] = [
   </section>
   <section class="wide" aria-labelledby="networks">
     <h2 id="networks">Networks and keys</h2>
-    <div class="scroll" tabindex="0" role="region" aria-label="Networks and keys">
-      <table class="facts networks">
+    <div class="networks" tabindex="0" role="region" aria-label="Networks and keys">
+      <table class="facts">
         <thead>
           <tr>
             <th scope="col">Network</th><th scope="col">Coin</th><th scope="col">USDC</th><th scope="col">USDT</th><th scope="col">Key on your server</th>
@@ -89,7 +89,10 @@ const faqs: Faq[] = [
 </Page>
 
 <style>
-  .scroll .networks {
+  .networks {
+    overflow-x: auto;
+  }
+  .networks table {
     min-width: 640px;
   }
 </style>

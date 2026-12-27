@@ -101,18 +101,34 @@
 .facts-key tbody th {
   width: 200px;
 }
-.facts-two th:first-child {
+.facts-two {
+  table-layout: fixed;
+}
+.facts-two tr > :first-child {
   width: 18%;
 }
-.facts-two th:not(:first-child),
-.facts-two td {
-  width: 41%;
-}
-.scroll {
-  overflow-x: auto;
-}
-.scroll .facts {
-  min-width: 960px;
+@media (max-width: 960px) {
+  /* Several products: one block for each product, with the name of the column before each value. */
+  .facts-many thead {
+    display: none;
+  }
+  .facts-many tr {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-5);
+  }
+  .facts-many th,
+  .facts-many td {
+    padding: 0;
+  }
+  .facts-many tbody th {
+    font-size: 1.125rem;
+  }
+  .facts-many td::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--fg);
+  }
 }
 
 @media (max-width: 700px) {
@@ -135,9 +151,8 @@
     gap: var(--space-1) var(--space-4);
     padding-block: var(--space-3);
   }
-  .facts-two th,
-  .facts-two td,
-  .facts-two th:first-child {
+  .facts-two tr > *,
+  .facts-two tr > :first-child {
     padding: 0;
     width: auto;
     min-width: 0;

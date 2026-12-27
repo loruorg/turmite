@@ -6,35 +6,33 @@ interface Props {
   slugs: string[];
 }
 const items = [{ name: 'Turmite', ...us }, ...Astro.props.slugs.map(competitor)];
+const columns = [
+  ['price', 'Price'],
+  ['lightning', 'Lightning'],
+  ['monero', 'Monero'],
+  ['usdt', 'USDT'],
+  ['keys', 'Who has the keys'],
+  ['server', 'What you run'],
+] as const;
 ---
 
-<div class="scroll" tabindex="0" role="region" aria-label="Comparison table">
-  <table class="facts">
-    <thead>
-      <tr>
-        <th scope="col">Product</th>
-        <th scope="col">Price</th>
-        <th scope="col">Lightning</th>
-        <th scope="col">Monero</th>
-        <th scope="col">USDT</th>
-        <th scope="col">Who has the keys</th>
-        <th scope="col">What you run</th>
-      </tr>
-    </thead>
-    <tbody>
-      {
-        items.map((c) => (
-          <tr>
-            <th scope="row">{c.name}</th>
-            <td>{c.price}</td>
-            <td>{c.lightning}</td>
-            <td>{c.monero}</td>
-            <td>{c.usdt}</td>
-            <td>{c.keys}</td>
-            <td>{c.server}</td>
-          </tr>
-        ))
-      }
-    </tbody>
-  </table>
-</div>
+<table class="facts facts-many">
+  <thead>
+    <tr>
+      <th scope="col">Product</th>
+      {columns.map(([, label]) => <th scope="col">{label}</th>)}
+    </tr>
+  </thead>
+  <tbody>
+    {
+      items.map((c) => (
+        <tr>
+          <th scope="row">{c.name}</th>
+          {columns.map(([key, label]) => (
+            <td data-label={label}>{c[key]}</td>
+          ))}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
