@@ -26,9 +26,9 @@ If you [do not store the passphrase](/docs/install/#run-without-a-stored-passphr
 
 | Variable | Read by | Default | Purpose |
 |---|---|---|---|
-| `TURMITE_DATABASE_URL` | api, worker | `postgres://turmite:turmite@127.0.0.1:5433/turmite` | PostgreSQL URL |
+| `TURMITE_DATABASE_URL` | api, worker | A local test database | PostgreSQL URL |
 | `TURMITE_SITE_URL` | api, worker | `http://localhost:8080` | Public URL. Can have a path |
-| `TURMITE_SECRET` | api, worker | None. Required, except with `--demo` | 64 hex characters. Seals stored secrets |
+| `TURMITE_SECRET` | api, worker | None. Required | 64 hex characters. Seals stored secrets |
 | `TURMITE_MODE` | api, worker | `testnet` | `mainnet` or `testnet` |
 | `TURMITE_LISTEN` | api | `0.0.0.0:8080` | Bind address |
 | `TURMITE_TRUSTED_PROXIES` | api, Caddy | `api`: private ranges. Caddy: none | Proxies whose `X-Forwarded-For` is trusted |
@@ -61,7 +61,7 @@ The PostgreSQL connection URL.
 TURMITE_DATABASE_URL=postgres://turmite:PASSWORD@postgres:5432/turmite
 ```
 
-Percent-encode special characters in the password. `turmite init` makes a random hex password.
+Percent-encode special characters in the password. `turmite init` makes a random hex password. The default is `postgres://turmite:turmite@127.0.0.1:5433/turmite`, for a local test.
 
 ### TURMITE_SITE_URL
 

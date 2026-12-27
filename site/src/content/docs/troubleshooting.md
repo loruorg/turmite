@@ -21,11 +21,11 @@ An error names the network, the payment or the delivery that failed.
 
 | Message | Fix |
 |---|---|
-| `/opt/turmite/.env exists. Use --upgrade, or remove /opt/turmite to start again.` | Upgrade with `--upgrade`, or remove the directory |
-| `pass --site-url https://pay.example.com` | Give `--site-url`. Without a terminal, or with `--yes`, the script cannot ask |
-| `set TURMITE_HOT_PASSPHRASE, run in a terminal, or pass --yes` | Run the script in a terminal, or pass `--yes` for a random stored passphrase |
-| `this script supports Ubuntu and Debian; install Docker Engine and the Compose plugin yourself` | Install Docker, then run the script again |
-| `the API did not become healthy; see the logs above` | Read the log lines above the message. See [The api exits at start](#the-api-exits-at-start) |
+| "/opt/turmite/.env exists. Use --upgrade, or remove /opt/turmite to start again." | Upgrade with `--upgrade`, or remove the directory |
+| "pass --site-url https://pay.example.com" | Give `--site-url`. Without a terminal, or with `--yes`, the script cannot ask |
+| "set TURMITE_HOT_PASSPHRASE, run in a terminal, or pass --yes" | Run the script in a terminal, or pass `--yes` for a random stored passphrase |
+| "this script supports Ubuntu and Debian; install Docker Engine and the Compose plugin yourself" | Install Docker, then run the script again |
+| "the API did not become healthy; see the logs above" | Read the log lines above the message. See [The api exits at start](#the-api-exits-at-start) |
 
 ### No certificate
 
@@ -50,16 +50,16 @@ The last line of its log starts with `error:`.
 
 | Message | Fix |
 |---|---|
-| `set TURMITE_SECRET (64 hex characters; ...)` | Set `TURMITE_SECRET`. `turmite init` writes one |
-| `TURMITE_SECRET must be hex` or `must be 64 hex characters (32 bytes)` | Use 64 hex characters, for example from `openssl rand -hex 32` |
-| `TURMITE_MODE must be mainnet or testnet` | Fix the value of `TURMITE_MODE` |
-| `this database was set up for testnet; TURMITE_MODE is mainnet` | Set `TURMITE_MODE` back to the mode of the database, or use a new database for the other mode |
-| `TURMITE_SITE_URL must be an http(s) URL` or `must not have a query or fragment` | Use a full `http://` or `https://` URL, without a query or a fragment |
-| `mainnet needs an https:// TURMITE_SITE_URL` | Use an `https://` site URL on mainnet |
-| `TURMITE_TRUSTED_PROXIES: bad range` | Use CIDR ranges or IP addresses, separated by spaces |
-| `TURMITE_SMTP_URL: ...` or `TURMITE_SMTP_FROM: ...` | Fix the SMTP value. Percent-encode special characters in the URL |
-| `database error: ...` | Check `TURMITE_DATABASE_URL` and that `postgres` runs |
-| `internal error: migration failed: ...` | Restore the last dump before you try again, then report the error |
+| "set TURMITE_SECRET (64 hex characters; ...)" | Set `TURMITE_SECRET`. `turmite init` writes one |
+| "TURMITE_SECRET must be hex" or "must be 64 hex characters (32 bytes)" | Use 64 hex characters, for example from `openssl rand -hex 32` |
+| "TURMITE_MODE must be mainnet or testnet" | Fix the value of `TURMITE_MODE` |
+| "this database was set up for testnet; TURMITE_MODE is mainnet" | Set `TURMITE_MODE` back to the mode of the database, or use a new database for the other mode |
+| "TURMITE_SITE_URL must be an http(s) URL" or "must not have a query or fragment" | Use a full `http://` or `https://` URL, without a query or a fragment |
+| "mainnet needs an https:// TURMITE_SITE_URL" | Use an `https://` site URL on mainnet |
+| "TURMITE_TRUSTED_PROXIES: bad range" | Use CIDR ranges or IP addresses, separated by spaces |
+| "TURMITE_SMTP_URL: ..." or "TURMITE_SMTP_FROM: ..." | Fix the SMTP value. Percent-encode special characters in the URL |
+| "database error: ..." | Check `TURMITE_DATABASE_URL` and that `postgres` runs |
+| "internal error: migration failed: ..." | Restore the last dump before you try again, then report the error |
 
 ### The worker exits at start
 
@@ -67,12 +67,12 @@ While the worker is down, Turmite does not confirm, sweep or notify payments. Th
 
 | Message | Fix |
 |---|---|
-| `set TURMITE_HOT_PASSPHRASE or TURMITE_HOT_PASSPHRASE_FILE ...` | Give the passphrase. See [Run without a stored passphrase](/docs/install/#run-without-a-stored-passphrase) |
-| `wrong hot-wallet passphrase` | Give the passphrase from the install |
-| `... is missing, and the database has keys that only this identity can read` | Restore `hot-identity.age` from your backup. Turmite does not make a new one, because the old keys would be lost |
-| `... is not the identity of this database` | Restore `secrets/` and the database from the same install |
-| `the hot-wallet identity cannot read the deposit seed (wrong identity file?)` | The same |
-| `read /secrets/hot-identity.age: Permission denied` | Run `sudo chown -R 65532:65532 /opt/turmite/secrets` |
+| "set TURMITE_HOT_PASSPHRASE or TURMITE_HOT_PASSPHRASE_FILE ..." | Give the passphrase. See [Run without a stored passphrase](/docs/install/#run-without-a-stored-passphrase) |
+| "wrong hot-wallet passphrase" | Give the passphrase from the install |
+| "... is missing, and the database has keys that only this identity can read" | Restore `hot-identity.age` from your backup. Turmite does not make a new one, because the old keys would be lost |
+| "... is not the identity of this database" | Restore `secrets/` and the database from the same install |
+| "the hot-wallet identity cannot read the deposit seed (wrong identity file?)" | The same |
+| "read /secrets/hot-identity.age: Permission denied" | Run `sudo chown -R 65532:65532 /opt/turmite/secrets` |
 
 ## Sign-in
 
