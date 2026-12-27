@@ -4,6 +4,7 @@ import payments from '../../assets/dashboard/payments.png';
 import payout from '../../assets/dashboard/payout.png';
 import webhooks from '../../assets/dashboard/webhooks.png';
 import team from '../../assets/dashboard/team.png';
+import theme from '../../assets/dashboard/theme.png';
 
 const views = [
   {
@@ -26,6 +27,13 @@ const views = [
     src: webhooks,
     alt: 'The webhooks page: endpoints and the last deliveries with their results.',
     text: 'Each delivery with its result and the number of attempts. Send a test, or send one again.',
+  },
+  {
+    id: 'theme',
+    name: 'Theme',
+    src: theme,
+    alt: 'The theme page: ready-made themes on the left and a preview of the checkout on the right.',
+    text: 'Set the colours, corners, font, background and logo of the checkout. The preview shows each change before your customers see it.',
   },
   {
     id: 'team',
@@ -99,6 +107,7 @@ const views = [
   .dash:has([value='payments']:checked) .v-payments,
   .dash:has([value='payout']:checked) .v-payout,
   .dash:has([value='webhooks']:checked) .v-webhooks,
+  .dash:has([value='theme']:checked) .v-theme,
   .dash:has([value='team']:checked) .v-team {
     opacity: 1;
     visibility: visible;
