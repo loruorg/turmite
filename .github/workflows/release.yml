@@ -34,15 +34,17 @@ jobs:
         run: |
           tag=${TAG#v}
           crate=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/turmite/Cargo.toml | head -n 1)
-          sdk=$(jq -r .version sdk/typescript/package.json)
+          if [ "$tag" != "$crate" ]; then
+            echo "tag $TAG does not match the server version $crate" >&2
+            exit 1
+          fi
+          # The plugin and the SDK have their own versions. They change only when their code changes.
           plugin=$(sed -n 's/^ \* Version: *//p' plugins/woocommerce/turmite.php | tr -d " ")
           stable=$(sed -n 's/^Stable tag: *//p' plugins/woocommerce/readme.txt)
-          for v in "$crate" "$sdk" "$plugin" "$stable"; do
-            if [ "$tag" != "$v" ]; then
-              echo "tag $TAG does not match: server $crate, SDK $sdk, plugin $plugin, plugin readme $stable" >&2
-              exit 1
-            fi
-          done
+          if [ "$plugin" != "$stable" ]; then
+            echo "the plugin header has $plugin and its readme has $stable" >&2
+            exit 1
+          fi
           echo "version=$tag" >> "$GITHUB_OUTPUT"
           case $tag in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
 
@@ -149,10 +151,9 @@ jobs:
       - run: pnpm test
       - run: pnpm pack --pack-destination dist-pack
       - name: Publish to npm
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-          NPM_TAG: ${{ needs.version.outputs.prerelease == 'true' && 'next' || 'latest' }}
         run: |
+          VERSION=$(jq -r .version package.json)
+          case $VERSION in *-*) NPM_TAG=next ;; *) NPM_TAG=latest ;; esac
           if npm view "@turmite/sdk@$VERSION" version >/dev/null 2>&1; then
             echo "@turmite/sdk@$VERSION is on npm already"
           else
