@@ -156,7 +156,7 @@ jobs:
           if npm view "@turmite/sdk@$VERSION" version >/dev/null 2>&1; then
             echo "@turmite/sdk@$VERSION is on npm already"
           else
-            npm publish dist-pack/*.tgz --access public --provenance --tag "$NPM_TAG"
+            npm publish ./dist-pack/*.tgz --access public --provenance --tag "$NPM_TAG"
           fi
       - uses: actions/upload-artifact@v7
         with:

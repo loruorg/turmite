@@ -17,3 +17,4 @@ HANDOFF.md
 # Agent worktrees
 .claude/
 __pycache__
+dist-pack
