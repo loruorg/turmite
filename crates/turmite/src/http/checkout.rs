@@ -227,7 +227,11 @@ impl IntoResponse for PageError {
         let page = ErrorPage {
             look: Look { store: String::new(), theme: "auto".into(), ..Default::default() },
             base: crate::http::BASE_PATH.get().cloned().unwrap_or_default(),
-            title: if status == StatusCode::NOT_FOUND { "Not found".into() } else { "Something went wrong".into() },
+            title: match status {
+                StatusCode::NOT_FOUND => "Not found".into(),
+                StatusCode::TOO_MANY_REQUESTS => "Try again in a minute".into(),
+                _ => "Something went wrong".into(),
+            },
             message,
         };
         let mut r = render(&page);
@@ -449,7 +453,8 @@ impl PaymentPage {
             frame_src: app.path(&format!("/pay/{}/status", p.token)),
             invoice_href: String::new(),
             exchange_href: String::new(),
-            cancel_href: p.cancel_url.clone().unwrap_or_default(),
+            // Only an unpaid order can be cancelled.
+            cancel_href: p.cancel_url.clone().filter(|_| p.status == PaymentStatus::Waiting).unwrap_or_default(),
             seconds_left: (p.expires_at - Utc::now()).num_seconds().max(0),
             done: p.status.is_terminal(),
             eyebrow: match p.status {
@@ -576,6 +581,8 @@ fn block_secs(code: &str) -> i64 {
 /// Countdown to the end of the payment window.
 pub struct Countdown {
     pub seconds: i64,
+    /// Seconds until the last five minutes, when the countdown asks for attention.
+    pub late: i64,
     /// Fraction of the window left, `0` to `1`.
     pub left: String,
     pub hours: bool,
@@ -585,7 +592,12 @@ impl Countdown {
     fn new(now: DateTime<Utc>, start: DateTime<Utc>, end: DateTime<Utc>) -> Option<Self> {
         let total = (end - start).num_seconds().max(1);
         let seconds = (end - now).num_seconds().clamp(0, total);
-        (seconds > 0).then(|| Countdown { seconds, left: format!("{:.4}", seconds as f64 / total as f64), hours: seconds >= 3600 })
+        (seconds > 0).then(|| Countdown {
+            seconds,
+            late: (seconds - 300).max(0),
+            left: format!("{:.4}", seconds as f64 / total as f64),
+            hours: seconds >= 3600,
+        })
     }
 }
 
@@ -598,6 +610,8 @@ pub struct FrameView {
     pub kind: &'static str,
     /// The frame shows this state for the first time: play its entrance.
     pub fresh: bool,
+    /// The first deposit came since the last frame: show it land.
+    pub arrived: bool,
     pub title: String,
     pub detail: String,
     pub refresh_url: String,
@@ -657,7 +671,7 @@ pub fn payment_frame(app: &App, look: Look, p: &PaymentRow, an: &AssetNetwork, f
     let required = an.network.confirmations_required.max(1);
     let confs = p.confirmations.clamp(0, required);
     let sym = &an.asset.symbol;
-    let store = look.store.clone();
+    let store = look.short_store();
     let now = Utc::now();
     let (kind, key) = match p.status {
         PaymentStatus::Waiting => ("waiting", state_key(&["waiting"])),
@@ -675,6 +689,7 @@ pub fn payment_frame(app: &App, look: Look, p: &PaymentRow, an: &AssetNetwork, f
         base: app.config.base_path().to_string(),
         kind,
         fresh,
+        arrived: false,
         title: String::new(),
         detail: String::new(),
         refresh_url: if p.status.is_terminal() { String::new() } else { app.path(&format!("/pay/{}/status?seen={}", p.token, enc(&key))) },
@@ -686,6 +701,7 @@ pub fn payment_frame(app: &App, look: Look, p: &PaymentRow, an: &AssetNetwork, f
         eta: None,
         actions: vec![],
     };
+    v.arrived = seen == "waiting" && matches!(kind, "confirming" | "partial" | "confirmed");
     let ret = |label: String, url: String| (!url.is_empty()).then_some(Action { label, href: url, primary: true });
     match p.status {
         PaymentStatus::Waiting => {
@@ -993,7 +1009,7 @@ async fn trade_page(app: &App, t: &TradeRow) -> PageResult {
     let rate = if t.amount_from > Decimal::ZERO { sig(t.amount_to / t.amount_from, 6) } else { String::new() };
     let page = TradePage {
         title: format!("Send {} {}", fmt_amount(t.amount_from), t.ticker_from.to_ascii_uppercase()),
-        pays: format!("{} {} to {}", fmt_amount(t.amount_to), an.asset.symbol, look.store),
+        pays: format!("{} {} to {}", fmt_amount(t.amount_to), an.asset.symbol, look.short_store()),
         look,
         base: app.config.base_path().to_string(),
         amount: fmt_amount(t.amount_from),
@@ -1045,7 +1061,7 @@ pub fn trade_frame_view(
         }
         return v;
     }
-    let store = look.store.clone();
+    let store = look.short_store();
     let coin = t.ticker_from.to_ascii_uppercase();
     let key = state_key(&["swap", &t.status]);
     let fresh = seen != key;
@@ -1073,6 +1089,7 @@ pub fn trade_frame_view(
         base: app.config.base_path().to_string(),
         kind: "waiting",
         fresh,
+        arrived: false,
         title: String::new(),
         detail: String::new(),
         refresh_url: if open || t.status == "finished" {

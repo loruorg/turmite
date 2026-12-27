@@ -3,9 +3,9 @@
 <article class="card card-pay">
   {% include "checkout/_store.html" %}
   <section class="sum">
-    <p class="eyebrow">{{ eyebrow }}</p>
+    <h1 class="eyebrow">{{ eyebrow }}</h1>
     <p class="amt"><span class="coin-ico">{% if glyph.is_empty() %}<b class="mono-glyph">{{ symbol }}</b>{% else %}{{ glyph|safe }}{% endif %}</span><code class="sel" tabindex="0">{{ amount }}</code><span class="unit">{{ symbol }}</span></p>
-    <p class="fiat">{{ fiat }}{% if !order.is_empty() %}<span class="dot" aria-hidden="true">·</span><span class="order">{{ order }}</span>{% endif %}</p>
+    <p class="fiat">{{ fiat }}{% if !order.is_empty() %}<span class="dot" aria-hidden="true">·</span><bdi class="order">{{ order }}</bdi>{% endif %}</p>
   </section>
   <iframe class="frame" src="{{ frame_src }}" title="Payment status"></iframe>
   {% if !done %}
@@ -39,13 +39,13 @@
     </div>
   </section>
   {% endif %}
-  {% if !look.message.is_empty() %}<p class="note">{{ look.message }}</p>{% endif %}
+  {% if !look.message.is_empty() %}<p class="note" dir="auto">{{ look.message }}</p>{% endif %}
   {% if !exchange_href.is_empty() || !invoice_href.is_empty() || !cancel_href.is_empty() %}
   <nav class="more" aria-label="Other options">
     {% if !exchange_href.is_empty() %}<a class="more-swap" href="{{ exchange_href }}"><span class="swap-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 5.5h9.5L10 3M13 10.5H3.5L6 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Pay with another coin<small>An exchange turns it into {{ symbol }}</small></span></a>{% endif %}
     <div class="more-links">
       {% if !invoice_href.is_empty() %}<a href="{{ invoice_href }}">Choose another coin</a>{% endif %}
-      {% if !cancel_href.is_empty() %}<a href="{{ cancel_href }}">Cancel and return to {{ look.store }}</a>{% endif %}
+      {% if !cancel_href.is_empty() %}<a href="{{ cancel_href }}">Cancel and return to <bdi>{{ look.short_store() }}</bdi></a>{% endif %}
     </div>
   </nav>
   {% endif %}

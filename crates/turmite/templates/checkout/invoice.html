@@ -3,25 +3,25 @@
 <article class="card card-inv">
   {% include "checkout/_store.html" %}
   <section class="sum">
-    <p class="eyebrow">Amount due</p>
+    <h1 class="eyebrow">Amount due</h1>
     <p class="amt amt-fiat">{{ amount }}</p>
-    {% if !description.is_empty() %}<p class="fiat">{{ description }}</p>{% endif %}
+    {% if !description.is_empty() %}<p class="fiat" dir="auto">{{ description }}</p>{% endif %}
   </section>
-  {% if !look.message.is_empty() %}<p class="note">{{ look.message }}</p>{% endif %}
+  {% if !look.message.is_empty() %}<p class="note" dir="auto">{{ look.message }}</p>{% endif %}
   {% if !error.is_empty() %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   {% if expired %}
     <div class="empty-state">
       <p class="ttl">This invoice expired</p>
-      <p class="dtl">Ask {{ look.store }} for a new payment link.</p>
+      <p class="dtl">Ask <bdi>{{ look.short_store() }}</bdi> for a new payment link.</p>
     </div>
   {% else if groups.is_empty() %}
     <div class="empty-state">
       <p class="ttl">No payment method is open</p>
-      <p class="dtl">{{ look.store }} accepts no coin at the moment.</p>
+      <p class="dtl"><bdi>{{ look.short_store() }}</bdi> accepts no coin at the moment.</p>
     </div>
   {% else %}
     <form method="post" action="{{ base }}/i/{{ token }}" class="pick">
-      <p class="eyebrow">Choose a coin</p>
+      <h2 class="eyebrow">Choose a coin</h2>
       {% for g in groups %}
       <div class="net-group" role="group" aria-label="{{ g.name }}" style="--g:{{ loop.index0 }}">
         <p class="net-name"><span class="net-ico">{{ g.glyph|safe }}</span>{{ g.name }}</p>
@@ -41,7 +41,7 @@
     </form>
   {% endif %}
   {% if !cancel_url.is_empty() %}
-  <nav class="more" aria-label="Other options"><div class="more-links"><a href="{{ cancel_url }}">Cancel and return to {{ look.store }}</a></div></nav>
+  <nav class="more" aria-label="Other options"><div class="more-links"><a href="{{ cancel_url }}">Cancel and return to <bdi>{{ look.short_store() }}</bdi></a></div></nav>
   {% endif %}
 </article>
 {% endblock %}

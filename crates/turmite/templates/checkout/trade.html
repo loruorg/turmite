@@ -3,7 +3,7 @@
 <article class="card card-pay card-trade">
   {% include "checkout/_store.html" %}
   <section class="sum">
-    <p class="eyebrow">Send exactly</p>
+    <h1 class="eyebrow">Send exactly</h1>
     <p class="amt"><span class="coin-ico">{% if glyph.is_empty() %}<b class="mono-glyph">{{ ticker }}</b>{% else %}{{ glyph|safe }}{% endif %}</span><code class="sel" tabindex="0">{{ amount }}</code><span class="unit">{{ ticker }}</span></p>
     <p class="fiat">The exchange pays {{ pays }}.</p>
   </section>
