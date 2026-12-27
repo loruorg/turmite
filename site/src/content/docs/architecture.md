@@ -77,7 +77,7 @@ See [Security model](/docs/security-model/) for why the split matters.
 | `crates/turmite/src/hot.rs` | Hot wallets, encrypted with age |
 | `crates/turmite/src/netguard.rs` | Outbound HTTP that refuses private addresses on mainnet |
 | `crates/turmite/src/reducer.rs` | Payment status from the deposits |
-| `crates/turmite/src/rates.rs` | Exchange rates: CoinGecko first, Coinbase as fallback, cached for 60 seconds |
+| `crates/turmite/src/rates.rs` | Exchange rates: CoinGecko, Coinbase as check and fallback, cached for 60 seconds |
 | `crates/turmite/src/updates.rs` | Update checks |
 | `crates/turmite/src/branding.rs` | Logos, colours, return hosts |
 | `crates/turmite/src/mail.rs` | Email over SMTP |
