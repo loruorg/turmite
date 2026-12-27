@@ -66,8 +66,9 @@ A copy of the database alone does not reveal TOTP secrets, IPN and webhook secre
 
 ## Accounts and sessions
 
+- The first account needs a setup code, which comes from `TURMITE_SECRET`. A stranger who finds a new server, for example in certificate transparency logs, cannot take the root account. See [CLI](/docs/cli/#turmite-setup-link).
 - Passwords have at least 12 characters. They are hashed with Argon2id (64 MiB, 3 passes, 1 lane). At most four hashes run at one time, so a flood of logins cannot use all the memory.
-- Login is limited to 10 attempts a minute per IP address and per email. `POST /v1/auth` shares this limit.
+- Login is limited to 10 attempts a minute per IP address and per email. An IPv6 /64 network counts as one address. `POST /v1/auth` shares this limit.
 - Two-factor authentication (TOTP) is enrolled on the account page. When it is on, login needs a code.
 - Each code works one time. The last used time step is stored in the database. After 5 wrong codes, two-factor checks for that user are locked for up to 15 minutes. The lock is in the memory of the `api` process and ends when the process restarts.
 - Sensitive actions need a fresh code, for example API keys, the IPN secret, wallets, hot wallets, nodes, payouts and new users. See [Dashboard and roles](/docs/dashboard/#actions-that-need-a-fresh-code). On mainnet, these actions are refused until two-factor is on.
@@ -78,7 +79,7 @@ A copy of the database alone does not reveal TOTP secrets, IPN and webhook secre
 - Every dashboard `POST` request must carry an `Origin` or `Referer` header with the origin of the site URL. Turmite refuses other requests.
 - The audit log records each sign-in and each sensitive action with the time, the user or `system`, the project, the action, the target and the IP address.
 
-The `root` user can reset two-factor for another user in the dashboard, with a fresh code. On the server, `turmite user reset2fa <email>` does the same. Both end the user's sessions and write an audit entry. See [CLI](/docs/cli/).
+The `root` user can reset two-factor for another user in the dashboard, with a fresh code. On the server, `turmite user reset2fa <email>` does the same. Both end the user's sessions and write an audit entry. For a lost password, `turmite user reset-password <email>` sets a new one. Turmite has no password reset by email. See [CLI](/docs/cli/).
 
 Roles limit what each user can do. See [Dashboard and roles](/docs/dashboard/).
 
@@ -146,7 +147,7 @@ Rotate a secret when a person who knew it leaves, or when you think that it leak
 | API key | Create a key on **API keys**, put it in your shop, then revoke the old key | A revoked key stops at once |
 | IPN secret | **Settings → General → IPN secret → Rotate**, with a fresh two-factor code | Each delivery from then on, retries included, is signed with the new secret. Change the secret in your shop at the same time |
 | Webhook endpoint secret | Add a new endpoint, switch your receiver to it, then delete the old endpoint | The old endpoint gets no more events |
-| Password | **Account**, with the current password | Ends the user's other sessions |
+| Password | **Account**, with the current password. If it is lost, `turmite user reset-password <email>` | Ends the user's other sessions |
 | Two-factor | `turmite user reset2fa <email>`, then enrol again | Ends all sessions of the user. See [CLI](/docs/cli/) |
 | Node URL or node API key | Add the node with the new URL, then remove the old node | Removing a node needs a fresh two-factor code |
 | Trocador API key | Enter the new key on **Settings → Exchange** | The old key is no longer used |

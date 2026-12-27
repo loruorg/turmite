@@ -25,7 +25,12 @@ async fn setup_root(t: &common::TestApp) -> Client {
         &c,
         t,
         "/dashboard/setup",
-        &[("email", "root@example.com"), ("password", "a very long password"), ("password2", "a very long password")],
+        &[
+            ("code", &turmite::auth::setup_code(&t.app.sealer)),
+            ("email", "root@example.com"),
+            ("password", "a very long password"),
+            ("password2", "a very long password"),
+        ],
     )
     .await;
     assert_eq!(r.status(), 303);

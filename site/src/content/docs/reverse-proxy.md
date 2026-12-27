@@ -88,6 +88,14 @@ server {
 
 Never publish port 8080 on a public interface.
 
+### Traefik
+
+Traefik, also as part of a platform such as Dokploy, passes the `Host` and `Origin` headers and sets `X-Forwarded-For`. Route the host name to port 8080 of the `api` service. Set `TURMITE_SITE_URL` to the `https://` address that visitors use. Turmite does not read `X-Forwarded-Proto`: the scheme of the site URL decides about secure cookies and links.
+
+- Traefik connects from the Docker network, which is in the default list of trusted proxies.
+- Traefik removes an `X-Forwarded-For` header that a visitor sends. Behind Cloudflare it then removes the address of the visitor too, and Turmite sees only Cloudflare addresses. Add Cloudflare's ranges in two places: `entryPoints.<name>.forwardedHeaders.trustedIPs` in the static configuration of Traefik, and `TURMITE_TRUSTED_PROXIES` of the `api`. See [Keep the real visitor IP](#keep-the-real-visitor-ip).
+- Run the `worker` as a second service without a domain. Only it gets `secrets/`.
+
 Rules for every proxy:
 
 - Pass the original `Host` header. Turmite uses it to find [checkout domains](/docs/projects/#give-a-project-a-checkout-domain).
@@ -100,7 +108,7 @@ To serve Turmite under a path of another site, see [Run under a path](/docs/path
 
 Turmite uses the client IP for rate limits and the audit log. The limits are 10 sign-in attempts a minute per IP address and per email address, 600 merchant API requests a minute per IP address, and 300 checkout requests a minute per IP address.
 
-Turmite reads `X-Forwarded-For` only when the connection comes from an address in `TURMITE_TRUSTED_PROXIES`. It then uses the rightmost address in the header that is not a trusted proxy. The default list is loopback and the private ranges, which include the Docker network that Caddy uses.
+Turmite reads `X-Forwarded-For` only when the connection comes from an address in `TURMITE_TRUSTED_PROXIES`. It then reads the header from right to left and uses the first address that is not a trusted proxy. An entry that is not an IP address ends the search. The default list is loopback and the private ranges, which include the Docker network that Caddy uses.
 
 The bundled Caddy reads the same variable for its own list of trusted proxies. If a proxy connects from a public address, set the list in `.env`. The list replaces the default, so add the private ranges again. Separate the ranges with spaces, because Caddy does not accept commas:
 

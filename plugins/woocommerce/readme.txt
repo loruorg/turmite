@@ -2,7 +2,7 @@
 Contributors: turmite
 Tags: crypto, bitcoin, payments, payment gateway, woocommerce
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 0.1.0
 License: MIT
@@ -31,7 +31,13 @@ Order status for each payment status:
 
 When the amount, the currency or the invoice of an update does not agree with the order, the order goes on hold.
 
-The plugin sends data only to the Turmite server that you set. It contains no tracking.
+The plugin contains no tracking.
+
+== External services ==
+
+The plugin connects to one service: the Turmite server that you run and whose URL you enter in the settings. Without that URL it sends nothing.
+
+When a customer places an order with this payment method, the plugin sends the order total, the currency, the order ID, the order number, the IPN URL of the store, the URL of the order received page and the URL of the checkout page to `/v1/invoice` on that server. Then it sends the customer to the invoice page on the same server. You operate the server, so your own terms and privacy policy apply. Turmite is open source: https://github.com/loruorg/turmite.
 
 == Installation ==
 

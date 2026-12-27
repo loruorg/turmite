@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="refresh" content="{{ seconds }};url={{ refresh_url }}">
+<title>Payment status</title>
+<link rel="stylesheet" href="{{ base }}/assets/checkout.css?v={{ crate::http::assets::version() }}">
+</head>
+<body class="fb">
+<div class="st st-plain" role="status">
+  <div class="txt">
+    <p class="ttl">The status is not available now</p>
+    <p class="dtl">This box tries again in {{ seconds }} seconds. A payment that you sent is not lost.</p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds dist/turmite-woocommerce.zip.
+# Builds dist/turmite-for-woocommerce.zip.
 set -euo pipefail
 
 cd "$(dirname "$0")"
-name=turmite-woocommerce
+name=turmite-for-woocommerce
 out="$PWD/dist/$name.zip"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT

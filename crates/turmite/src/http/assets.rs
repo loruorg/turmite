@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use axum::{
     Router,
-    extract::Path,
+    extract::{Path, Query},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
     routing::get,
@@ -41,17 +41,31 @@ const ASSETS: &[Asset] = &[
 static ETAGS: LazyLock<Vec<String>> =
     LazyLock::new(|| ASSETS.iter().map(|a| format!("\"{}\"", &crate::crypto::sha256_hex(a.body)[..16])).collect());
 
+static VERSION: LazyLock<String> = LazyLock::new(|| crate::crypto::sha256_hex(ETAGS.concat().as_bytes())[..12].to_string());
+
+/// Version of the static files, for `?v=` in the pages. A new release gets new URLs, so a browser
+/// never shows new pages with an old style sheet.
+pub fn version() -> &'static str {
+    &VERSION
+}
+
+#[derive(serde::Deserialize, Default)]
+struct AssetQuery {
+    #[serde(default)]
+    v: String,
+}
+
 pub fn routes() -> Router<App> {
     Router::new()
         .route("/assets/{*path}", get(asset))
-        .route("/favicon.svg", get(|headers: HeaderMap| async move { serve("favicon.svg", &headers) }))
+        .route("/favicon.svg", get(|headers: HeaderMap| async move { serve("favicon.svg", "", &headers) }))
 }
 
-async fn asset(Path(path): Path<String>, headers: HeaderMap) -> Response {
-    serve(&path, &headers)
+async fn asset(Path(path): Path<String>, Query(q): Query<AssetQuery>, headers: HeaderMap) -> Response {
+    serve(&path, &q.v, &headers)
 }
 
-fn serve(path: &str, headers: &HeaderMap) -> Response {
+fn serve(path: &str, v: &str, headers: &HeaderMap) -> Response {
     let Some(i) = ASSETS.iter().position(|a| a.name == path) else {
         return (StatusCode::NOT_FOUND, "Not found.").into_response();
     };
@@ -63,7 +77,10 @@ fn serve(path: &str, headers: &HeaderMap) -> Response {
     let mut r = a.body.into_response();
     let h = r.headers_mut();
     h.insert(header::CONTENT_TYPE, HeaderValue::from_static(a.mime));
-    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600"));
+    h.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static(if v == version() { "public, max-age=31536000, immutable" } else { "public, max-age=3600" }),
+    );
     if let Ok(v) = HeaderValue::from_str(etag) {
         h.insert(header::ETAG, v);
     }

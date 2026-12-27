@@ -50,7 +50,7 @@ final class Turmite_Api {
 			'method'      => $method,
 			'timeout'     => 20,
 			'redirection' => 0,
-			'user-agent'  => 'turmite-woocommerce/' . TURMITE_WC_VERSION,
+			'user-agent'  => 'turmite-for-woocommerce/' . TURMITE_WC_VERSION,
 			'headers'     => array(
 				'x-api-key'    => $this->api_key,
 				'accept'       => 'application/json',

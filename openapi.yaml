@@ -916,7 +916,7 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
-          example: { status: false, statusCode: 429, code: TOO_MANY_REQUESTS, message: "too many requests, try again later" }
+          example: { status: false, statusCode: 429, code: TOO_MANY_REQUESTS, message: "Too many requests. Wait a minute, then try again." }
     InternalError:
       description: The server failed. The message has no details.
       content:

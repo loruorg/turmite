@@ -97,6 +97,24 @@ If every user sees this message, Turmite sees one IP address for all visitors. C
 
 After 5 wrong codes, Turmite refuses codes for that user for up to 15 minutes: "Too many wrong codes. Wait 15 minutes."
 
+### The setup page asks for a code
+
+A new server has no account yet. Print the setup link on the server and open it:
+
+```bash
+cd /opt/turmite
+sudo docker compose exec api turmite setup-link
+```
+
+### Lost password
+
+```bash
+cd /opt/turmite
+sudo docker compose exec api turmite user reset-password user@example.com
+```
+
+The command prints a new password. Change it on the **Account** page after sign-in.
+
 ### Lost authenticator device
 
 The root user can click **Reset 2FA** for the user under **Server → Users**. Without the root account, run:
@@ -109,7 +127,7 @@ The user signs in with the password and enrols again.
 
 ### A form fails after sign-in
 
-Turmite refuses a dashboard `POST` whose `Origin` (or `Referer`) header does not have the origin of the site URL. The answer is `403 Cross-site request refused.`
+Turmite refuses a dashboard `POST` whose `Origin` (or `Referer`) header does not have the origin of the site URL. The answer is `403` with "Cross-site request refused." and the address to use.
 
 - Open the dashboard on the host of `TURMITE_SITE_URL`, or on a private entrance that rewrites `Origin`. See [Private dashboard](/docs/private-dashboard/).
 - Check that your proxy does not remove or change `Origin`.
@@ -123,7 +141,7 @@ On an `https://` site URL, the cookie has the `Secure` flag. A browser does not 
 
 ### A deposit does not show
 
-1. Open **Server → Networks**. The network must show **Connected**, and no **No new block** badge. If it does not, the nodes fail or rate limit you. Add a node.
+1. Open **Server → Networks**. The network must show **Connected**, and no **No new block** warning. If it does not, the nodes fail or rate limit you. Add a node.
 2. Check that the token is on for that network.
 3. Check that the customer used the correct network and the correct token contract.
 4. Search the worker log for the address or the transaction hash.

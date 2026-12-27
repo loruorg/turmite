@@ -270,10 +270,10 @@ async fn every_api_error_is_json() {
     let status = r.status().as_u16();
     assert_error(status, &r.json().await.unwrap(), 405, "METHOD_NOT_ALLOWED");
 
-    // Pages outside the API keep their plain answers.
+    // Outside the API the answer is a page.
     let r = t.client.get(t.url("/no-such-page")).send().await.unwrap();
     assert_eq!(r.status(), 404);
-    assert_eq!(r.text().await.unwrap(), "Not found.");
+    assert!(r.text().await.unwrap().starts_with("<!doctype html>"));
 }
 
 #[tokio::test]

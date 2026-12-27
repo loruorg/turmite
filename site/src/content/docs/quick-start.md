@@ -72,7 +72,7 @@ docker compose up -d
 docker compose logs -f turmite
 ```
 
-The `turmite` service runs migrations at start. Wait for the message `demo mode: open http://localhost:8080/dashboard to create the first account`. Then press `Ctrl+C` to stop following the log.
+The `turmite` service runs migrations at start. Wait for the message `demo mode: open http://localhost:8080/dashboard/setup?code=... to create the first account`. Copy the link. Then press `Ctrl+C` to stop following the log.
 
 Demo mode makes a project called "Demo shop" with a mock wallet on every network. A banner in the dashboard says that the chains are simulated.
 
@@ -86,7 +86,7 @@ The response is `ok`.
 
 ## 3. Create the root user
 
-1. Open `http://localhost:8080/dashboard`. With no user in the database, it opens the setup page.
+1. Open the link from the log. `docker compose exec turmite turmite setup-link` prints it again.
 2. Enter an email address and a password of 12 characters or more, two times. This user is the root user.
 3. Submit the form. Turmite signs you in.
 4. Optional: open the account page and set up two-factor authentication with an authenticator app.

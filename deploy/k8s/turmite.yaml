@@ -6,6 +6,7 @@
 #   kubectl -n turmite create secret generic turmite-env --from-env-file=.env
 #   kubectl -n turmite create secret generic turmite-hot --from-file=secrets/
 #   kubectl apply -f deploy/k8s/turmite.yaml
+#   kubectl -n turmite exec deploy/api -- turmite setup-link   # open it to create the root account
 #
 # Set the image tag and the Ingress host below. TLS comes from your ingress controller
 # (for example cert-manager). PostgreSQL keeps its data on a PersistentVolumeClaim of the

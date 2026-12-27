@@ -48,6 +48,8 @@ impl Limiter {
 pub struct Limits {
     /// Login attempts per IP and per email: 10 a minute.
     pub login: Limiter,
+    /// Wrong setup codes per IP: 10 in 15 minutes.
+    pub setup: Limiter,
     /// Wrong TOTP codes per user: 5, then locked for 15 minutes.
     pub totp: Limiter,
     /// Merchant API calls per client IP: 600 a minute.
@@ -60,6 +62,7 @@ impl Default for Limits {
     fn default() -> Self {
         Self {
             login: Limiter::new(10, Duration::from_secs(60)),
+            setup: Limiter::new(10, Duration::from_secs(15 * 60)),
             totp: Limiter::new(5, Duration::from_secs(15 * 60)),
             api: Limiter::new(600, Duration::from_secs(60)),
             checkout: Limiter::new(300, Duration::from_secs(60)),

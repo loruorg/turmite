@@ -135,7 +135,11 @@ struct AuthBody {
 
 /// Short-lived token for the payout endpoints. The user signs in with their dashboard login.
 async fn auth(State(app): State<App>, ip: crate::http::middleware::ClientIp, Body(body): Body<AuthBody>) -> Result<Json<Value>> {
-    if !app.limits.login.hit(&format!("ip:{}", ip.key())) || !app.limits.login.hit(&format!("email:{}", body.email.to_lowercase())) {
+    let email = body.email.trim().to_lowercase();
+    if email.len() > 254 {
+        return Err(Error::Unauthorized("Wrong email or password.".into()));
+    }
+    if !app.limits.login.hit(&format!("ip:{}", ip.limit_key())) || !app.limits.login.hit(&format!("email:{email}")) {
         return Err(Error::TooManyRequests);
     }
     let user = app.store.user_by_email(&body.email).await?;

@@ -19,7 +19,7 @@ pub enum Error {
     BadRequest(String),
     #[error("{0}")]
     Conflict(String),
-    #[error("too many requests, try again later")]
+    #[error("Too many requests. Wait a minute, then try again.")]
     TooManyRequests,
     #[error("{0}")]
     Unavailable(String),

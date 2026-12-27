@@ -37,7 +37,9 @@ compose() { (cd "$dir" && docker compose "$@"); }
 
 compose stop api worker
 compose up -d --wait postgres
-if gzip -dc "$file" | compose exec -T postgres psql -U turmite -d turmite -v ON_ERROR_STOP=1 --single-transaction -q >/dev/null; then
+# The dump drops only the tables that it holds. A table of a newer version would stay and stop the
+# next migration, so the schema is emptied first, in the same transaction.
+if { echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; gzip -dc "$file"; } | compose exec -T postgres psql -U turmite -d turmite -v ON_ERROR_STOP=1 --single-transaction -q >/dev/null; then
 	status=0
 else
 	status=1

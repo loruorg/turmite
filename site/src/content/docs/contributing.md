@@ -57,7 +57,7 @@ Report security problems in private. Do not open a public issue. See [Reporting 
 
    The defaults of `TURMITE_DATABASE_URL` and `TURMITE_SITE_URL` point to this database and to `http://localhost:8080`. With `--demo`, Turmite makes a random `TURMITE_SECRET` when none is set.
 
-4. Open `http://localhost:8080/dashboard` and create the first user.
+4. Open the link that the log shows (`demo mode: open ...`) and create the first user. Without a fixed `TURMITE_SECRET`, the link changes at each start.
 
 ## Tests
 

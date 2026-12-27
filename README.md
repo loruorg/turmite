@@ -44,6 +44,24 @@ The web fonts of the site and the dashboard come from `site/scripts/subset-fonts
 
 See [Contributing](https://turmite.com/docs/contributing/).
 
+## Star History
+
+<a href="https://gitdebt.com/loruorg/turmite?ref=readme">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.gitdebt.com/api/repos/loruorg/turmite/chart.svg?theme=dark&animate=1" />
+    <img alt="Cumulative GitHub stars for loruorg/turmite over time" src="https://api.gitdebt.com/api/repos/loruorg/turmite/chart.svg?theme=light&animate=1" />
+  </picture>
+</a>
+
+## Contributors
+
+<a href="https://gitdebt.com/loruorg/turmite?ref=readme">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.gitdebt.com/api/repos/loruorg/turmite/stats/contributors.svg?theme=dark&animate=1" />
+    <img alt="Everyone who has landed commits in loruorg/turmite, ranked by commit count" src="https://api.gitdebt.com/api/repos/loruorg/turmite/stats/contributors.svg?theme=light&animate=1" />
+  </picture>
+</a>
+
 ## License
 
 [MIT](LICENSE). Security reports: [SECURITY.md](SECURITY.md).

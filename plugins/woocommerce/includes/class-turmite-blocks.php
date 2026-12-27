@@ -31,7 +31,7 @@ final class Turmite_Blocks extends AbstractPaymentMethodType {
 			TURMITE_WC_VERSION,
 			true
 		);
-		wp_set_script_translations( 'turmite-blocks', 'turmite-woocommerce' );
+		wp_set_script_translations( 'turmite-blocks', 'turmite-for-woocommerce' );
 		return array( 'turmite-blocks' );
 	}
 

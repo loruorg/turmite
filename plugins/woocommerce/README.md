@@ -4,7 +4,7 @@ WooCommerce payment gateway for a self-hosted Turmite server. PHP 8.1+, WordPres
 
 ## Install
 
-Run `./build.sh`, then upload `dist/turmite-woocommerce.zip` in Plugins > Add New > Upload Plugin.
+Run `./build.sh`, then upload `dist/turmite-for-woocommerce.zip` in Plugins > Add New > Upload Plugin.
 
 ## Settings
 

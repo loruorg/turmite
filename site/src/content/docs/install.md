@@ -79,7 +79,7 @@ On mainnet the site URL must start with `https://`. `turmite init` and the serve
 5. It runs `turmite init` in a container. This command asks for the passphrase and writes `.env` and the `secrets/` directory.
 6. It sets `TURMITE_VERSION` in `.env`.
 7. It starts the stack and waits up to 2 minutes until the `api` is healthy. Migrations run when the services start.
-8. It prints the next steps.
+8. It prints the setup link for the root account and the next steps.
 
 The script stops if `/opt/turmite/.env` already exists. Use `--upgrade`, or remove the directory to start again.
 
@@ -136,7 +136,7 @@ On mainnet, Turmite needs SMTP to send payout approval codes. Without SMTP on ma
    TURMITE_SMTP_FROM=Turmite <payments@example.com>
    ```
 
-   Use `smtps://` for TLS on port 465. For STARTTLS on port 587, use `smtp://user:password@smtp.example.com:587?tls=required`. A `smtp://` URL without `?tls=required` sends mail without encryption. Percent-encode special characters in the user name and the password.
+   Use `smtps://` for TLS on port 465. For STARTTLS on port 587, use `smtp://user:password@smtp.example.com:587`. Turmite sends no mail when the server offers no TLS. Percent-encode special characters in the user name and the password.
 
 3. Apply the change:
 
@@ -146,13 +146,16 @@ On mainnet, Turmite needs SMTP to send payout approval codes. Without SMTP on ma
 
 ## 5. Create the root user
 
-1. Open `https://pay.example.com/dashboard`. With no user in the database, it opens the setup page.
+1. Open the setup link that the installer printed. It looks like `https://pay.example.com/dashboard/setup?code=...`. To print it again:
+
+   ```bash
+   cd /opt/turmite && sudo docker compose exec api turmite setup-link
+   ```
+
 2. Enter your email address and a password of 12 characters or more, two times.
 3. Submit the form. This user is the root user. Turmite makes a first project, "My shop", and signs you in.
 
-The setup page works only while the database has no users. After that, sign in at `/dashboard/login`.
-
-Do this step immediately after the install. Until the root user exists, any visitor can open the setup page.
+The code in the link comes from `TURMITE_SECRET`, so only a person with access to the server can make it. Without it, a visitor who finds the server cannot create an account. Keep the link secret until the root user exists. After that, the code does nothing. Sign in at `/dashboard/login`.
 
 ## 6. Enable two-factor authentication
 
@@ -164,7 +167,7 @@ Do this step immediately after the install. Until the root user exists, any visi
 
 When two-factor is on, you need a code to sign in. You also need a fresh code for sensitive actions, for example API keys, wallets, nodes, the IPN secret and payouts. [Dashboard and roles](/docs/dashboard/#actions-that-need-a-fresh-code) lists them. On mainnet, Turmite refuses these actions until two-factor is on.
 
-If a user loses the authenticator, an operator with shell access runs `turmite user reset2fa <email>`. See [CLI](/docs/cli/).
+If a user loses the authenticator, an operator with shell access runs `turmite user reset2fa <email>`. For a lost password, `turmite user reset-password <email>`. See [CLI](/docs/cli/).
 
 ## 7. Configure the server
 

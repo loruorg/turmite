@@ -125,10 +125,10 @@ The SMTP server, with credentials in the URL.
 # TLS on port 465
 TURMITE_SMTP_URL=smtps://user:password@smtp.example.com:465
 # STARTTLS on port 587
-TURMITE_SMTP_URL=smtp://user:password@smtp.example.com:587?tls=required
+TURMITE_SMTP_URL=smtp://user:password@smtp.example.com:587
 ```
 
-A `smtp://` URL without `?tls=required` sends mail without encryption. Percent-encode special characters in the user name and the password, for example `@` as `%40`.
+With a password in the URL, `smtp://` needs STARTTLS: Turmite sends nothing when the server does not offer it. `?tls=none` turns this off, for a relay on a trusted network. A `smtp://` URL without a password sends mail without encryption, unless you add `?tls=required`. Percent-encode special characters in the user name and the password, for example `@` as `%40`.
 
 Turmite sends two kinds of email: payout approval codes, and notices of critical or high security advisories to root and admin users. On testnet, SMTP is optional: without it, Turmite writes each email to the log. On mainnet, Turmite starts without SMTP, but each approval code fails with "Email is not set up. Set TURMITE_SMTP_URL.", so held payouts cannot be approved.
 

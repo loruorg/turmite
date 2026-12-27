@@ -21,7 +21,7 @@ use serde::Deserialize;
 use crate::{
     app::App,
     branding::Look,
-    db::{ExchangeCoin, InvoiceRow, PaymentRow, TradeRow},
+    db::{ExchangeCoin, InvoiceRow, Page, PaymentFilter, PaymentRow, TradeRow},
     domain::{AssetNetwork, PaymentStatus},
     error::Error,
     exchange,
@@ -339,9 +339,24 @@ async fn invoice_view(app: &App, inv: &InvoiceRow, error: &str) -> PageResult {
     Ok(render(&page))
 }
 
+/// The payment of an invoice that has the customer's money, if any. The invoice then leads to it: a
+/// second payment would charge the customer twice.
+async fn funded_payment(app: &App, inv: &InvoiceRow) -> Result<Option<PaymentRow>, Error> {
+    let filter = PaymentFilter { invoice_id: Some(inv.invoice_id), ..Default::default() };
+    let (rows, _) = app.store.list_payments(inv.project_id, &filter, Page::new(500, 0)).await?;
+    Ok(rows.into_iter().find(|p| match p.status {
+        PaymentStatus::Finished | PaymentStatus::Confirming | PaymentStatus::Confirmed | PaymentStatus::Sending => true,
+        PaymentStatus::PartiallyPaid => p.actually_paid > Decimal::ZERO,
+        _ => false,
+    }))
+}
+
 async fn invoice_page(State(app): State<App>, headers: HeaderMap, Path(token): Path<String>) -> PageResult {
     let inv = app.store.invoice_by_token(&token).await?.ok_or(Error::NotFound)?;
     check_host(&app, &headers, inv.project_id).await?;
+    if let Some(p) = funded_payment(&app, &inv).await? {
+        return Ok(Redirect::to(&app.path(&format!("/pay/{}", p.token))).into_response());
+    }
     // An invoice for one coin goes straight to its payment.
     if let Some(ticker) = inv.pay_currency.clone()
         && inv.expires_at > Utc::now()
@@ -363,6 +378,9 @@ struct ChooseForm {
 async fn choose_currency(State(app): State<App>, headers: HeaderMap, Path(token): Path<String>, Form(f): Form<ChooseForm>) -> PageResult {
     let inv = app.store.invoice_by_token(&token).await?.ok_or(Error::NotFound)?;
     check_host(&app, &headers, inv.project_id).await?;
+    if let Some(p) = funded_payment(&app, &inv).await? {
+        return Ok(Redirect::to(&app.path(&format!("/pay/{}", p.token))).into_response());
+    }
     let (ticker, swap) = if f.currency == "any" {
         let coins = enabled_coins(&app, inv.project_id).await?;
         match exchange_settle_ticker(&app, inv.project_id, &coins).await? {
@@ -454,7 +472,7 @@ async fn payment_page(State(app): State<App>, headers: HeaderMap, Path(token): P
         && let Some(inv) = app.store.invoice(p.project_id, id).await?
         && inv.pay_currency.is_none()
         && inv.expires_at > Utc::now()
-        && !p.status.is_terminal()
+        && p.status == PaymentStatus::Waiting
     {
         page.invoice_href = app.path(&format!("/i/{}", inv.token));
     }

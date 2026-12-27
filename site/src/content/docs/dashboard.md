@@ -8,14 +8,20 @@ The dashboard is at `/dashboard` under your site URL. The server renders every p
 
 ## First sign-in
 
-1. Open `https://pay.example.com/dashboard/setup`.
+1. Open the setup link. The installer prints it at the end. To print it again, run this on the server:
+
+   ```bash
+   cd /opt/turmite
+   sudo docker compose exec api turmite setup-link
+   ```
+
 2. Enter an email address and a password of 12 characters or more. Enter the password again.
 3. Click **Create account**. This account becomes the `root` user. There is only one `root` user. If the install has no project, Turmite also makes a project called "My shop".
 4. Open **Account** and turn on two-factor authentication.
 
 After sign-in, Turmite opens your first project. An admin with no project goes to **New project**. A member with no project goes to **Account**.
 
-The setup page works only while the database has no users. After that, sign in at `/dashboard/login`.
+The setup page needs the code in the link and works only while the database has no users. After 10 wrong codes in 15 minutes, Turmite refuses more codes from that IP address. After the first account exists, sign in at `/dashboard/login`.
 
 ## Pages
 
@@ -113,6 +119,17 @@ sudo docker compose exec api turmite user reset2fa user@example.com
 
 The command also signs the user out of every session. The user then signs in with the password and enrols again. The audit log records the reset as `user.2fa_reset`.
 
+### Lost password
+
+Turmite sends no password reset mail. A person with shell access to the server sets a new random password:
+
+```bash
+cd /opt/turmite
+sudo docker compose exec api turmite user reset-password user@example.com
+```
+
+The command prints the password and signs the user out of every session. Two-factor stays as it was. The user signs in with the new password and changes it on the **Account** page. The audit log records the reset as `user.password_reset`.
+
 ## Sign-in protection
 
 - Passwords have at least 12 characters.
@@ -120,6 +137,7 @@ The command also signs the user out of every session. The user then signs in wit
 - Sign-in is limited to 10 attempts per minute per IP address and per email address.
 - Sign-in with two-factor has two steps: the password at `/dashboard/login`, then the code at `/dashboard/login/code`. The second step must follow within 5 minutes.
 - A disabled user cannot sign in, and the user's sessions end.
+- For limits per IP address, an IPv6 /64 network counts as one address.
 - A password change ends the other sessions of the user. The session that changed the password stays.
 - Turmite takes the client IP from `X-Forwarded-For` only when the request comes from `TURMITE_TRUSTED_PROXIES`. See [Reverse proxy, Cloudflare and firewall](/docs/reverse-proxy/#client-ip-addresses).
 

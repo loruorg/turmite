@@ -158,7 +158,12 @@ async fn the_dashboard_shows_a_stuck_sweep() {
     let r = c
         .post(t.url("/dashboard/setup"))
         .header(header::ORIGIN, &t.base)
-        .form(&[("email", "root@example.com"), ("password", "a very long password"), ("password2", "a very long password")])
+        .form(&[
+            ("code", turmite::auth::setup_code(&t.app.sealer).as_str()),
+            ("email", "root@example.com"),
+            ("password", "a very long password"),
+            ("password2", "a very long password"),
+        ])
         .send()
         .await
         .unwrap();
