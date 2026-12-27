@@ -195,7 +195,10 @@ async fn save_logo(State(app): State<App>, p: Proj, mut form: Multipart) -> Dash
         }
         (None, true) => return Ok(err_redirect(&app, &back, "Choose an image file or enter a URL.")),
     };
-    let (png, hash) = match branding::process_logo(&bytes) {
+    // Decoding and scaling take CPU time: not on a thread that serves requests.
+    let processed =
+        tokio::task::spawn_blocking(move || branding::process_logo(&bytes)).await.map_err(|e| Error::Internal(format!("logo: {e}")))?;
+    let (png, hash) = match processed {
         Ok(r) => r,
         Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
     };
