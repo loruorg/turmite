@@ -70,6 +70,10 @@ struct PasswordForm {
 
 async fn change_password(State(app): State<App>, user: User, Form(f): Form<PasswordForm>) -> DashResult {
     let back = app.path("/dashboard/account");
+    // An open session must not be a way to guess the password.
+    if !app.limits.login.hit(&format!("password:{}", user.user.user_id)) {
+        return Ok(err_redirect(&app, &back, "Too many attempts. Wait a minute."));
+    }
     if !auth::verify_password(&f.current, &user.user.password_hash).await {
         return Ok(err_redirect(&app, &back, "The current password is wrong."));
     }
