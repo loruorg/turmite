@@ -23,7 +23,7 @@
   {% endif %}
   {% if !evm.factory.is_empty() %}
   <dl class="kv evm-kv"><dt>Factory</dt><dd class="mono">{{ evm.factory }}</dd></dl>
-  <div class="table-wrap"><table><thead><tr><th>Network</th><th>Node</th><th>Factory</th><th></th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Network</th><th>Node</th><th>Factory</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
   {% for n in evm.networks %}
     <tr{% if !n.enabled %} class="wallet-off"{% endif %}>
       <td>{{ n.name }} <span class="dim small">{{ n.assets }}</span></td>
@@ -52,7 +52,7 @@
     <dl class="kv"><dt>To</dt><dd class="mono">{{ evm.deploy_to }}</dd><dt>Data</dt><dd><textarea class="mono" readonly rows="4" aria-label="Transaction data">{{ evm.deploy_data }}</textarea></dd></dl>
   </details>
   {% if !evm.recent.is_empty() %}
-  <div class="table-wrap"><table><thead><tr><th>Network</th><th>Transaction</th><th>Status</th><th class="num">Fee</th><th class="num">Sent</th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Network</th><th>Transaction</th><th>Status</th><th class="num">Fee</th><th class="num">Sent</th></tr></thead><tbody>
   {% for t in evm.recent %}
     <tr>
       <td>{{ t.network }}</td>

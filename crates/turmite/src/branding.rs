@@ -170,6 +170,16 @@ impl Look {
         Ok(Self::new(app, &app.store.branding(project_id).await?))
     }
 
+    /// The store name for sentences and buttons. The full name is at the top of the page.
+    pub fn short_store(&self) -> String {
+        const MAX: usize = 32;
+        if self.store.chars().count() <= MAX {
+            return self.store.clone();
+        }
+        let cut: String = self.store.chars().take(MAX - 1).collect();
+        format!("{}…", cut.trim_end())
+    }
+
     pub fn has_support(&self) -> bool {
         !self.support_email.is_empty() || !self.support_url.is_empty()
     }

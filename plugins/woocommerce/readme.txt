@@ -4,9 +4,9 @@ Tags: crypto, bitcoin, payments, payment gateway, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.1.0
-License: MIT
-License URI: https://opensource.org/license/mit
+Stable tag: 0.2.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Accept crypto payments in WooCommerce through your own Turmite server.
 
@@ -37,7 +37,7 @@ The plugin contains no tracking.
 
 The plugin connects to one service: the Turmite server that you run and whose URL you enter in the settings. Without that URL it sends nothing.
 
-When a customer places an order with this payment method, the plugin sends the order total, the currency, the order ID, the order number, the IPN URL of the store, the URL of the order received page and the URL of the checkout page to `/v1/invoice` on that server. Then it sends the customer to the invoice page on the same server. You operate the server, so your own terms and privacy policy apply. Turmite is open source: https://github.com/loruorg/turmite.
+When a customer places an order with this payment method, the plugin sends the order total, the currency, the order ID, the order number, the IPN URL of the store, the URL of the order received page and the URL of the checkout page to `/v1/invoice` on that server. Then it sends the customer to the invoice page on the same server. You operate the server, so the shop's own terms and privacy policy apply to this data. The Turmite project does not receive it. Terms of the Turmite project: https://turmite.com/terms/. Privacy policy of the Turmite project: https://turmite.com/privacy/. Source code of the server: https://github.com/loruorg/turmite.
 
 == Installation ==
 
@@ -65,6 +65,9 @@ Yes. Set the same name in the Turmite project settings and in the plugin setting
 No. The plugin keeps only the API key and the IPN secret.
 
 == Changelog ==
+
+= 0.2.0 =
+* The plugin folder and the text domain are now "turmite". The settings stay. Activation turns the version 0.1.0 plugin off.
 
 = 0.1.0 =
 * First release.

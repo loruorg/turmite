@@ -5,7 +5,7 @@
 {% if !can_store %}<div class="alert" role="status">This server cannot store hot keys yet: the worker has not started, or it has no hot-wallet identity. Look at the log of the worker.</div>{% endif %}
 
 {% if wallets.is_empty() %}
-<section class="card"><div class="empty"><h3>No hot wallets</h3><p>Make or import one below. Then fund it and assign it to projects.</p></div></section>
+<section class="card"><div class="empty"><h2>No hot wallets</h2><p>Make or import one below. Then fund it and assign it to projects.</p></div></section>
 {% else %}
 <div class="grid grid-2">
 {% for w in wallets %}
@@ -30,11 +30,11 @@
 <div class="section-title"><h2>Assign to a project</h2></div>
 <section class="card">
   {% if !assignments.is_empty() %}
-  <div class="table-wrap"><table><thead><tr><th>Project</th><th>Family</th><th>Hot wallet</th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Project</th><th>Family</th><th>Hot wallet</th></tr></thead><tbody>
   {% for a in assignments %}<tr><td>{{ a.project }}</td><td>{{ a.family }}</td><td class="mono truncate">{{ a.wallet }}</td></tr>{% endfor %}
   </tbody></table></div>
   {% endif %}
-  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/hot-wallets/assign"{% if !assignments.is_empty() %} style="border-top:1px solid var(--line)"{% endif %}>
+  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/hot-wallets/assign">
     <div class="field"><label for="ap">Project</label><select id="ap" name="project" required>{% for (id, name) in projects %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="af">Family</label><select id="af" name="family" required>{% for (f, name) in families %}<option value="{{ f }}">{{ name }}</option>{% endfor %}</select></div>
     <div class="field" style="flex:2"><label for="aw">Hot wallet</label><select id="aw" name="wallet"><option value="">None (remove)</option>{% for (id, label) in options %}<option value="{{ id }}">{{ label }}</option>{% endfor %}</select></div>

@@ -182,7 +182,7 @@ async fn a_busy_or_broken_server_does_not_stop_the_status_frame() {
     assert!(html.contains(&format!("url={frame}")), "{html}");
     let r = get(format!("/pay/{token}")).await.unwrap();
     assert_eq!((r.status().as_u16(), r.headers()["retry-after"].to_str().unwrap()), (429, "60"));
-    assert!(r.text().await.unwrap().contains("Too many requests"));
+    assert!(r.text().await.unwrap().contains("Try again in a minute"));
 
     t.app.store.pool.close().await;
     let r = t.client.get(t.url(&frame)).send().await.unwrap();

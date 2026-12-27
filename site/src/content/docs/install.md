@@ -152,6 +152,8 @@ On mainnet, Turmite needs SMTP to send payout approval codes. Without SMTP on ma
    cd /opt/turmite && sudo docker compose exec api turmite setup-link
    ```
 
+   The log of the `api` container shows the same link at start.
+
 2. Enter your email address and a password of 12 characters or more, two times.
 3. Submit the form. This user is the root user. Turmite makes a first project, "My shop", and signs you in.
 

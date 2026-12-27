@@ -79,7 +79,7 @@
 
 {% if !attempts.is_empty() %}
 <div class="section-title"><h2>Signed transactions</h2></div>
-<section class="card"><div class="table-wrap"><table><thead><tr><th>Transaction</th><th class="num">Nonce</th><th>State</th><th>Signed</th></tr></thead><tbody>
+<section class="card"><div class="table-wrap" tabindex="0"><table><thead><tr><th>Transaction</th><th class="num">Nonce</th><th>State</th><th>Signed</th></tr></thead><tbody>
 {% for a in attempts %}<tr><td class="truncate mono">{% if a.href.is_empty() %}{{ a.txid }}{% else %}<a href="{{ a.href }}" target="_blank" rel="noopener">{{ a.txid }}</a>{% endif %}</td><td class="num mono">{{ a.nonce }}</td><td class="small">{{ a.state }}</td><td class="dim">{{ a.created }}</td></tr>{% endfor %}
 </tbody></table></div></section>
 {% endif %}

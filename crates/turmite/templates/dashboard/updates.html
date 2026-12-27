@@ -19,7 +19,7 @@
   <div class="card-pad">
     <div class="secret"><code>{{ command }}</code><button class="btn btn-sm btn-2 copy" type="button" data-copy="{{ command }}" hidden>Copy</button></div>
   </div>
-  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/updates/settings" style="border-top:1px solid var(--line)">
+  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/admin/updates/settings">
     <label class="check" style="align-self:center"><input type="checkbox" name="enabled" value="1"{% if enabled %} checked{% endif %}> Check for updates every day</label>
     <div class="field" style="max-width:130px"><label for="ut">Two-factor code</label><input id="ut" class="mono" name="totp" inputmode="numeric" autocomplete="one-time-code"><span class="hint">Needed to turn checks off.</span></div>
     <button class="btn btn-2" type="submit">Save</button>
@@ -29,9 +29,9 @@
 <section class="card" style="margin-top:16px">
   <div class="card-head"><div><h2>Security advisories</h2><p>Published advisories for the Turmite server. Development builds get none.</p></div></div>
   {% if advisories.is_empty() %}
-  <div class="empty"><h3>No advisories</h3><p>{% if checked.is_empty() %}No check has run yet.{% else %}GitHub lists no published advisory for Turmite.{% endif %}</p></div>
+  <div class="empty"><h2>No advisories</h2><p>{% if checked.is_empty() %}No check has run yet.{% else %}GitHub lists no published advisory for Turmite.{% endif %}</p></div>
   {% else %}
-  <div class="table-wrap"><table><thead><tr><th>Advisory</th><th>Severity</th><th>Affected</th><th>Fixed in</th><th>This server</th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Advisory</th><th>Severity</th><th>Affected</th><th>Fixed in</th><th>This server</th></tr></thead><tbody>
   {% for a in advisories %}
     <tr><td><a class="mono" href="{{ a.url }}" rel="noopener noreferrer">{{ a.id }}</a><br><span class="small">{{ a.summary }}</span>{% if !a.published.is_empty() %} <span class="dim small">{{ a.published }}</span>{% endif %}</td>
     <td>{% if a.severity == "critical" || a.severity == "high" %}<span class="badge badge-bad">{{ a.severity }}</span>{% else %}<span class="badge">{{ a.severity }}</span>{% endif %}</td>

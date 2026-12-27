@@ -18,12 +18,12 @@ The plugin is tested with WordPress 7.2 and WooCommerce 11.4. The plugin works w
 
 ## Install
 
-1. Download `turmite-for-woocommerce.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite/releases).
+1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite/releases).
 2. In WordPress, open **Plugins** → **Add New Plugin** → **Upload Plugin**.
 3. Select the zip file and click **Install Now**.
 4. Click **Activate**.
 
-To build the zip from source, run `./build.sh` in `plugins/woocommerce`. The script writes `dist/turmite-for-woocommerce.zip`.
+To build the zip from source, run `./build.sh` in `plugins/woocommerce`. The script writes `dist/turmite.zip`.
 
 ## Connect the plugin
 

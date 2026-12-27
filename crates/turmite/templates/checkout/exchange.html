@@ -3,16 +3,16 @@
 <article class="card card-x">
   {% include "checkout/_store.html" %}
   <section class="sum">
-    <p class="eyebrow">Pay with another coin</p>
+    <h1 class="eyebrow">Pay with another coin</h1>
     <p class="amt"><code class="sel" tabindex="0">{{ amount }}</code><span class="unit">{{ symbol }}</span></p>
-    <p class="fiat">An exchange takes your coin and sends this amount to {{ look.store }} on <span class="nw">{{ network }}</span>.</p>
+    <p class="fiat">An exchange takes your coin and sends this amount to <bdi>{{ look.short_store() }}</bdi> on <span class="nw">{{ network }}</span>.</p>
   </section>
   {% if !error.is_empty() %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   {% if !open_trade.is_empty() %}<p class="notice">You started a swap for this payment. <a href="{{ open_trade }}">Open it</a></p>{% endif %}
   {% if closed %}
     <div class="empty-state">
       <p class="ttl">Paying with another coin is not open</p>
-      <p class="dtl">The payment is closed, or {{ look.store }} turned this option off.</p>
+      <p class="dtl">The payment is closed, or <bdi>{{ look.short_store() }}</bdi> turned this option off.</p>
     </div>
   {% else if let Some(c) = chosen %}
     <form class="swap-form" method="post" action="{{ base }}/x/{{ token }}">
@@ -34,7 +34,7 @@
       </label>
       {% endif %}
       <button class="btn btn-block" type="submit">Get the deposit address</button>
-      <p class="hint">Trocador finds the best fixed rate among exchanges with KYC rating {{ min_kyc }} or better. The exchange does the swap, not {{ look.store }}.</p>
+      <p class="hint">Trocador finds the best fixed rate among exchanges with KYC rating {{ min_kyc }} or better. The exchange does the swap, not <bdi>{{ look.short_store() }}</bdi>.</p>
     </form>
   {% else %}
     <form class="search" method="get" action="{{ base }}/x/{{ token }}" role="search">

@@ -100,7 +100,7 @@ final class Turmite_Signature {
 			$pos += strlen( $m[0] );
 			return array( 'n', $m[0] );
 		}
-		throw new InvalidArgumentException( sprintf( 'Invalid JSON at byte %d.', $pos ) );
+		throw new InvalidArgumentException( 'Invalid JSON.' );
 	}
 
 	private static function parse_object( string $raw, int &$pos, int $depth ): array {
@@ -114,12 +114,12 @@ final class Turmite_Signature {
 		while ( true ) {
 			self::skip_space( $raw, $pos );
 			if ( '"' !== ( $raw[ $pos ] ?? '' ) ) {
-				throw new InvalidArgumentException( sprintf( 'Expected a key at byte %d.', $pos ) );
+				throw new InvalidArgumentException( 'Expected a key.' );
 			}
 			$key = self::parse_string( $raw, $pos );
 			self::skip_space( $raw, $pos );
 			if ( ':' !== ( $raw[ $pos ] ?? '' ) ) {
-				throw new InvalidArgumentException( sprintf( 'Expected ":" at byte %d.', $pos ) );
+				throw new InvalidArgumentException( 'Expected ":".' );
 			}
 			++$pos;
 			$members[] = array( $key, self::parse_value( $raw, $pos, $depth ) );
@@ -130,7 +130,7 @@ final class Turmite_Signature {
 				break;
 			}
 			if ( ',' !== $char ) {
-				throw new InvalidArgumentException( sprintf( 'Expected "," or "}" at byte %d.', $pos - 1 ) );
+				throw new InvalidArgumentException( 'Expected "," or "}".' );
 			}
 		}
 		usort( $members, static fn( array $a, array $b ): int => strcmp( $a[0], $b[0] ) );
@@ -154,7 +154,7 @@ final class Turmite_Signature {
 				break;
 			}
 			if ( ',' !== $char ) {
-				throw new InvalidArgumentException( sprintf( 'Expected "," or "]" at byte %d.', $pos - 1 ) );
+				throw new InvalidArgumentException( 'Expected "," or "]".' );
 			}
 		}
 		return array( 'a', $items );
@@ -162,7 +162,7 @@ final class Turmite_Signature {
 
 	private static function parse_string( string $raw, int &$pos ): string {
 		if ( 1 !== preg_match( '/\G"(?:[^"\\\\\x00-\x1f]++|\\\\.)*+"/s', $raw, $m, 0, $pos ) ) {
-			throw new InvalidArgumentException( sprintf( 'Invalid string at byte %d.', $pos ) );
+			throw new InvalidArgumentException( 'Invalid string.' );
 		}
 		$pos  += strlen( $m[0] );
 		$value = json_decode( $m[0], false, 512, JSON_THROW_ON_ERROR );

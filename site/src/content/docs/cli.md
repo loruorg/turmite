@@ -103,7 +103,7 @@ The files get mode `600`. `turmite init` refuses to overwrite an existing `.env`
 To run it from the image:
 
 ```bash
-sudo docker run --rm -it --user 0:0 -v /opt/turmite:/data loruorg/turmite:0.1.0 \
+sudo docker run --rm -it --user 0:0 -v /opt/turmite:/data loruorg/turmite:0.2.0 \
   init --mode mainnet --site-url https://pay.example.com
 ```
 
@@ -129,7 +129,7 @@ cd /opt/turmite
 sudo docker compose exec api turmite setup-link
 ```
 
-While no account exists, the `api` process writes one line to its log at start that names this command. With `--demo`, the line shows the link.
+While no account exists, the `api` process also writes the link to its log at start: `no account yet: open https://... to create the first account`. Use the log when your hosting panel gives no shell. Anyone who can read the log can take the root account until it exists.
 
 ## turmite user reset2fa
 
@@ -175,7 +175,7 @@ The command writes a `counters.raise` entry to the audit log.
 
 ## turmite version
 
-Prints `turmite` and the version, for example `turmite 0.1.0`, and exits.
+Prints `turmite` and the version, for example `turmite 0.2.0`, and exits.
 
 ```bash
 sudo docker compose exec api turmite version

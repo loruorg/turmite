@@ -16,7 +16,7 @@ On an install made with `install.sh`, the variables are in `/opt/turmite/.env`. 
 | `TURMITE_SECRET` | api, worker | None. Required, except with `--demo` | 64 hex characters. Seals stored secrets |
 | `TURMITE_MODE` | api, worker | `testnet` | `mainnet` or `testnet` |
 | `TURMITE_LISTEN` | api | `0.0.0.0:8080` | Bind address |
-| `TURMITE_TRUSTED_PROXIES` | api, Caddy | Private ranges | Proxies whose `X-Forwarded-For` is trusted |
+| `TURMITE_TRUSTED_PROXIES` | api, Caddy | api: private ranges. Caddy: none | Proxies whose `X-Forwarded-For` is trusted |
 | `TURMITE_HOT_RECIPIENT` | api | The key that the worker published | age public key. The api encrypts hot keys to it |
 | `TURMITE_HOT_IDENTITY_FILE` | worker | None | Path to the age identity, encrypted with the passphrase |
 | `TURMITE_HOT_PASSPHRASE` | worker | None | The passphrase for the identity |
@@ -32,7 +32,7 @@ Docker Compose and Caddy read three more values from `.env`. Turmite does not re
 
 | Variable | Purpose |
 |---|---|
-| `TURMITE_VERSION` | The image tag, for example `0.1.0`. `install.sh --upgrade` changes it |
+| `TURMITE_VERSION` | The image tag, for example `0.2.0`. `install.sh --upgrade` changes it |
 | `POSTGRES_PASSWORD` | The password of the `turmite` database user |
 | `TURMITE_CADDY_ADDRESS` | The Caddy site address: the host name of the site URL, or `http://:80` for plain HTTP |
 

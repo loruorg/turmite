@@ -13,9 +13,9 @@
 <section class="card">
   <div class="card-head"><div><h2>Endpoints</h2><p>Signatures: <code>x-turmite-signature</code> (v1, with a timestamp) and <code>{{ signature_header }}</code> (HMAC-SHA512).</p></div></div>
   {% if endpoints.is_empty() %}
-  <div class="empty"><h3>No endpoints</h3><p>Add the URL on your server that should receive events.</p></div>
+  <div class="empty"><h2>No endpoints</h2><p>Add the URL on your server that should receive events.</p></div>
   {% else %}
-  <div class="table-wrap"><table><thead><tr><th>URL</th><th>Added</th><th></th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>URL</th><th>Added</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
   {% for e in endpoints %}
     <tr><td class="mono truncate">{{ e.url }}</td><td class="dim">{{ e.created }}</td>
     <td class="num">{% if can_edit %}<span class="actions" style="justify-content:flex-end">
@@ -26,7 +26,7 @@
   </tbody></table></div>
   {% endif %}
   {% if can_edit %}
-  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/webhooks" style="border-top:1px solid var(--line)">
+  <form class="card-pad row" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/webhooks">
     <div class="field" style="flex:3"><label for="u">Endpoint URL</label><input id="u" class="mono" name="url" type="url" placeholder="https://shop.example.com/turmite/webhook" required></div>
     <button class="btn" type="submit">Add endpoint</button>
   </form>
@@ -35,8 +35,8 @@
 
 <div class="section-title"><h2>Deliveries</h2><span class="small dim">Last 50</span></div>
 <section class="card">
-  {% if deliveries.is_empty() %}<div class="empty"><h3>Nothing sent yet</h3></div>{% else %}
-  <div class="table-wrap"><table><thead><tr><th>Event</th><th>Target</th><th>Status</th><th class="num">Tries</th><th>Result</th><th>Created</th><th></th></tr></thead><tbody>
+  {% if deliveries.is_empty() %}<div class="empty"><h2>Nothing sent yet</h2></div>{% else %}
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Event</th><th>Target</th><th>Status</th><th class="num">Tries</th><th>Result</th><th>Created</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
   {% for d in deliveries %}
     <tr>
       <td class="mono">{{ d.event }}</td>

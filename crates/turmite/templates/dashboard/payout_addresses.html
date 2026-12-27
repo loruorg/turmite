@@ -5,10 +5,10 @@
 
 <section class="card">
   {% if entries.is_empty() %}
-  <div class="empty"><h3>No addresses</h3><p>Add the addresses your API payouts may go to.</p></div>
+  <div class="empty"><h2>No addresses</h2><p>Add the addresses your API payouts may go to.</p></div>
   {% else %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>Label</th><th>Network</th><th>Address</th><th>Memo</th><th>Added</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+  <div class="table-wrap" tabindex="0"><table>
+    <thead><tr><th>Label</th><th>Network</th><th>Address</th><th>Memo</th><th>Added</th>{% if can_edit %}<th><span class="sr">Actions</span></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in entries %}
       <tr>

@@ -1,0 +1,13 @@
+/* Moves between two customer pages. Not linked in the status frame: it reloads every few seconds.
+   A browser without view transitions loads the next page as usual. */
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  .store{view-transition-name:store}
+  .card{view-transition-name:card}
+  /* The coin that the customer chose moves to the amount on the next page. */
+  .chip:focus .coin-ico,.more-swap:focus .swap-ico,.coin-list a:focus .coin-ico,.picked .coin-ico,.card:not(:has(.more-swap:focus)) .amt .coin-ico{view-transition-name:coin}
+  ::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+  ::view-transition-old(card){animation-duration:.16s}
+  ::view-transition-new(card){animation-duration:.3s;animation-delay:.08s}
+  ::view-transition-old(card),::view-transition-new(card){height:100%;object-fit:none;object-position:top;overflow:clip}
+}

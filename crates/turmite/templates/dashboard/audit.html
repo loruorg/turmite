@@ -2,8 +2,8 @@
 {% block content %}
 <header class="page-head"><div><h1>Audit log</h1><p>Every sensitive action on this server, newest first.</p></div></header>
 <section class="card">
-  {% if rows.is_empty() %}<div class="empty"><h3>No entries</h3></div>{% else %}
-  <div class="table-wrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Project</th><th>Target</th><th>IP</th></tr></thead><tbody>
+  {% if rows.is_empty() %}<div class="empty"><h2>No entries</h2></div>{% else %}
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Project</th><th>Target</th><th>IP</th></tr></thead><tbody>
   {% for r in rows %}
     <tr>
       <td class="dim small">{{ r.created_at.format("%Y-%m-%d %H:%M:%S") }}</td>

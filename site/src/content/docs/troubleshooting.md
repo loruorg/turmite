@@ -106,6 +106,8 @@ cd /opt/turmite
 sudo docker compose exec api turmite setup-link
 ```
 
+Without a shell, read the log of the `api` container: it shows the link at each start until an account exists.
+
 ### Lost password
 
 ```bash
