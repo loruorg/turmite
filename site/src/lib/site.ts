@@ -90,7 +90,7 @@ const ROWS: [keyof typeof us, string][] = [
   ['usdt', 'USDT'],
   ['usdc', 'USDC'],
   ['otherCoins', 'Other coins'],
-  ['keys', 'Who has the keys'],
+  ['keys', 'Keys'],
   ['payouts', 'Payouts'],
   ['fiat', 'Fiat money'],
   ['shops', 'Shop plugins'],

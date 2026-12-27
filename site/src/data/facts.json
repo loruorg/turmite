@@ -103,7 +103,7 @@
       "usdt": "On Ethereum, BNB Smart Chain, Polygon and Tron",
       "usdc": "On Ethereum, BNB Smart Chain, Polygon and Tron",
       "otherCoins": "Litecoin, Bitcoin Cash, Ergon, Groestlcoin, and any ERC-20, BEP-20, TRC-20 or CashToken token by contract address",
-      "keys": "Not necessary for the default setup. With the ETH payments plugin, the pool keys and a fee wallet are on your server",
+      "keys": "None on the server in the default setup. With the ETH payments plugin, the pool keys and a fee wallet are on your server",
       "payouts": "Yes, after you approve them and connect a private key",
       "fiat": "No",
       "account": "None. An account on your own server",
