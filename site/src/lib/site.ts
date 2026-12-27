@@ -1,0 +1,105 @@
+// Typed access to src/data/facts.json. Pages, tables, llms.txt, the sitemap and the schema read it from here.
+import facts from '../data/facts.json';
+
+export const product = facts.product;
+export const SITE = product.url;
+export const BLOG = 'https://blog.turmite.com/';
+
+export type Competitor = (typeof facts.competitors)[number];
+
+export interface Faq {
+  q: string;
+  a: string;
+}
+
+export function competitor(slug: string): Competitor {
+  const found = facts.competitors.find((c) => c.slug === slug);
+  if (!found) throw new Error(`No competitor "${slug}" in facts.json`);
+  return found;
+}
+
+export interface PageDates {
+  published: string;
+  updated: string;
+}
+
+/** The dates of a page from facts.json. A comparison page also changes when a fact that it shows is checked again. */
+export function pageDates(path: string, competitors: string[] = []): PageDates {
+  const dates = (facts.pages as Record<string, PageDates>)[path];
+  if (!dates) throw new Error(`No dates for "${path}" in facts.json`);
+  const updated = [dates.updated, ...competitors.map((slug) => competitor(slug).checked)].sort().at(-1) as string;
+  return { published: dates.published, updated };
+}
+
+export function absolute(path: string): string {
+  return `${SITE}${path}`;
+}
+
+const MONTHS = 'January February March April May June July August September October November December'.split(' ');
+
+/** "2026-12-27" as "27 December 2026". */
+export function longDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+export function monthYear(date: string): string {
+  const [y, m] = date.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
+const networksWith = (key: 'usdc' | 'usdt') =>
+  product.networks.filter((n) => n[key]).map((n) => n.name);
+
+function list(names: string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+export const usdtNetworks = list(networksWith('usdt'));
+export const usdcNetworks = list(networksWith('usdc'));
+
+/** The Turmite side of each comparison table. */
+export const us = {
+  hosting: 'Self-hosted',
+  price: 'Free. No fee per payment',
+  license: product.license,
+  bitcoin: 'Yes, on-chain',
+  lightning: 'No',
+  monero: 'Yes. One view-only wallet per project',
+  usdt: `On ${usdtNetworks}`,
+  usdc: `On ${usdcNetworks}`,
+  otherCoins: 'ETH, POL, BNB, TRX, SOL and TON. Other coins through a Trocador swap',
+  keys: 'No spending key for Bitcoin, Monero and the EVM deposits. One key per payment on Tron, Solana and TON until the sweep. Hot wallets for gas and payouts',
+  payouts: 'On the EVM networks, Solana, Tron and TON, with limits and two-factor approval',
+  fiat: 'No',
+  account: 'None. An account on your own server',
+  shops: 'WooCommerce (classic and block checkout)',
+  server: 'A Linux server with Docker, and an RPC node for each network',
+  since: '2026',
+  release: `${product.version}, ${longDate(product.firstRelease)}`,
+};
+
+const ROWS: [keyof typeof us, string][] = [
+  ['hosting', 'Where it runs'],
+  ['price', 'Price'],
+  ['license', 'License'],
+  ['account', 'Account'],
+  ['bitcoin', 'Bitcoin'],
+  ['lightning', 'Lightning'],
+  ['monero', 'Monero'],
+  ['usdt', 'USDT'],
+  ['usdc', 'USDC'],
+  ['otherCoins', 'Other coins'],
+  ['keys', 'Who has the keys'],
+  ['payouts', 'Payouts'],
+  ['fiat', 'Fiat money'],
+  ['shops', 'Shop plugins'],
+  ['server', 'What you run'],
+  ['since', 'Public code since'],
+  ['release', 'Latest release'],
+];
+
+/** Rows of a two-product table: label, Turmite, the other product. */
+export function rows(c: Competitor): [string, string, string][] {
+  return ROWS.filter(([key]) => c[key] !== 'Not applicable').map(([key, label]) => [label, us[key], c[key]]);
+}
