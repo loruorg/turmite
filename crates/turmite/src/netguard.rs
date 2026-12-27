@@ -3,7 +3,7 @@
 //! Redirects are never followed.
 
 use std::{
-    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+    net::{IpAddr, Ipv4Addr, SocketAddr},
     sync::OnceLock,
     time::Duration,
 };
@@ -28,13 +28,14 @@ pub fn is_public_ip(ip: IpAddr) -> bool {
                 let o = v6.octets();
                 return is_public_v4(Ipv4Addr::new(o[12], o[13], o[14], o[15]));
             }
-            !(v6.is_loopback()
-                || v6.is_unspecified()
-                || v6.is_multicast()
-                || (seg[0] & 0xfe00) == 0xfc00
-                || (seg[0] & 0xffc0) == 0xfe80
-                || (seg[0] == 0x2001 && seg[1] == 0x0db8)
-                || v6 == Ipv6Addr::LOCALHOST)
+            // Only 2000::/3 is assigned to the public internet. Out of it: Teredo and other
+            // protocol ranges (2001::/23), documentation (2001:db8::/32, 3fff::/20) and 6to4
+            // (2002::/16), which embeds an IPv4 address.
+            (seg[0] & 0xe000) == 0x2000
+                && !(seg[0] == 0x2001 && seg[1] < 0x0200)
+                && !(seg[0] == 0x2001 && seg[1] == 0x0db8)
+                && seg[0] != 0x2002
+                && !(seg[0] == 0x3fff && seg[1] < 0x1000)
         }
     }
 }
@@ -51,6 +52,7 @@ fn is_public_v4(ip: Ipv4Addr) -> bool {
         || o[0] == 0
         || (o[0] == 100 && (o[1] & 0xc0) == 64)
         || (o[0] == 192 && o[1] == 0 && o[2] == 0)
+        || (o[0] == 192 && o[1] == 88 && o[2] == 99)
         || (o[0] == 198 && (o[1] & 0xfe) == 18)
         || o[0] >= 240)
 }
@@ -128,6 +130,15 @@ mod tests {
             "fe80::1",
             "::ffff:10.0.0.1",
             "64:ff9b::a00:1",
+            "::10.0.0.1",
+            "64:ff9b:1::a00:1",
+            "fec0::1",
+            "2002:0a00:0001::1",
+            "2001::1",
+            "2001:db8::1",
+            "3fff::1",
+            "192.88.99.1",
+            "ff02::1",
         ] {
             assert!(!is_public_ip(bad.parse().unwrap()), "{bad}");
         }
