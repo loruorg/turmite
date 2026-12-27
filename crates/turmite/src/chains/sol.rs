@@ -35,6 +35,8 @@ const FEE_PER_SIGNATURE: u64 = 5_000;
 const RENT_EXEMPT_EMPTY: u64 = 890_880;
 /// Confirmations reported for a finalized transaction.
 const FINAL_CONFIRMATIONS: i32 = 32;
+/// The most signatures that a node gives in one answer.
+const SIGNATURE_PAGE: usize = 1000;
 /// Size of an SPL mint account.
 const MINT_SIZE: u64 = 82;
 
@@ -109,6 +111,25 @@ impl SolDriver {
             .as_deref()
             .map(|s| s.as_str())
             .ok_or_else(|| Error::Driver("solana: the deposit seed is only available in the worker".into()))
+    }
+
+    /// Every signature of an account, newest first. All pages: many small transfers to a deposit address
+    /// must not hide the payment.
+    async fn signatures(&self, account: &Pubkey) -> Result<Vec<Value>> {
+        let mut out: Vec<Value> = Vec::new();
+        loop {
+            let mut opts = json!({ "limit": SIGNATURE_PAGE, "commitment": "confirmed" });
+            if let Some(last) = out.last() {
+                opts["before"] = last["signature"].clone();
+            }
+            let page = self.rpc("getSignaturesForAddress", json!([b58(account), opts])).await?;
+            let page = page.as_array().cloned().unwrap_or_default();
+            let full = page.len() == SIGNATURE_PAGE;
+            out.extend(page);
+            if !full {
+                return Ok(out);
+            }
+        }
     }
 
     async fn balance(&self, key: &Pubkey) -> Result<u64> {
@@ -647,8 +668,7 @@ impl PaymentDriver for SolDriver {
                 (associated_token_address(&owner, &mint, &self.token_program(&mint).await?), Some(mint))
             }
         };
-        let sigs = self.rpc("getSignaturesForAddress", json!([b58(&watched), { "limit": 50, "commitment": "confirmed" }])).await?;
-        let sigs = sigs.as_array().cloned().unwrap_or_default();
+        let sigs = self.signatures(&watched).await?;
         if sigs.is_empty() {
             return Ok(vec![]);
         }

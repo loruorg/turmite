@@ -101,7 +101,7 @@ impl TronDriver {
         let genesis = d.rpc("/wallet/getblockbynum", json!({ "num": 0 })).await?;
         check_genesis(genesis.get("blockID").and_then(Value::as_str).unwrap_or_default(), testnet)?;
         d.latest_block().await?;
-        d.indexed = d.v1(&format!("/v1/accounts/{BLACK_HOLE}/transactions/trc20"), &[("limit", "1")]).await.is_ok();
+        d.indexed = d.v1_page(&format!("/v1/accounts/{BLACK_HOLE}/transactions/trc20"), &[("limit", "1")]).await.is_ok();
         Ok(d)
     }
 
@@ -129,8 +129,29 @@ impl TronDriver {
         Ok(v)
     }
 
-    /// GET on the TronGrid-style API. Returns `data`.
+    /// GET on the TronGrid-style API. Returns `data` of every page: many small transfers to a deposit
+    /// address must not hide the payment.
     async fn v1(&self, path: &str, query: &[(&str, &str)]) -> Result<Vec<Value>> {
+        let mut out = Vec::new();
+        let mut next: Option<String> = None;
+        loop {
+            let mut q = query.to_vec();
+            if let Some(f) = &next {
+                q.push(("fingerprint", f));
+            }
+            let page = self.v1_page(path, &q).await?;
+            let data = page.get("data").and_then(Value::as_array).cloned().unwrap_or_default();
+            let fingerprint = page.pointer("/meta/fingerprint").and_then(Value::as_str).map(str::to_string);
+            let more = !data.is_empty() && fingerprint.is_some() && fingerprint != next;
+            out.extend(data);
+            if !more {
+                return Ok(out);
+            }
+            next = fingerprint;
+        }
+    }
+
+    async fn v1_page(&self, path: &str, query: &[(&str, &str)]) -> Result<Value> {
         let mut req = self.client.get(format!("{}{}", self.base_url, path)).query(query);
         if let Some(k) = &self.api_key {
             req = req.header("TRON-PRO-API-KEY", k);
@@ -143,7 +164,7 @@ impl TronDriver {
         if v.get("success").and_then(Value::as_bool) != Some(true) {
             return Err(Error::Driver(format!("tron {path}: {v}")));
         }
-        Ok(v.get("data").and_then(Value::as_array).cloned().unwrap_or_default())
+        Ok(v)
     }
 
     fn seed(&self) -> Result<&str> {
@@ -392,7 +413,7 @@ impl TronDriver {
         match asset.contract_address.as_deref() {
             Some(contract) => {
                 let path = format!("/v1/accounts/{address}/transactions/trc20");
-                let query = [("only_to", "true"), ("limit", "50"), ("contract_address", contract)];
+                let query = [("only_to", "true"), ("limit", "200"), ("contract_address", contract)];
                 for r in self.v1(&path, &query).await? {
                     let txid = r.get("transaction_id").and_then(Value::as_str).unwrap_or_default();
                     let token = r.pointer("/token_info/address").and_then(Value::as_str).unwrap_or_default();
@@ -407,7 +428,7 @@ impl TronDriver {
             }
             None => {
                 let path = format!("/v1/accounts/{address}/transactions");
-                for r in self.v1(&path, &[("only_to", "true"), ("limit", "50")]).await? {
+                for r in self.v1(&path, &[("only_to", "true"), ("limit", "200")]).await? {
                     let txid = r.get("txID").and_then(Value::as_str).unwrap_or_default();
                     let c = r.pointer("/raw_data/contract/0");
                     let kind = c.and_then(|c| c.get("type")).and_then(Value::as_str).unwrap_or_default();
