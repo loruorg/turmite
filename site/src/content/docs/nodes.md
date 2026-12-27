@@ -90,7 +90,38 @@ Add at least two nodes for each network on mainnet. Use two providers, or your o
 
 A Monero wallet RPC gives a height only while a project's wallet is open. Without a height, a connected wallet RPC passes the check.
 
-Public endpoints have rate limits. Use them for tests only.
+## Public endpoints
+
+On 28 December 2026 we pointed each driver at public mainnet endpoints that need no key. The check read the chain, the height, and one real transfer of the native coin and of each token in the catalog. It sent nothing.
+
+| Network | Passed | Limits | Did not pass |
+|---|---|---|---|
+| Ethereum | `https://ethereum-rpc.publicnode.com` | State of the last 80 to 119 blocks | `rpc.flashbots.net` refuses contract calls. `eth.drpc.org` hit its rate limit |
+| Base | `https://base-rpc.publicnode.com`, `https://base.drpc.org` | dRPC: 100 blocks per log request | `mainnet.base.org` limits log requests |
+| Polygon | `https://polygon-bor-rpc.publicnode.com`, `https://polygon.drpc.org` | PublicNode: state of the last 80 to 119 blocks. dRPC: 100 blocks per log request | |
+| BNB Smart Chain | `https://bsc-rpc.publicnode.com` | | `bsc-dataseed.bnbchain.org` refuses log requests. `bsc.drpc.org` hit its rate limit |
+| Tron | `https://api.trongrid.io` | 300 credits per second without a key. The free plan has 3,000,000 credits per day. One request for the block height costs 80 | |
+| Tron | `https://tron-rpc.publicnode.com` | Balances only, no history | |
+| Solana | `https://solana-rpc.publicnode.com` | | `api.mainnet-beta.solana.com` limits requests per IP address. Payments passed, but the check took minutes |
+| TON | `https://toncenter.com/api/v2` | 1 request per second without a key | |
+| Bitcoin | `https://bitcoin-rpc.publicnode.com` answers, but Turmite cannot use it | No wallet calls | |
+| Monero | A `monero-wallet-rpc` of your own with `node.sethforprivacy.com:18089` as its daemon | The daemon sees your IP address | |
+
+Turmite checks an open payment every 5 seconds and a paid one every 5 minutes for a day after its window. Each check takes 1 to 4 requests. A payment that is paid in a few minutes uses about 1000 requests. PublicNode and dRPC do not publish the limits for use without a key, and they can change at any time.
+
+For a shop in production:
+
+- Ethereum, Base, Polygon, BNB Smart Chain and Solana: use a paid plan or your own node, and a public endpoint of another provider as the second node. The node must allow `eth_getLogs` and keep the state of the last 64 blocks or more.
+- Tron: use TronGrid with an API key. The free plan is enough for a few tens of payments per day.
+- TON: use toncenter with an API key.
+- Bitcoin: run your own `bitcoind`. No public endpoint has the wallet calls.
+- Monero: run your own `monero-wallet-rpc`, best with your own `monerod`.
+
+To repeat the check, run this in the source tree. It needs the test PostgreSQL:
+
+```bash
+cargo test --test mainnet_check -- --ignored --nocapture
+```
 
 ## Confirmations
 
@@ -115,7 +146,7 @@ The contract addresses come from the catalog that is built into Turmite (`crates
 Open **Assets** in the card of a network to see its tickers with their contracts and decimals.
 
 - To turn a ticker off or on, change its **On** check box. Enter a fresh code in **Two-factor code** and click **Save assets**. The native coin is in the list too.
-- To add a token on an EVM, Tron or Solana network, fill in **Asset**, **Ticker**, **Decimals** and **Contract**. Enter a fresh code and click **Add token**. The ticker has 2 to 20 lower-case letters and digits, and must be new. Decimals are 0 to 30. Each asset can have one contract per network.
+- To add a token on an EVM, Tron or Solana network, fill in **Asset**, **Ticker**, **Decimals** and **Contract**. Enter a fresh code and click **Add token**. The ticker has 2 to 20 lower-case letters and digits, and must be new. Turmite reads the decimals from the contract and refuses another number, so the network needs a connected node. Each asset can have one contract per network.
 
 Copy the contract address from the token issuer. A wrong address loses payments.
 

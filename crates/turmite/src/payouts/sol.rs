@@ -261,12 +261,8 @@ async fn balance(nodes: &Nodes, key: &str) -> Result<u64> {
 }
 
 async fn token_balance(nodes: &Nodes, token_account: &str) -> Result<u64> {
-    match nodes.rpc("getTokenAccountBalance", json!([token_account, { "commitment": "confirmed" }])).await {
-        Ok(v) => Ok(v.pointer("/value/amount").and_then(Value::as_str).and_then(|s| s.parse().ok()).unwrap_or(0)),
-        // No token account: no tokens.
-        Err(Error::Driver(msg)) if msg.contains("could not find account") || msg.contains("Invalid param") => Ok(0),
-        Err(e) => Err(e),
-    }
+    let info = nodes.rpc("getAccountInfo", json!([token_account, { "encoding": "base64", "commitment": "confirmed" }])).await?;
+    crate::chains::sol::token_amount(&info)
 }
 
 /// Priority fee for a transaction that uses `accounts`. Without an answer it is the lowest one.

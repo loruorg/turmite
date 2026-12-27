@@ -356,7 +356,7 @@ async fn sol_token(driver: &SolDriver, url: &str, an: &AssetNetwork) -> Check<St
 #[ignore = "reads the main network"]
 async fn solana() {
     let mut passed = 0;
-    for url in ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"] {
+    for url in ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"] {
         let (_, network, assets) = catalog("solana").await;
         let driver = match patient(|| SolDriver::connect(url, None, false, network.confirmations_required)).await {
             Ok(d) => d,

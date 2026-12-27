@@ -165,19 +165,20 @@ impl SolDriver {
 
     /// Token balance of a token account in base units (0 when it does not exist).
     async fn token_account_balance(&self, account: &Pubkey) -> Result<u64> {
-        match self.rpc("getTokenAccountBalance", json!([b58(account), { "commitment": "confirmed" }])).await {
-            Ok(v) => Ok(v.pointer("/value/amount").and_then(Value::as_str).and_then(|s| s.parse().ok()).unwrap_or(0)),
-            Err(e) if e.to_string().contains("could not find account") || e.to_string().contains("Invalid param") => Ok(0),
-            Err(e) => Err(e),
-        }
+        let res = self.rpc("getAccountInfo", json!([b58(account), { "encoding": "base64", "commitment": "confirmed" }])).await?;
+        token_amount(&res)
     }
 
+    /// Read from the mint account itself: some providers refuse `getTokenSupply` without a key.
     async fn mint_decimals(&self, mint: &Pubkey) -> Result<u8> {
-        let v = self.rpc("getTokenSupply", json!([b58(mint), { "commitment": "confirmed" }])).await?;
-        v.pointer("/value/decimals")
-            .and_then(Value::as_u64)
-            .map(|d| d as u8)
-            .ok_or_else(|| Error::Driver(format!("solana: no decimals for mint {}", b58(mint))))
+        let res = self.rpc("getAccountInfo", json!([b58(mint), { "encoding": "base64", "commitment": "confirmed" }])).await?;
+        let data = res.pointer("/value/data/0").and_then(Value::as_str).unwrap_or_default();
+        let data = base64::engine::general_purpose::STANDARD.decode(data).unwrap_or_default();
+        // Mint layout: authority (36), supply (8), decimals (1), initialized (1). A token account is 165 bytes long.
+        match data.get(44..46) {
+            Some([decimals, 1]) if data.len() != 165 => Ok(*decimals),
+            _ => Err(Error::Driver(format!("solana: {} is not a token mint", b58(mint)))),
+        }
     }
 
     async fn ensure_not_token_account(&self, key: &Pubkey) -> Result<()> {
@@ -462,6 +463,22 @@ fn key_from_secret(secret: &[u8]) -> Result<SigningKey> {
     let seed: [u8; 32] =
         secret.get(..32).and_then(|b| b.try_into().ok()).ok_or_else(|| Error::Driver("solana key must be 32 bytes".into()))?;
     Ok(SigningKey::from_bytes(&seed))
+}
+
+/// Amount in the answer of `getAccountInfo` (base64) for a token account, 0 when it does not exist. Some
+/// providers refuse `getTokenAccountBalance` without a key.
+pub fn token_amount(info: &Value) -> Result<u64> {
+    let value = info.get("value").ok_or_else(|| Error::Driver("solana getAccountInfo: bad answer".into()))?;
+    if value.is_null() {
+        return Ok(0);
+    }
+    let data = value.pointer("/data/0").and_then(Value::as_str).unwrap_or_default();
+    let data = base64::engine::general_purpose::STANDARD.decode(data).unwrap_or_default();
+    // Token account layout: mint (32), owner (32), amount (8), and more, 165 bytes and longer.
+    match data.get(64..72).and_then(|b| b.try_into().ok()) {
+        Some(amount) if data.len() >= 165 => Ok(u64::from_le_bytes(amount)),
+        _ => Err(Error::Driver("solana: this is not a token account".into())),
+    }
 }
 
 fn hot_key(w: &WalletContext) -> Result<SigningKey> {
@@ -859,6 +876,17 @@ mod tests {
         assert_eq!(signers, vec![hot, owner]);
         // 2 signers (owner read-only), read-only unsigned: dest owner, mint, system, token, ATA programs.
         assert_eq!(&m[..3], &[2, 1, 5]);
+    }
+
+    #[test]
+    fn token_amounts_come_from_the_account_data() {
+        let mut data = vec![0u8; 165];
+        data[64..72].copy_from_slice(&5_000_000u64.to_le_bytes());
+        let info = |d: &[u8]| json!({ "value": { "data": [base64::engine::general_purpose::STANDARD.encode(d), "base64"] } });
+        assert_eq!(token_amount(&info(&data)).unwrap(), 5_000_000);
+        assert_eq!(token_amount(&json!({ "value": null })).unwrap(), 0, "no account");
+        assert!(token_amount(&info(&data[..82])).is_err(), "a mint");
+        assert!(token_amount(&json!({})).is_err(), "never read a bad answer as an empty wallet");
     }
 
     #[test]
