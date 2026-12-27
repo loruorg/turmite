@@ -49,7 +49,7 @@ const store =
 const status = (kind: string, title: string, detail: string, extra = '') =>
   `<div class="frame"><div class="st st-${kind} fresh" role="status"><div class="viz" aria-hidden="true"><div class="cells">${grid}</div>${seal}</div><div class="txt"><p class="ttl">${title}</p><p class="dtl">${detail}</p>${extra}</div>${
     kind === 'waiting'
-      ? '<div class="cd" role="timer" aria-label="Time left to pay"><svg class="cd-ring" viewBox="0 0 24 24"><circle class="cd-track" cx="12" cy="12" r="9"/><circle class="cd-bar" cx="12" cy="12" r="9" style="--f:1;animation-duration:3599s"/></svg><span class="cd-t" data-clock>59:59</span></div>'
+      ? '<div class="cd" style="--late:3000s" role="timer" aria-label="Time left to pay"><svg class="cd-ring" viewBox="0 0 24 24"><circle class="cd-track" cx="12" cy="12" r="9"/><circle class="cd-bar" cx="12" cy="12" r="9" style="--f:1;animation-duration:3599s;animation-timing-function:steps(3599)"/></svg><span class="cd-t" data-clock>59:59</span></div>'
       : ''
   }</div></div>`;
 const amount = (label: string) =>
