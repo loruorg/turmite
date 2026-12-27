@@ -20,7 +20,7 @@ pub enum SignMode<'a> {
     /// EVM: the same nonce, recipient and amount with higher fees.
     Bump(&'a AttemptRow),
     /// The previous transaction expired without landing: sign it again with a new validity.
-    Renew,
+    Renew(&'a AttemptRow),
 }
 
 /// Everything a chain needs to sign one payout.
@@ -35,10 +35,21 @@ pub struct SignCtx<'a> {
 pub enum Broadcast {
     /// A node took the transaction (or already had it).
     Accepted,
-    /// Every node that answered refused it.
+    /// Every node refused it.
     Refused(String),
-    /// No node answered.
+    /// No node took it, and at least one did not answer. That one can have it.
     Unreachable(String),
+}
+
+impl Broadcast {
+    /// What the answers mean when no node took the transaction.
+    pub fn not_taken(refusals: Vec<String>, unreachable: Vec<String>) -> Self {
+        if unreachable.is_empty() && !refusals.is_empty() {
+            Broadcast::Refused(refusals.join("; "))
+        } else {
+            Broadcast::Unreachable(unreachable.into_iter().chain(refusals).collect::<Vec<_>>().join("; "))
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -76,6 +87,10 @@ pub trait PayoutChain: Send + Sync {
     /// Checks before a payout is accepted (recipient type, rent). Only fails on facts the chain reports.
     async fn precheck(&self, _nodes: &Nodes, _an: &AssetNetwork, _to: &str, _amount: Decimal) -> Result<()> {
         Ok(())
+    }
+    /// True when a transaction is valid for a short time only. Then a refused payout fails after that time.
+    fn expires(&self) -> bool {
+        true
     }
     /// EVM: sign again with higher fees when a transaction waits in the mempool this many seconds.
     fn bump_after_secs(&self) -> Option<i64> {

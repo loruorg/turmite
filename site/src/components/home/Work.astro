@@ -1,0 +1,136 @@
+---
+// Four things that the server does, each with a moving picture.
+import { WALLS, paths, project, scenes, type SceneName } from '../../lib/scenes';
+
+const items: { scene: SceneName; title: string; text: string; link: [string, string]; label: string; marks?: { text: string; at: [number, number] }[] }[] = [
+  {
+    scene: 'nodes',
+    title: 'It reads on when a node fails',
+    text: 'Add two or more RPC nodes for each network. When a node stops or falls behind, the server reads the next one. The dashboard shows the height and the last error of each node.',
+    link: ['/docs/nodes/', 'Networks and nodes'],
+    label: 'Three nodes bring blocks. The first one stops, and Turmite reads from the second one.',
+  },
+  {
+    scene: 'payouts',
+    title: 'Large payouts wait for a person',
+    text: 'Send refunds and pay suppliers from hot wallets. You set the limits. A payout over the limit needs a two-factor code and a code from an email.',
+    link: ['/docs/payouts/', 'Payouts'],
+    label: 'Small payouts pass. A large one stops at two bars until two codes open them.',
+    marks: [
+      { text: 'Two-factor code', at: project(scenes.payouts, WALLS[0] - 1, 0, 9.6) },
+      { text: 'Email code', at: project(scenes.payouts, WALLS[1] + 2.4, 0, 9) },
+    ],
+  },
+  {
+    scene: 'swap',
+    title: 'Customers can pay with other coins',
+    text: 'Connect your own Trocador key. A customer pays with Litecoin, Dogecoin or another coin from its list, and the exchange sends a coin that you accept. You choose which exchanges it can use.',
+    link: ['/docs/exchange/', 'Pay with another coin'],
+    label: 'Coins with different patterns go into an exchange. One kind of coin comes out and fills the wallet.',
+  },
+  {
+    scene: 'shops',
+    title: 'One server runs all your shops',
+    text: 'Make a project for each shop. Each one has its own wallets, API keys, webhooks, team, branding and checkout domain, and its money never mixes with another shop.',
+    link: ['/docs/projects/', 'Projects'],
+    label: 'Three shops send coins through one server. The coins of each shop go to its own wallet.',
+  },
+];
+---
+
+<div class="work">
+  {
+    items.map((item, i) => (
+      <section class:list={['wrap', i % 2 && 'flip']} aria-labelledby={`work-${item.scene}`}>
+        <div>
+          <h2 id={`work-${item.scene}`}>{item.title}</h2>
+          <p class="lead">{item.text}</p>
+          <a class="link" href={item.link[0]}>
+            {item.link[1]}
+          </a>
+        </div>
+        <figure data-scene={item.scene} role="img" aria-label={item.label}>
+          <svg viewBox="0 0 2000 1000" aria-hidden="true">
+            {paths(scenes[item.scene], scenes[item.scene].still).map((p) => (
+              <path d={p.d} fill={p.fill} />
+            ))}
+          </svg>
+          <canvas />
+          {item.marks?.map((m, k) => (
+            <span class:list={[k === 0 && 'before']} style={`left:${m.at[0].toFixed(1)}%;top:${m.at[1].toFixed(1)}%`} aria-hidden="true">
+              {m.text}
+            </span>
+          ))}
+        </figure>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .work {
+    display: grid;
+    gap: var(--space-10);
+    padding-bottom: var(--space-10);
+  }
+  section {
+    display: grid;
+    grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-9);
+  }
+  .flip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+  }
+  .flip figure {
+    order: -1;
+  }
+  figure {
+    position: relative;
+    margin: 0;
+    overflow: clip;
+  }
+  svg,
+  canvas {
+    width: 100%;
+    aspect-ratio: 2;
+  }
+  canvas,
+  figure:global(.is-live) svg {
+    display: none;
+  }
+  figure:global(.is-live) canvas {
+    display: block;
+  }
+  h2 {
+    font-size: clamp(2rem, 1.3rem + 1.8vw, 2.75rem);
+  }
+  figure span {
+    position: absolute;
+    transform: translate(12px, -50%);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  figure .before {
+    transform: translate(calc(-100% - 12px), -50%);
+  }
+  @media (max-width: 960px) {
+    .work {
+      gap: var(--space-9);
+      padding-bottom: var(--space-9);
+    }
+    section,
+    .flip {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-7);
+    }
+    .flip figure {
+      order: 0;
+    }
+    figure span {
+      font-size: 0.75rem;
+    }
+  }
+</style>

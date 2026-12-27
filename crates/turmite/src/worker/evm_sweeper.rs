@@ -10,7 +10,7 @@
 //! value: the funds stay at the deposit addresses, which can only pay the cold wallet.
 
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet, hash_map::Entry},
     str::FromStr,
     time::Duration,
 };
@@ -128,7 +128,7 @@ async fn reconcile(app: &App, n: &Network, drv: &EvmDriver) -> Result<()> {
     for t in app.store.open_evm_txs(n.network_id).await?.into_iter().filter(|t| t.status == "broadcast") {
         let Some(hash) = t.txid.as_deref().and_then(|h| B256::from_str(h).ok()) else { continue };
         match drv.receipt(hash).await? {
-            Some(r) => settle(app, n, &t, &r).await?,
+            Some(r) => settle(app, n, drv, &t, &r).await?,
             None if t.updated_at < Utc::now() - chrono::Duration::minutes(DROPPED_MINUTES) && !drv.tx_known(hash).await? => {
                 fail(app, n, &t, "dropped by the node").await?;
             }
@@ -139,25 +139,30 @@ async fn reconcile(app: &App, n: &Network, drv: &EvmDriver) -> Result<()> {
 }
 
 async fn fail(app: &App, n: &Network, t: &EvmTxRow, reason: &str) -> Result<()> {
-    tracing::warn!(network = %n.code, txid = ?t.txid, reason, "EVM transaction failed");
-    app.store.finish_evm_tx(t.evm_tx_id, "failed", None, None, Some(reason)).await?;
+    let mut db = app.store.pool.begin().await?;
+    if !PgStore::finish_evm_tx(&mut db, t.evm_tx_id, "failed", None, None, Some(reason)).await? {
+        return Ok(());
+    }
     if let Some(txid) = &t.txid {
-        for s in app.store.evm_sweeps_for_tx(n.network_id, txid).await? {
-            app.store.settle_evm_sweep(s.sweep_id, "failed", None, Some(reason)).await?;
+        for s in PgStore::evm_sweeps_for_tx(&mut db, n.network_id, txid).await? {
+            PgStore::settle_evm_sweep(&mut db, s.sweep_id, "failed", None, Some(reason)).await?;
         }
     }
+    db.commit().await?;
+    tracing::warn!(network = %n.code, txid = ?t.txid, reason, "EVM transaction failed");
     Ok(())
 }
 
-/// Record a mined transaction. For a flush: the amount that left each deposit, per asset.
-async fn settle(app: &App, n: &Network, t: &EvmTxRow, r: &TransactionReceipt) -> Result<()> {
+/// Record a mined transaction once it has the network's confirmations: a reorg can still remove a newer one.
+/// For a flush: the amount that left each deposit, per asset. All in one database transaction.
+async fn settle(app: &App, n: &Network, drv: &EvmDriver, t: &EvmTxRow, r: &TransactionReceipt) -> Result<()> {
+    let Some(block) = r.block_number else { return Ok(()) };
+    if drv.tip().await?.saturating_add(1) < block.saturating_add(n.confirmations_required.max(1) as u64) {
+        return Ok(());
+    }
     if !r.status() {
         return fail(app, n, t, "reverted").await;
     }
-    let fee = U256::from(r.gas_used) * U256::from(r.effective_gas_price);
-    app.store.finish_evm_tx(t.evm_tx_id, "confirmed", Some(r.gas_used as i64), Some(&fee.to_string()), None).await?;
-    tracing::info!(network = %n.code, kind = %t.kind, txid = ?t.txid, gas = r.gas_used, salts = t.salts, "EVM transaction confirmed");
-    let (Some(txid), "flush") = (t.txid.as_deref(), t.kind.as_str()) else { return Ok(()) };
     let factory = parse(&t.factory)?;
     let mut flushed: HashMap<(Address, Address), U256> = HashMap::new();
     let mut refused: HashSet<(Address, Address)> = HashSet::new();
@@ -169,8 +174,15 @@ async fn settle(app: &App, n: &Network, t: &EvmTxRow, r: &TransactionReceipt) ->
             refused.insert((e.inner.data.wallet, e.inner.data.token));
         }
     }
+    let assets = app.store.list_asset_networks().await?;
+    let fee = U256::from(r.gas_used) * U256::from(r.effective_gas_price);
+    let mut db = app.store.pool.begin().await?;
+    if !PgStore::finish_evm_tx(&mut db, t.evm_tx_id, "confirmed", Some(r.gas_used as i64), Some(&fee.to_string()), None).await? {
+        return Ok(());
+    }
     let mut matched = HashSet::new();
-    for s in app.store.evm_sweeps_for_tx(n.network_id, txid).await? {
+    let txid = t.txid.as_deref().unwrap_or_default();
+    for s in PgStore::evm_sweeps_for_tx(&mut db, n.network_id, txid).await? {
         let token = match &s.contract_address {
             Some(c) => parse(c)?,
             None => NATIVE,
@@ -179,46 +191,46 @@ async fn settle(app: &App, n: &Network, t: &EvmTxRow, r: &TransactionReceipt) ->
         matched.insert(k);
         if refused.contains(&k) {
             tracing::warn!(network = %n.code, deposit = %s.from_address, token = %token, "the token refused the transfer; retrying later");
-            app.store.settle_evm_sweep(s.sweep_id, "failed", None, Some("the token refused the transfer")).await?;
+            PgStore::settle_evm_sweep(&mut db, s.sweep_id, "failed", None, Some("the token refused the transfer")).await?;
         } else {
             let amount = evm::to_decimal(flushed.get(&k).copied().unwrap_or_default(), s.decimals as u32);
-            app.store.settle_evm_sweep(s.sweep_id, "confirmed", Some(amount), None).await?;
+            PgStore::settle_evm_sweep(&mut db, s.sweep_id, "confirmed", Some(amount), None).await?;
         }
     }
     // Other assets that left the deposits (for example the native coin sent to a token payment's address).
-    let extra: Vec<_> = flushed.into_iter().filter(|(k, a)| !matched.contains(k) && !a.is_zero()).collect();
-    if !extra.is_empty() {
-        let assets = app.store.list_asset_networks().await?;
-        for ((wallet, token), amount) in extra {
-            let an = assets.iter().find(|a| {
-                a.network.network_id == n.network_id
-                    && match &a.contract_address {
-                        None => token == NATIVE,
-                        Some(c) => Address::from_str(c).ok() == Some(token),
-                    }
-            });
-            let (Some(an), Some(project_id)) = (an, t.project_id) else {
-                tracing::info!(network = %n.code, deposit = %wallet, token = %token, %amount, "flushed an asset that is not in the catalog");
-                continue;
-            };
-            let amount = evm::to_decimal(amount, an.decimals as u32);
-            let mut conn = app.store.pool.acquire().await?;
-            PgStore::record_evm_sweep(
-                &mut conn,
-                project_id,
-                n.network_id,
-                an.asset_network_id,
-                None,
-                &wallet.to_checksum(None),
-                &t.cold_wallet,
-                amount,
-                "confirmed",
-                txid,
-            )
-            .await?;
-        }
+    for ((wallet, token), amount) in flushed.into_iter().filter(|(k, a)| !matched.contains(k) && !a.is_zero()) {
+        let an = assets.iter().find(|a| {
+            a.network.network_id == n.network_id
+                && match &a.contract_address {
+                    None => token == NATIVE,
+                    Some(c) => Address::from_str(c).ok() == Some(token),
+                }
+        });
+        let (Some(an), Some(project_id)) = (an, t.project_id) else {
+            tracing::info!(network = %n.code, deposit = %wallet, token = %token, %amount, "flushed an asset that is not in the catalog");
+            continue;
+        };
+        PgStore::record_evm_sweep(
+            &mut db,
+            project_id,
+            n.network_id,
+            an.asset_network_id,
+            None,
+            &wallet.to_checksum(None),
+            &t.cold_wallet,
+            evm::to_decimal(amount, an.decimals as u32),
+            "confirmed",
+            txid,
+        )
+        .await?;
     }
+    db.commit().await?;
+    tracing::info!(network = %n.code, kind = %t.kind, txid, gas = r.gas_used, salts = t.salts, "EVM transaction confirmed");
     Ok(())
+}
+
+async fn finish(app: &App, evm_tx_id: i64, status: &str, note: &str) -> Result<()> {
+    PgStore::finish_evm_tx(&mut *app.store.pool.acquire().await?, evm_tx_id, status, None, None, Some(note)).await.map(|_| ())
 }
 
 /// Send the deployments that operators asked for in the dashboard.
@@ -226,7 +238,7 @@ async fn send_queued_deploys(app: &App, n: &Network, drv: &EvmDriver) -> Result<
     for t in app.store.open_evm_txs(n.network_id).await?.into_iter().filter(|t| t.status == "queued" && t.kind == "deploy") {
         let factory = parse(&t.factory)?;
         if drv.has_code(factory).await? {
-            app.store.finish_evm_tx(t.evm_tx_id, "confirmed", None, None, Some("already deployed")).await?;
+            finish(app, t.evm_tx_id, "confirmed", "already deployed").await?;
             continue;
         }
         let key = match t.project_id {
@@ -234,7 +246,7 @@ async fn send_queued_deploys(app: &App, n: &Network, drv: &EvmDriver) -> Result<
             None => None,
         };
         let Some(key) = key else {
-            app.store.finish_evm_tx(t.evm_tx_id, "failed", None, None, Some("the project has no EVM hot wallet")).await?;
+            finish(app, t.evm_tx_id, "failed", "the project has no EVM hot wallet").await?;
             continue;
         };
         let result = async {
@@ -244,7 +256,7 @@ async fn send_queued_deploys(app: &App, n: &Network, drv: &EvmDriver) -> Result<
         .await;
         if let Err(e) = result {
             tracing::warn!(network = %n.code, factory = %factory, error = %e, "factory deployment failed; retrying later");
-            app.store.finish_evm_tx(t.evm_tx_id, "queued", None, None, Some(&e.to_string())).await?;
+            finish(app, t.evm_tx_id, "queued", &e.to_string()).await?;
         }
     }
     Ok(())
@@ -339,7 +351,7 @@ async fn deploy(
     if let Some(r) = drv.wait_receipt(hash, RECEIPT_WAIT).await?
         && let Some(t) = app.store.evm_tx_by_txid(n.network_id, &format!("{hash:#x}")).await?
     {
-        settle(app, n, &t, &r).await?;
+        settle(app, n, drv, &t, &r).await?;
     }
     Ok(())
 }
@@ -360,7 +372,7 @@ async fn flush_batch(
     drv: &EvmDriver,
     assets: &[AssetNetwork],
     project_id: i64,
-    batch: Vec<EvmSweepCandidate>,
+    mut batch: Vec<EvmSweepCandidate>,
     now: bool,
 ) -> Result<Option<String>> {
     let Some(first) = batch.first() else { return Ok(None) };
@@ -371,6 +383,18 @@ async fn flush_batch(
     };
     let signer = signer_for(&key)?;
     let from = signer.address();
+
+    // More deposits than fit: take the most valuable ones, so that many small ones that are not worth the
+    // gas do not hold back the rest.
+    if batch.len() > MAX_SALTS_PER_FLUSH {
+        let mut prices: HashMap<i64, Decimal> = HashMap::new();
+        for c in &batch {
+            if let Entry::Vacant(e) = prices.entry(c.asset_network_id) {
+                e.insert(usd(app, c.coingecko_id.as_deref()).await.unwrap_or_default());
+            }
+        }
+        batch.sort_by_key(|c| std::cmp::Reverse(c.available * prices[&c.asset_network_id]));
+    }
 
     // Keep the deposits that still hold the payment's asset.
     let mut plans = Vec::new();
@@ -384,8 +408,14 @@ async fn flush_batch(
             None => drv.balance(deposit).await?,
         };
         if balance.is_zero() {
-            tracing::info!(network = %n.code, payment_id = c.payment_id, "deposit already empty; counted as swept");
-            app.store.mark_evm_payment_swept(c.payment_id).await?;
+            // Anyone can flush. Without a flush on the chain, the node is behind and does not have the deposit yet.
+            let token = c.contract_address.as_deref().map(parse).transpose()?.unwrap_or(NATIVE);
+            if drv.was_flushed(factory, deposit, token, c.from_block.max(0) as u64).await? {
+                tracing::info!(network = %n.code, payment_id = c.payment_id, "deposit already flushed; counted as swept");
+                app.store.mark_evm_payment_swept(c.payment_id).await?;
+            } else {
+                tracing::warn!(network = %n.code, payment_id = c.payment_id, "the node shows no balance at a paid deposit; trying later");
+            }
             continue;
         }
         plans.push(Plan { c });
@@ -484,7 +514,7 @@ async fn flush_batch(
     if let Some(r) = drv.wait_receipt(hash, RECEIPT_WAIT).await?
         && let Some(t) = app.store.evm_tx_by_txid(n.network_id, &txid).await?
     {
-        settle(app, n, &t, &r).await?;
+        settle(app, n, drv, &t, &r).await?;
     }
     Ok(Some(txid))
 }

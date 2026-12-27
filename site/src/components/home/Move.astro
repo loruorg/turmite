@@ -1,0 +1,97 @@
+---
+// Move a shop: three values change, the code does not.
+const rows = [
+  { name: 'PAYMENTS_API_URL', from: 'https://api.old-gateway.example', to: 'https://pay.example.com' },
+  { name: 'PAYMENTS_API_KEY', from: '7KX2Q9P-MW1N4RT-H8ZD3VC', to: 'tm_3f9a1c27e8b04d5a9c6e1f2b' },
+  { name: 'PAYMENTS_IPN_SECRET', from: 'oUq0pGm2Xw7RzKc4', to: '9b1d04c7f2a65e38c0a7f419' },
+];
+---
+
+<section class="move" aria-labelledby="move-title">
+  <div class="wrap">
+    <h2 id="move-title">Move your shop with three values</h2>
+    <p class="lead">
+      Turmite uses the paths, fields, statuses and webhook signature of the common hosted-gateway API. If your shop talks to
+      such a gateway now, you change the address, the key and the secret. The code stays as it is.
+    </p>
+    <dl class="rows" data-play>
+      {
+        rows.map((r, i) => (
+          <div style={`--i:${i}`}>
+            <dt>{r.name}</dt>
+            <dd>
+              <del>{r.from}</del>
+              <ins>{r.to}</ins>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <a class="link" href="/docs/migrate/">Read the migration steps</a>
+  </div>
+</section>
+
+<style>
+  .move {
+    padding-bottom: var(--space-10);
+  }
+  .rows {
+    display: grid;
+    gap: var(--space-5);
+    margin: var(--space-8) 0 0;
+    font-family: var(--mono);
+  }
+  .rows div {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-5);
+  }
+  dt {
+    font-size: 1rem;
+    color: var(--muted);
+  }
+  dd {
+    position: relative;
+    display: grid;
+    margin: 0;
+    font-size: clamp(1.125rem, 0.8rem + 1.5vw, 1.875rem);
+    line-height: 1.35;
+    color: var(--fg);
+    overflow: clip;
+    overflow-wrap: anywhere;
+  }
+  del {
+    color: var(--muted);
+  }
+  ins {
+    text-decoration: none;
+  }
+  /* The new value pushes the old one out when the list comes into view (home.ts adds `play`). */
+  .rows:global(.ready) :is(del, ins) {
+    grid-area: 1 / 1;
+    text-decoration: none;
+    transition: transform 700ms calc(400ms + var(--i) * 220ms) var(--ease-in-out);
+  }
+  .rows:global(.ready) ins {
+    transform: translateY(110%);
+  }
+  .rows:global(.ready.play) del {
+    transform: translateY(-110%);
+  }
+  .rows:global(.ready.play) ins {
+    transform: none;
+  }
+  @media (max-width: 760px) {
+    .move {
+      padding-bottom: var(--space-9);
+    }
+    .rows div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+    dt {
+      font-size: 0.875rem;
+    }
+  }
+</style>

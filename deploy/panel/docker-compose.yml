@@ -1,0 +1,74 @@
+# Turmite for a hosting panel (Dokploy, Coolify, CapRover, Portainer and others) or any server that already
+# has a reverse proxy with TLS. It needs environment variables only: no `turmite init` and no files.
+#
+#   TURMITE_SITE_URL         https://pay.example.com
+#   TURMITE_MODE             mainnet or testnet. It cannot change later.
+#   TURMITE_SECRET           openssl rand -hex 32
+#   TURMITE_HOT_PASSPHRASE   openssl rand -hex 24
+#   POSTGRES_PASSWORD        openssl rand -hex 24 (letters and digits only: it goes into a URL)
+#
+# Send the domain to the service `api`, port 8080. Then open the link that `api` writes to its log: it makes
+# the first account. Back up the variables and the volumes `pgdata` and `secrets`.
+
+x-turmite: &turmite
+  image: loruorg/turmite:${TURMITE_VERSION:-latest}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-env: &env
+  TURMITE_DATABASE_URL: postgres://turmite:${POSTGRES_PASSWORD}@postgres:5432/turmite
+  TURMITE_SITE_URL: ${TURMITE_SITE_URL:?set TURMITE_SITE_URL}
+  TURMITE_SECRET: ${TURMITE_SECRET:?set TURMITE_SECRET}
+  TURMITE_MODE: ${TURMITE_MODE:?set TURMITE_MODE to mainnet or testnet}
+  TURMITE_SMTP_URL: ${TURMITE_SMTP_URL:-}
+  TURMITE_SMTP_FROM: ${TURMITE_SMTP_FROM:-}
+
+services:
+  postgres:
+    image: postgres:18.6-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: turmite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: turmite
+    volumes:
+      - pgdata:/var/lib/postgresql
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U turmite -d turmite"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Answers the API, the checkout and the dashboard. It holds no private key.
+  api:
+    <<: *turmite
+    command: ["serve", "--role", "api"]
+    environment:
+      <<: *env
+      TURMITE_TRUSTED_PROXIES: ${TURMITE_TRUSTED_PROXIES:-}
+    expose: ["8080"]
+
+  # Watches the chains, sends webhooks, sweeps and payouts. It opens no port. On its first start it makes the
+  # hot-wallet identity in the volume `secrets`, encrypted with the passphrase.
+  worker:
+    <<: *turmite
+    command: ["serve", "--role", "worker"]
+    environment:
+      <<: *env
+      TURMITE_HOT_IDENTITY_FILE: /secrets/hot-identity.age
+      TURMITE_HOT_PASSPHRASE: ${TURMITE_HOT_PASSPHRASE:?set TURMITE_HOT_PASSPHRASE}
+    volumes:
+      - secrets:/secrets
+    healthcheck:
+      disable: true
+
+volumes:
+  pgdata:
+  secrets:

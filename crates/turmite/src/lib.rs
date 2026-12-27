@@ -15,6 +15,7 @@ pub mod events;
 pub mod exchange;
 pub mod hot;
 pub mod http;
+pub mod identity;
 pub mod ids;
 pub mod init;
 pub mod mail;

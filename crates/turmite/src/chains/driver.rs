@@ -111,6 +111,8 @@ pub struct WalletContext {
     pub restore_height: Option<i64>,
     /// When the project wallet was saved. No deposit to it can be older.
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Derivation indexes below this one are handed out.
+    pub next_index: u64,
     /// EVM deposit factory of the project.
     pub factory_address: Option<String>,
     /// The project's hot key for this family (worker only, at sweep time): 32-byte secret.
@@ -161,6 +163,10 @@ pub trait PaymentDriver: Send + Sync {
     /// State of a sweep that `sweep` broadcast. Chains without sweeps never call it.
     async fn sweep_state(&self, _sweep: &SweepCheck, _asset: &AssetContext) -> Result<SweepState> {
         Ok(SweepState::Confirmed)
+    }
+    /// What a deposit address holds now, in asset units. Chains without sweeps never call it.
+    async fn deposit_balance(&self, _address: &str, _asset: &AssetContext) -> Result<Decimal> {
+        Err(crate::error::Error::Driver("deposit balance is not available for this chain".into()))
     }
     /// Height of the chain tip as the node sees it (health checks, "last block").
     async fn tip_height(&self) -> Result<i64> {
@@ -224,6 +230,8 @@ pub struct MockDriver {
     derive: bool,
     /// When set, `sweep` fails with this message.
     sweep_error: Arc<std::sync::Mutex<Option<String>>>,
+    /// What `deposit_balance` answers for every address.
+    balance: Arc<std::sync::Mutex<Decimal>>,
 }
 
 impl MockDriver {
@@ -234,6 +242,7 @@ impl MockDriver {
             sweep_states: Arc::new(std::sync::Mutex::new(HashMap::new())),
             derive: true,
             sweep_error: Arc::new(std::sync::Mutex::new(None)),
+            balance: Default::default(),
         }
     }
     /// A mock that cannot derive deposit addresses, as a seed-derived chain in the API process.
@@ -247,6 +256,14 @@ impl MockDriver {
     /// Test hook: what `sweep_state` answers for a sweep.
     pub fn set_sweep_state(&self, txid: &str, state: SweepState) {
         self.sweep_states.lock().unwrap_or_else(|e| e.into_inner()).insert(txid.to_string(), state);
+    }
+    /// Test hook: forget the observations of an address (a reorg, or a node that lost them).
+    pub async fn clear(&self, address: &str) {
+        self.observations.lock().await.remove(address);
+    }
+    /// Test hook: what every deposit address holds.
+    pub fn set_balance(&self, balance: Decimal) {
+        *self.balance.lock().unwrap_or_else(|e| e.into_inner()) = balance;
     }
     /// Test hook: make `sweep` fail with `error`, or work again with `None`.
     pub fn fail_sweeps(&self, error: Option<&str>) {
@@ -297,6 +314,9 @@ impl PaymentDriver for MockDriver {
             txid: format!("mocktx-{}-{}-{}", self.chain, req.derivation_index, uuid::Uuid::new_v4().simple()),
             network_fee: Decimal::ZERO,
         })
+    }
+    async fn deposit_balance(&self, _address: &str, _asset: &AssetContext) -> Result<Decimal> {
+        Ok(*self.balance.lock().unwrap_or_else(|e| e.into_inner()))
     }
     async fn sweep_state(&self, sweep: &SweepCheck, _asset: &AssetContext) -> Result<SweepState> {
         Ok(self.sweep_states.lock().unwrap_or_else(|e| e.into_inner()).get(&sweep.txid).cloned().unwrap_or(SweepState::Confirmed))

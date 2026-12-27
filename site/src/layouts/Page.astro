@@ -1,0 +1,58 @@
+---
+// A text page: one heading, then prose. About, privacy, terms and the comparison pages use it.
+import Base from './Base.astro';
+import '../styles/page.css';
+import { article, breadcrumbs, faqPage, software, webPage, type Crumb } from '../lib/schema';
+import { longDate, type Faq, type PageDates } from '../lib/site';
+
+interface Props {
+  title: string;
+  h1: string;
+  description: string;
+  dates: PageDates;
+  trail: Crumb[];
+  /** The short answer under the heading. */
+  answer?: string;
+  faqs?: Faq[];
+  type?: 'Article' | 'AboutPage' | 'WebPage';
+}
+const { title, h1, description, dates, trail, answer, faqs, type = 'WebPage' } = Astro.props;
+const path = Astro.url.pathname;
+const schema = [
+  webPage(path, title, description, dates.updated, type === 'AboutPage' ? type : undefined),
+  ...(type === 'Article' ? [article(path, h1, description, dates)] : []),
+  ...(type === 'WebPage' ? [] : [software()]),
+  ...(faqs ? [faqPage(path, faqs)] : []),
+  breadcrumbs(path, trail),
+];
+---
+
+<Base title={title} description={description} themed mono={false} type={type === 'Article' ? 'article' : 'website'} schema={schema} ownImage>
+  <main id="main" class="page wrap">
+    <header class="page-head">
+      <h1>{h1}</h1>
+      {answer && <p class="answer">{answer}</p>}
+      <p class="dates">
+        {dates.published !== dates.updated && <span>Published <time datetime={dates.published}>{longDate(dates.published)}</time>. </span>}
+        <span>Updated <time datetime={dates.updated}>{longDate(dates.updated)}</time>.</span>
+      </p>
+    </header>
+    <slot />
+    {
+      faqs && (
+        <section aria-labelledby="questions">
+          <h2 id="questions">Questions</h2>
+          <dl class="faq">
+            {faqs.map((f) => (
+              <div>
+                <dt>{f.q}</dt>
+                <dd>{f.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )
+    }
+    <slot name="end" />
+  </main>
+</Base>

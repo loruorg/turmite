@@ -52,7 +52,8 @@ Start-up checks:
 - Every role refuses to start without `TURMITE_SECRET`, except with `--demo`.
 - Every role refuses to start on mainnet with an `http://` site URL, and when `TURMITE_MODE` differs from the mode of the database.
 - The `worker` and `all` roles refuse to start when `TURMITE_HOT_IDENTITY_FILE` is set and no passphrase is given, or when the passphrase is wrong.
-- The `api` role does not check `TURMITE_HOT_RECIPIENT` at start. Without it, the dashboard cannot generate or import hot keys.
+- The `api` role can run without `TURMITE_HOT_RECIPIENT`. It then uses the public key that the worker published. Until the worker has started once, the dashboard cannot generate or import hot keys.
+- The `worker` and `all` roles make the identity file if it does not exist and the database has no hot keys.
 
 With `--demo`, `TURMITE_SECRET` is optional, the mode is always `testnet`, and the `TURMITE_HOT_*` variables are not used. See [Environment variables](/docs/environment/).
 

@@ -1,0 +1,130 @@
+---
+import Icon from '../Icon.astro';
+
+const command = 'curl -fsSL https://turmite.com/install.sh | sudo sh -s -- --site-url https://pay.example.com';
+const lines = [
+  'Mode: mainnet (real funds) or testnet [mainnet]:',
+  'Hot-wallet passphrase (12+ characters):',
+  'Wrote /data/.env and /data/secrets.',
+  'Turmite is running at https://pay.example.com',
+];
+---
+
+<section class="install" id="install" aria-labelledby="install-title">
+  <canvas data-ant aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h2 id="install-title">Install it with one command</h2>
+    <div class="term">
+      <p class="line">
+        <code>{command}</code>
+        <button class="copy-btn" type="button" data-copy={command} aria-label="Copy the install command" hidden>
+          <Icon name="copy" class="i-copy" />
+          <Icon name="check" class="i-check" />
+        </button>
+      </p>
+      <ul aria-label="What the script prints">
+        {lines.map((l, i) => <li style={`--i:${i}`}>{l}</li>)}
+      </ul>
+    </div>
+    <p class="note">
+      The script sets up Docker Compose with PostgreSQL and a TLS certificate on Ubuntu or Debian. Then you add your
+      wallets in the browser.
+    </p>
+    <div class="cta">
+      <a class="btn" href="/docs/install/">Read the install guide</a>
+      <a class="btn btn-ghost" href="https://github.com/loruorg/turmite">See the code on GitHub</a>
+    </div>
+    <p class="name">
+      A turmite is a small machine that walks on a grid and changes the colour of each cell it visits. One walks here.
+    </p>
+  </div>
+</section>
+
+<style>
+  .install {
+    position: relative;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    padding-block: var(--space-10) var(--space-9);
+  }
+  .install canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .wrap {
+    position: relative;
+  }
+  h2 {
+    color: #fff;
+    font-size: clamp(2.5rem, 1.4rem + 4vw, 4.75rem);
+    line-height: 1.02;
+  }
+  .term {
+    margin-top: var(--space-7);
+    font-family: var(--mono);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .line code {
+    font-size: clamp(0.875rem, 0.7rem + 0.7vw, 1.25rem);
+    overflow-wrap: anywhere;
+  }
+  .copy-btn {
+    color: #fff;
+  }
+  ul {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: clamp(0.8125rem, 0.7rem + 0.4vw, 1rem);
+    color: #a6a6a6;
+  }
+  .install:global(.play) li {
+    animation: print 1ms calc(500ms + var(--i) * 650ms) both;
+  }
+  @keyframes print {
+    from {
+      opacity: 0;
+    }
+  }
+  .note {
+    max-width: 36rem;
+    margin-top: var(--space-7);
+    font-size: 1.1875rem;
+    line-height: 1.5;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+  .btn {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+  }
+  .btn-ghost {
+    background: #262626;
+    border-color: #262626;
+    color: #fff;
+  }
+  .btn:hover {
+    background: #d2d2d2;
+    border-color: #d2d2d2;
+    color: #000;
+  }
+  .name {
+    max-width: 30rem;
+    margin-top: var(--space-10);
+    color: #a6a6a6;
+  }
+</style>

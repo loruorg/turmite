@@ -126,14 +126,14 @@ async fn counters_skip_indexes_after_a_restore() {
     let tron = store.network_by_chain("tron").await.unwrap().unwrap();
     let btc = store.network_by_chain("bitcoin").await.unwrap().unwrap();
     assert_eq!(store.next_network_index(tron.network_id).await.unwrap(), 1);
-    assert_eq!(store.next_family_index("evm").await.unwrap(), 1);
+    let salt = store.next_family_index("evm").await.unwrap();
     assert_eq!(store.next_wallet_index(pid, btc.network_id).await.unwrap(), 0);
     let free = store.insert_deposit_address(tron.network_id, None, 7, "TFreePoolAddress", None).await.unwrap();
     let taken = store.insert_deposit_address(tron.network_id, Some(pid), 8, "TTakenAddress", None).await.unwrap();
 
     assert_eq!(store.raise_address_counters(500).await.unwrap(), 1);
     assert_eq!(store.next_network_index(tron.network_id).await.unwrap(), 502);
-    assert_eq!(store.next_family_index("evm").await.unwrap(), 502);
+    assert_eq!(store.next_family_index("evm").await.unwrap(), salt + 501);
     assert_eq!(store.next_wallet_index(pid, btc.network_id).await.unwrap(), 501);
     let ids: Vec<i64> = sqlx::query_scalar("SELECT deposit_address_id FROM deposit_addresses").fetch_all(&store.pool).await.unwrap();
     assert!(!ids.contains(&free) && ids.contains(&taken), "only the free pool address is deleted");

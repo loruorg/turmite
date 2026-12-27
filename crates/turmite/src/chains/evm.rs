@@ -9,7 +9,8 @@
 //! - native coin: there are no logs, so the received total is the balance plus the `Flushed` amounts of
 //!   the factory, and each increase is dated to the first block that shows it.
 //!
-//! Arrivals in the last `depth` blocks are read again on every pass, so a reorg removes them.
+//! Arrivals in the last `STATE_SPAN` blocks are read again on every pass, so a reorg removes them. The span is
+//! long because a provider can answer the tip from one server and the logs from another that is behind.
 
 use std::{
     str::FromStr,
@@ -173,8 +174,6 @@ pub struct EvmDriver {
     code: String,
     network_id: i64,
     chain_id: u64,
-    /// Arrivals in the last `depth` blocks are read again on each pass.
-    depth: u64,
     provider: DynProvider,
     store: PgStore,
     tip: Mutex<Option<(Instant, u64)>>,
@@ -191,13 +190,11 @@ impl EvmDriver {
         if i64::try_from(got).ok() != Some(expected) {
             return Err(Error::Driver(format!("the node is on chain id {got}, but {} needs chain id {expected}", network.name)));
         }
-        let confirmations = network.confirmations_required.max(1) as u64;
         Ok(Self {
             chain: network.chain.clone(),
             code: network.code.clone(),
             network_id: network.network_id,
             chain_id: got,
-            depth: (confirmations * 2).clamp(12, STATE_SPAN),
             provider,
             store,
             tip: Mutex::new(None),
@@ -350,15 +347,22 @@ impl EvmDriver {
             .collect())
     }
 
-    /// Native coin that the factory flushed from the deposit address in `[from, to]`: (block, amount).
-    async fn native_flushes(&self, factory: Address, deposit: Address, from: u64, to: u64) -> Result<Vec<(u64, U256)>> {
+    /// What the factory flushed from the deposit address in `[from, to]`: (block, amount). `NATIVE` is the
+    /// native coin.
+    async fn flushes(&self, factory: Address, deposit: Address, token: Address, from: u64, to: u64) -> Result<Vec<(u64, U256)>> {
         let filter = Filter::new()
             .address(factory)
             .event_signature(DepositFactory::Flushed::SIGNATURE_HASH)
             .topic1(deposit.into_word())
-            .topic2(NATIVE.into_word());
+            .topic2(token.into_word());
         let logs = self.logs(filter, from, to).await?;
         Ok(logs.iter().filter_map(|l| Some((l.block_number?, l.log_decode::<DepositFactory::Flushed>().ok()?.inner.data.amount))).collect())
+    }
+
+    /// True when the factory sent `token` from the deposit address to the cold wallet since block `from`.
+    pub async fn was_flushed(&self, factory: Address, deposit: Address, token: Address, from: u64) -> Result<bool> {
+        let tip = self.tip().await?;
+        Ok(self.flushes(factory, deposit, token, from, tip).await?.iter().any(|(_, a)| !a.is_zero()))
     }
 
     /// Native coin received by the deposit address up to block `b`: balance plus what the factory flushed.
@@ -430,20 +434,33 @@ impl EvmDriver {
         let window: Vec<&Arrival> = state.arrivals.iter().filter(|a| !a.fin).collect();
         let mut fresh: Vec<Arrival> = Vec::new();
         let mut known = final_received;
+        let total_tip = self.native_total(deposit, tip, &flushed).await?;
         // Keep window arrivals while the chain still shows them at their block.
         let mut i = 0;
         while i < window.len() {
             let b = window[i].block;
             let group: Vec<&Arrival> = window[i..].iter().take_while(|a| a.block == b).copied().collect();
             let sum = group.iter().fold(U256::ZERO, |s, a| s.saturating_add(a.amount));
-            if b > tip || self.native_total(deposit, b, &flushed).await? < known.saturating_add(sum) {
+            if b > tip {
+                break;
+            }
+            let total = match self.native_total(deposit, b, &flushed).await {
+                Ok(t) => t,
+                // After a stop of the worker, nodes no longer have the state of this block. The amount is as
+                // deep as the block when the deposit still shows it now.
+                Err(e) if tip - b >= STATE_SPAN => {
+                    tracing::debug!(network = %self.code, block = b, error = %e, "historic balance not available; using the one of now");
+                    total_tip
+                }
+                Err(e) => return Err(e),
+            };
+            if total < known.saturating_add(sum) {
                 break;
             }
             fresh.extend(group.into_iter().cloned());
             known = known.saturating_add(sum);
             i += window[i..].iter().take_while(|a| a.block == b).count();
         }
-        let total_tip = self.native_total(deposit, tip, &flushed).await?;
         if total_tip < known {
             tracing::warn!(network = %self.code, address = %deposit, "native total went down; reading the window again");
             fresh.clear();
@@ -589,13 +606,13 @@ impl PaymentDriver for EvmDriver {
             match token {
                 Some(token) => {
                     let fresh = self.token_arrivals(token, deposit, from, tip).await?;
-                    gone = state.merge(fresh, tip, self.depth);
+                    gone = state.merge(fresh, tip, STATE_SPAN);
                 }
                 None => {
-                    let flushes = self.native_flushes(factory, deposit, from, tip).await?;
+                    let flushes = self.flushes(factory, deposit, NATIVE, from, tip).await?;
                     let fresh = self.native_fresh(&state, deposit, &flushes, tip).await?;
                     let old_final_to = state.final_to;
-                    gone = state.merge(fresh, tip, self.depth);
+                    gone = state.merge(fresh, tip, STATE_SPAN);
                     state.final_flushed = flushes
                         .iter()
                         .filter(|(b, _)| *b > old_final_to && *b <= state.final_to)

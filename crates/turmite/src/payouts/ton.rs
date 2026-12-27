@@ -167,7 +167,7 @@ async fn transactions(http: &reqwest::Client, url: &str, address: &str, limit: u
 
 #[async_trait]
 impl PayoutChain for Ton {
-    async fn sign(&self, ctx: &SignCtx<'_>, conn: &mut PgConnection, _mode: SignMode<'_>) -> Result<NewAttempt> {
+    async fn sign(&self, ctx: &SignCtx<'_>, conn: &mut PgConnection, mode: SignMode<'_>) -> Result<NewAttempt> {
         let nodes = ctx.nodes;
         let seed: [u8; 32] = ctx.key.secret.as_slice().try_into().map_err(|_| Error::Internal("hot key is not 32 bytes".into()))?;
         let w = wallet(&seed)?;
@@ -188,9 +188,16 @@ impl PayoutChain for Ton {
         }
         let (balance, chain_seqno, active) = wallet_state(nodes, &raw_addr).await?;
         // Another payout of this wallet may be signed but not yet run: use the next seqno.
-        let stored = PgStore::max_open_nonce(conn, nodes.network.network_id, &ctx.key.address).await?;
+        let stored = PgStore::max_open_nonce(conn, nodes.network.network_id, &ctx.key.address, ctx.payout.payout_id).await?;
         if stored.is_some_and(|s| s >= chain_seqno as i64) {
             return Err(Error::Unavailable("An earlier payout of this hot wallet is still on its way.".into()));
+        }
+        // The same seqno again: the wallet runs only one of the two messages. Another seqno means that the first
+        // message can have run.
+        if let SignMode::Renew(prev) = mode
+            && prev.nonce != Some(chain_seqno as i64)
+        {
+            return Err(Error::Unavailable("The wallet's seqno moved. Turmite looks for the first message again.".into()));
         }
         let need = amount + FEE_RESERVE_NANOTON;
         if balance < need {
@@ -244,7 +251,7 @@ impl PayoutChain for Ton {
                 Err(e) => unreachable.push(e.to_string()),
             }
         }
-        if refusals.is_empty() { Broadcast::Unreachable(unreachable.join("; ")) } else { Broadcast::Refused(refusals.join("; ")) }
+        Broadcast::not_taken(refusals, unreachable)
     }
 
     async fn state(&self, nodes: &Nodes, a: &AttemptRow) -> Result<TxState> {

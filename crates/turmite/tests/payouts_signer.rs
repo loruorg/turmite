@@ -31,6 +31,10 @@ struct Node {
     /// `eth_getTransactionCount(.., "latest")`.
     latest_nonce: u64,
     head: u64,
+    /// Base fee in gwei above the first one.
+    more_fee: u64,
+    /// The receipts say "reverted".
+    reverted: bool,
 }
 
 type Shared = Arc<Mutex<Node>>;
@@ -40,7 +44,9 @@ async fn handle(State(node): State<Shared>, Json(req): Json<Value>) -> Json<Valu
     let p = &req["params"];
     let result: Result<Value, String> = match req["method"].as_str().unwrap_or("") {
         "eth_chainId" => Ok(json!("0x7a69")),
-        "eth_getBlockByNumber" => Ok(json!({ "number": format!("{:#x}", n.head), "baseFeePerGas": "0x3b9aca00" })),
+        "eth_getBlockByNumber" => {
+            Ok(json!({ "number": format!("{:#x}", n.head), "baseFeePerGas": format!("{:#x}", (1 + n.more_fee) * 1_000_000_000) }))
+        }
         "eth_maxPriorityFeePerGas" => Ok(json!("0x3b9aca00")),
         "eth_estimateGas" => Ok(json!("0x5208")),
         "eth_getBalance" => Ok(json!("0x56bc75e2d63100000")),
@@ -64,7 +70,7 @@ async fn handle(State(node): State<Shared>, Json(req): Json<Value>) -> Json<Valu
         "eth_getTransactionReceipt" => {
             let h = p[0].as_str().unwrap().to_string();
             Ok(if n.mined.contains(&h) {
-                json!({ "transactionHash": h, "blockNumber": "0x64", "status": "0x1", "gasUsed": "0x5208", "effectiveGasPrice": "0x77359400" })
+                json!({ "transactionHash": h, "blockNumber": "0x64", "status": if n.reverted { "0x0" } else { "0x1" }, "gasUsed": "0x5208", "effectiveGasPrice": "0x77359400" })
             } else {
                 Value::Null
             })
@@ -139,7 +145,14 @@ async fn stuck_transaction_is_bumped_with_the_same_nonce() {
     let first = t.app.store.payout_attempts(id).await.unwrap();
     assert_eq!(first.len(), 1);
 
-    // Still in the mempool after the bump delay: a second transaction, same nonce, higher fees.
+    // Still in the mempool after the bump delay, but its fee is high enough: it waits for another reason (a gap
+    // before its nonce, for example). More fees would only burn the hot wallet's coins later.
+    sql(&t, "UPDATE payout_attempts SET created_at = now() - interval '10 minutes' WHERE payout_id = $1", id).await;
+    tick(&t, id).await;
+    assert_eq!(t.app.store.payout_attempts(id).await.unwrap().len(), 1);
+
+    // The network asks for more now: a second transaction, same nonce, higher fees.
+    node.lock().unwrap().more_fee = 1;
     sql(&t, "UPDATE payout_attempts SET created_at = now() - interval '10 minutes' WHERE payout_id = $1", id).await;
     tick(&t, id).await;
     let attempts = t.app.store.payout_attempts(id).await.unwrap();
@@ -222,4 +235,47 @@ async fn used_nonce_without_our_transaction_needs_review() {
     tick(&t, id).await;
     assert_eq!(node.lock().unwrap().sent.len(), before + 1, "the stored transaction went out again");
     assert_eq!(t.app.store.payout_attempts(id).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_gas_price_above_the_cap_waits() {
+    let (t, node, pid, uid) = setup().await;
+    node.lock().unwrap().more_fee = 2_000;
+    let id = new_payout(&t, pid, uid).await;
+    let p = tick(&t, id).await;
+    assert_eq!(p.status, PayoutStatus::Pending);
+    assert!(p.error.unwrap().contains("gas price"));
+    node.lock().unwrap().more_fee = 0;
+    assert_eq!(tick(&t, id).await.status, PayoutStatus::Initiated);
+}
+
+#[tokio::test]
+async fn a_reverted_payout_fails_only_when_it_is_final() {
+    let (t, node, pid, uid) = setup().await;
+    let id = new_payout(&t, pid, uid).await;
+    tick(&t, id).await;
+    let txid = t.app.store.payout_attempts(id).await.unwrap()[0].txid.clone();
+    {
+        let mut n = node.lock().unwrap();
+        n.reverted = true;
+        n.mined.push(txid);
+    }
+    // One of 2 confirmations: a reorg can still run it in another order, and then it can succeed.
+    assert_eq!(tick(&t, id).await.status, PayoutStatus::Initiated);
+    node.lock().unwrap().head += 1;
+    assert_eq!(tick(&t, id).await.status, PayoutStatus::Failed);
+}
+
+#[tokio::test]
+async fn a_refusal_does_not_fail_a_payout_that_a_silent_node_can_have() {
+    let (t, node, pid, uid) = setup().await;
+    node.lock().unwrap().refuse = Some("insufficient funds".into());
+    let eth = t.app.store.network_by_chain("ethereum").await.unwrap().unwrap();
+    // The second node took the request and its answer was lost.
+    let url = "http://127.0.0.1:9/";
+    t.app.store.add_node(eth.network_id, "silent", &t.app.sealer.seal_str("node_url", url), url, 1).await.unwrap();
+    let id = new_payout(&t, pid, uid).await;
+    tick(&t, id).await;
+    sql(&t, "UPDATE payouts SET refused_at = now() - interval '3 minutes' WHERE payout_id = $1", id).await;
+    assert_eq!(tick(&t, id).await.status, PayoutStatus::Signing);
 }

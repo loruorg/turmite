@@ -183,6 +183,28 @@ async fn xmr_view_only_payment_lands_in_the_merchant_wallet() {
         .map(|t| t["amount"].as_u64().unwrap_or(0))
         .sum();
     assert_eq!(got, piconero);
+
+    // Another wallet-rpc after a failover: its new wallet file has no subaddresses, and 250 is past the range
+    // that a wallet watches by itself. A new project id gives a new file on this wallet-rpc.
+    for _ in 0..4 {
+        rpc(&http, PAYER_RPC, "create_address", json!({ "account_index": 0, "count": 64 })).await;
+    }
+    let far = rpc(&http, PAYER_RPC, "get_address", json!({ "account_index": 0, "address_index": [250] })).await;
+    let far = far["addresses"][0]["address"].as_str().unwrap().to_string();
+    funded_payer(&http, 1_000_000_000_000).await;
+    let one = json!({ "destinations": [{ "amount": 500_000_000_000u64, "address": far }], "account_index": 0 });
+    rpc(&http, PAYER_RPC, "transfer", one).await;
+    mine(&http, 11, &payer).await;
+    let other = turmite::chains::driver::WalletContext {
+        project_id: pid + 1_000_000 + i64::from(uuid::Uuid::new_v4().as_fields().1),
+        next_index: 250,
+        ..turmite::addresses::wallet_context(&t.app, pid, net.network_id).await.unwrap()
+    };
+    let seen = driver.observe(&other, &far, None, &turmite::chains::AssetContext::native(12)).await.unwrap();
+    assert_eq!((seen.len(), seen[0].amount), (1, "0.5".parse().unwrap()));
+    assert!(seen[0].confirmations >= 10);
+    // The next payment does not get a subaddress that is in use.
+    assert_eq!(driver.derive_deposit(&other, 250).await.unwrap().derivation_index, 251);
     rpc(&http, PAYER_RPC, "close_wallet", json!({})).await;
 }
 

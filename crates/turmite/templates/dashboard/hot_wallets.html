@@ -2,7 +2,7 @@
 {% block content %}
 <header class="page-head"><div><h1>Hot wallets</h1><p>Hot wallets send payouts and pay network fees for sweeps. Keys are encrypted to the worker's key. Nobody can see or export a key after it is stored. Bitcoin and Monero have no hot wallet: their payments go straight to the merchant's own wallet, so they have no payouts.</p></div></header>
 
-{% if !can_store %}<div class="alert" role="status">TURMITE_HOT_RECIPIENT is not set, so this server cannot store hot keys. Run <code>turmite init</code>.</div>{% endif %}
+{% if !can_store %}<div class="alert" role="status">This server cannot store hot keys yet: the worker has not started, or it has no hot-wallet identity. Look at the log of the worker.</div>{% endif %}
 
 {% if wallets.is_empty() %}
 <section class="card"><div class="empty"><h2>No hot wallets</h2><p>Make or import one below. Then fund it and assign it to projects.</p></div></section>

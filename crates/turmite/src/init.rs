@@ -145,9 +145,7 @@ pub fn run(args: InitArgs) -> Result<()> {
         )));
     }
     let pass = passphrase()?;
-    if pass.chars().count() < 12 {
-        return Err(Error::BadRequest("use a passphrase of at least 12 characters".into()));
-    }
+    crate::identity::check_passphrase(&pass)?;
     fs::create_dir_all(&secrets).map_err(io_err(&secrets))?;
     let (recipient, identity) = new_hot_identity(&pass)?;
     write_private(&identity_path, &identity)?;

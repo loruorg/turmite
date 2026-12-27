@@ -118,6 +118,25 @@ pub struct SweepRow {
     pub created_at: DateTime<Utc>,
 }
 
+/// What a credit changed.
+#[derive(Clone, Copy, Debug)]
+pub struct Credit {
+    /// This credit moved the payment to `finished`.
+    pub finished: bool,
+}
+
+/// A sweep to start.
+#[derive(Clone, Debug)]
+pub struct NewSweep<'a> {
+    pub project_id: i64,
+    pub network_id: i64,
+    pub asset_network_id: i64,
+    pub payment_id: i64,
+    pub from: &'a str,
+    pub to: &'a str,
+    pub amount: Decimal,
+}
+
 /// A payment whose funds wait at its deposit address longer than they should.
 #[derive(Clone, Debug)]
 pub struct StuckSweep {
@@ -347,9 +366,11 @@ impl PgStore {
         row.as_ref().map(payment_from_row).transpose()
     }
 
+    /// The payment to show for an invoice: the one that got funds, else the newest.
     pub async fn latest_payment_for_invoice(&self, invoice_id: i64) -> Result<Option<PaymentRow>> {
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "SELECT {PAYMENT_COLS} FROM payments WHERE invoice_id = $1 ORDER BY created_at DESC LIMIT 1"
+            "SELECT {PAYMENT_COLS} FROM payments WHERE invoice_id = $1 \
+             ORDER BY status IN ('finished','sending','confirmed','confirming','partially_paid') DESC, created_at DESC LIMIT 1"
         )))
         .bind(invoice_id)
         .fetch_optional(&self.pool)
@@ -406,16 +427,60 @@ impl PgStore {
         Ok((rows.iter().map(payment_from_row).collect::<Result<_>>()?, total))
     }
 
-    /// Payments the watcher follows: open ones, plus final ones inside the one-day
-    /// monitoring window so late deposits are still credited.
-    pub async fn active_payment_ids(&self) -> Result<Vec<i64>> {
-        Ok(sqlx::query_scalar(
-            "SELECT payment_id FROM payments \
+    /// (network, payment) of the payments to read on the chain now: open ones, plus final ones about once a
+    /// minute until a read after the one-day window for late deposits.
+    pub async fn active_payments(&self) -> Result<Vec<(i64, i64)>> {
+        Ok(sqlx::query_as(
+            "SELECT network_id, payment_id FROM payments \
              WHERE status IN ('waiting','confirming','partially_paid','confirmed','sending') \
-                OR (status IN ('expired','finished') AND expires_at + interval '1 day' > now())",
+                OR (status IN ('expired','finished') AND NOT watch_ended \
+                    AND (observed_at IS NULL OR observed_at < now() - interval '1 minute')) \
+             ORDER BY payment_id",
         )
         .fetch_all(&self.pool)
         .await?)
+    }
+
+    /// A node answered with every transaction of the payment.
+    pub async fn mark_observed(&self, payment_id: i64) -> Result<()> {
+        sqlx::query(
+            "UPDATE payments SET observed_at = now(), watch_ended = (expires_at + interval '1 day' <= now()) WHERE payment_id = $1",
+        )
+        .bind(payment_id)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Stop counting deposits that are not final and that the chain no longer lists (`listed` = the keys it
+    /// lists now): replaced, evicted or removed by a reorg. They count again when they come back.
+    pub async fn drop_missing_transactions(&self, payment_id: i64, listed: &[String], confirmations_required: i32) -> Result<()> {
+        sqlx::query(
+            "UPDATE payment_transactions SET confirmations = -1 \
+             WHERE payment_id = $1 AND dropped_at IS NULL AND confirmations < $3 AND NOT (chain_tx_key = ANY($2))",
+        )
+        .bind(payment_id)
+        .bind(listed)
+        .bind(confirmations_required)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Payments with a status change whose webhooks are not queued (the process stopped in between).
+    pub async fn unnotified_payment_ids(&self) -> Result<Vec<i64>> {
+        Ok(sqlx::query_scalar("SELECT payment_id FROM payments WHERE notified_seq < status_seq ORDER BY payment_id LIMIT 500")
+            .fetch_all(&self.pool)
+            .await?)
+    }
+
+    pub async fn mark_notified(&self, payment_id: i64, status_seq: i32) -> Result<()> {
+        sqlx::query("UPDATE payments SET notified_seq = $2 WHERE payment_id = $1 AND notified_seq < $2")
+            .bind(payment_id)
+            .bind(status_seq)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -434,9 +499,8 @@ impl PgStore {
             "INSERT INTO payment_transactions (payment_id, network_id, chain_tx_key, txid, vout, amount, confirmations, \
                block_height, confirmed_at) \
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $7 > 0 THEN now() ELSE NULL END) \
-             ON CONFLICT (network_id, chain_tx_key) DO UPDATE SET confirmations = EXCLUDED.confirmations, \
+             ON CONFLICT (payment_id, chain_tx_key) DO UPDATE SET confirmations = EXCLUDED.confirmations, \
                block_height = EXCLUDED.block_height, amount = EXCLUDED.amount, \
-               payment_id = COALESCE(payment_transactions.payment_id, EXCLUDED.payment_id), \
                confirmed_at = CASE WHEN EXCLUDED.confirmations > 0 AND payment_transactions.confirmed_at IS NULL \
                                    THEN now() ELSE payment_transactions.confirmed_at END",
         )
@@ -530,53 +594,25 @@ impl PgStore {
         .await?)
     }
 
-    /// Claim `delta` for forwarding if `swept_gross` still equals `expected`.
-    pub async fn reserve_forward(&self, payment_id: i64, delta: Decimal, expected: Decimal) -> Result<bool> {
-        let res = sqlx::query(
-            "UPDATE payments SET swept_gross = swept_gross + $1, updated_at = now() WHERE payment_id = $2 AND swept_gross = $3",
-        )
-        .bind(delta)
-        .bind(payment_id)
-        .bind(expected)
-        .execute(&self.pool)
-        .await?;
-        Ok(res.rows_affected() == 1)
-    }
-
-    pub async fn unreserve_forward(&self, payment_id: i64, delta: Decimal) -> Result<()> {
-        sqlx::query("UPDATE payments SET swept_gross = GREATEST(swept_gross - $1, 0), updated_at = now() WHERE payment_id = $2")
-            .bind(delta)
-            .bind(payment_id)
-            .execute(&self.pool)
-            .await?;
-        Ok(())
-    }
-
-    /// Add to the amount credited to the merchant.
-    pub async fn credit_payment(&self, payment_id: i64, net: Decimal, network_fee: Decimal) -> Result<()> {
-        sqlx::query(
-            "UPDATE payments SET outcome_amount = COALESCE(outcome_amount, 0) + $1, \
-               network_fee_amount = network_fee_amount + $2, paid_at = COALESCE(paid_at, now()), updated_at = now() \
-             WHERE payment_id = $3",
-        )
-        .bind(net)
-        .bind(network_fee)
-        .bind(payment_id)
-        .execute(&self.pool)
-        .await?;
-        Ok(())
-    }
-
-    /// Returns true when this call moved the payment to `finished`.
-    pub async fn mark_finished(&self, payment_id: i64) -> Result<bool> {
-        let res = sqlx::query(
-            "UPDATE payments SET status = 'finished', paid_at = COALESCE(paid_at, now()), updated_at = now() \
-             WHERE payment_id = $1 AND status NOT IN ('refunded','failed','finished')",
+    /// Credit the confirmed total, and finish the payment when `finish`. One statement, so that two workers
+    /// cannot credit twice and a crash cannot leave a credited payment unfinished. None: nothing changed.
+    pub async fn credit_confirmed(&self, payment_id: i64, confirmed: Decimal, finish: bool) -> Result<Option<Credit>> {
+        let row = sqlx::query(
+            "UPDATE payments p SET outcome_amount = GREATEST(o.credited, $2), \
+               status = CASE WHEN $3 THEN 'finished' ELSE p.status END, \
+               paid_at = COALESCE(p.paid_at, now()), updated_at = now() \
+             FROM (SELECT payment_id, COALESCE(outcome_amount, 0) AS credited, status FROM payments \
+                   WHERE payment_id = $1 FOR UPDATE) o \
+             WHERE p.payment_id = o.payment_id AND o.status NOT IN ('refunded','failed') \
+               AND (o.credited < $2 OR ($3 AND o.status <> 'finished')) \
+             RETURNING $3 AND o.status <> 'finished' AS finished",
         )
         .bind(payment_id)
-        .execute(&self.pool)
+        .bind(confirmed)
+        .bind(finish)
+        .fetch_optional(&self.pool)
         .await?;
-        Ok(res.rows_affected() == 1)
+        Ok(row.map(|r| Credit { finished: r.get("finished") }))
     }
 
     /// Only from the statuses that `PaymentStatus::can_refund` allows.
@@ -663,66 +699,76 @@ impl PgStore {
 
     // ---- sweeps ------------------------------------------------------------
 
-    #[allow(clippy::too_many_arguments)]
-    pub async fn insert_sweep(
-        &self,
-        project_id: i64,
-        network_id: i64,
-        asset_network_id: i64,
-        payment_id: Option<i64>,
-        from: &str,
-        to: &str,
-        amount: Decimal,
-        network_fee: Decimal,
-        status: &str,
-        txid: Option<&str>,
-    ) -> Result<i64> {
-        Ok(sqlx::query_scalar(
-            "INSERT INTO sweeps (project_id, network_id, asset_network_id, payment_id, from_address, to_address, amount, \
-               network_fee_amount, status, txid) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING sweep_id",
+    /// Claim `amount` of a payment for a sweep, if `swept_gross` still equals `expected`. The `pending` row
+    /// shows an interrupted sweep after a crash. Returns the sweep id.
+    pub async fn begin_sweep(&self, s: &NewSweep<'_>, expected: Decimal) -> Result<Option<i64>> {
+        let mut tx = self.pool.begin().await?;
+        let claimed = sqlx::query(
+            "UPDATE payments SET swept_gross = swept_gross + $2, updated_at = now() WHERE payment_id = $1 AND swept_gross = $3",
         )
-        .bind(project_id)
-        .bind(network_id)
-        .bind(asset_network_id)
-        .bind(payment_id)
-        .bind(from)
-        .bind(to)
-        .bind(amount)
-        .bind(network_fee)
-        .bind(status)
-        .bind(txid)
-        .fetch_one(&self.pool)
-        .await?)
+        .bind(s.payment_id)
+        .bind(s.amount)
+        .bind(expected)
+        .execute(&mut *tx)
+        .await?;
+        if claimed.rows_affected() == 0 {
+            return Ok(None);
+        }
+        let id = sqlx::query_scalar(
+            "INSERT INTO sweeps (project_id, network_id, asset_network_id, payment_id, from_address, to_address, amount) \
+             VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING sweep_id",
+        )
+        .bind(s.project_id)
+        .bind(s.network_id)
+        .bind(s.asset_network_id)
+        .bind(s.payment_id)
+        .bind(s.from)
+        .bind(s.to)
+        .bind(s.amount)
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(Some(id))
     }
 
-    /// A sweep that the driver refused before it reached the chain. The row counts as a failure for
-    /// the retry limit and shows the error in the dashboard; it holds no amount.
-    #[allow(clippy::too_many_arguments)]
-    pub async fn record_failed_sweep(
-        &self,
-        project_id: i64,
-        network_id: i64,
-        asset_network_id: i64,
-        payment_id: i64,
-        from: &str,
-        to: &str,
-        amount: Decimal,
-        error: &str,
-    ) -> Result<()> {
+    /// The transaction of a `pending` sweep is out: `amount` arrives, `network_fee` is spent.
+    pub async fn sweep_sent(&self, payment_id: i64, sweep_id: i64, amount: Decimal, network_fee: Decimal, txid: &str) -> Result<()> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query(
-            "INSERT INTO sweeps (project_id, network_id, asset_network_id, payment_id, from_address, to_address, amount, \
-               network_fee_amount, status, last_error) VALUES ($1,$2,$3,$4,$5,$6,$7,0,'failed',$8)",
+            "UPDATE sweeps SET status = 'broadcast', amount = $2, network_fee_amount = $3, txid = $4, created_at = now(), \
+               updated_at = now() WHERE sweep_id = $1 AND status = 'pending'",
         )
-        .bind(project_id)
-        .bind(network_id)
-        .bind(asset_network_id)
-        .bind(payment_id)
-        .bind(from)
-        .bind(to)
+        .bind(sweep_id)
         .bind(amount)
-        .bind(error)
-        .execute(&self.pool)
+        .bind(network_fee)
+        .bind(txid)
+        .execute(&mut *tx)
         .await?;
+        sqlx::query("UPDATE payments SET network_fee_amount = network_fee_amount + $2, updated_at = now() WHERE payment_id = $1")
+            .bind(payment_id)
+            .bind(network_fee)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("UPDATE deposit_addresses SET is_swept = true WHERE payment_id = $1").bind(payment_id).execute(&mut *tx).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// No node took the sweep: forget it and give its amount back to the payment.
+    pub async fn cancel_sweep(&self, payment_id: i64, sweep_id: i64) -> Result<()> {
+        let mut tx = self.pool.begin().await?;
+        let amount: Option<Decimal> = sqlx::query_scalar("DELETE FROM sweeps WHERE sweep_id = $1 AND status = 'pending' RETURNING amount")
+            .bind(sweep_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+        if let Some(amount) = amount {
+            sqlx::query("UPDATE payments SET swept_gross = GREATEST(swept_gross - $2, 0), updated_at = now() WHERE payment_id = $1")
+                .bind(payment_id)
+                .bind(amount)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
         Ok(())
     }
 
@@ -737,23 +783,25 @@ impl PgStore {
         Ok(rows.iter().map(sweep_from_row).collect())
     }
 
-    /// A broadcast sweep is final on chain.
+    /// The funds of an open sweep moved, final on chain.
     pub async fn confirm_sweep(&self, sweep_id: i64) -> Result<()> {
-        sqlx::query("UPDATE sweeps SET status = 'confirmed', updated_at = now() WHERE sweep_id = $1 AND status = 'broadcast'")
-            .bind(sweep_id)
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "UPDATE sweeps SET status = 'confirmed', updated_at = now() WHERE sweep_id = $1 AND status IN ('pending', 'broadcast')",
+        )
+        .bind(sweep_id)
+        .execute(&self.pool)
+        .await?;
         Ok(())
     }
 
-    /// A broadcast sweep did not move the funds and can no longer land: mark it failed and give its
+    /// An open sweep did not move the funds and can no longer land: mark it failed and give its
     /// amount and fee back to the payment, so that the next sweep sends them again. Returns false
-    /// when the sweep was not `broadcast` any more.
+    /// when the sweep was not open any more.
     pub async fn fail_sweep(&self, payment_id: i64, sweep_id: i64, error: &str) -> Result<bool> {
         let mut tx = self.pool.begin().await?;
         let row = sqlx::query(
             "UPDATE sweeps SET status = 'failed', last_error = $3, updated_at = now() \
-             WHERE sweep_id = $1 AND payment_id = $2 AND status = 'broadcast' RETURNING amount, network_fee_amount",
+             WHERE sweep_id = $1 AND payment_id = $2 AND status IN ('pending', 'broadcast') RETURNING amount, network_fee_amount",
         )
         .bind(sweep_id)
         .bind(payment_id)
@@ -786,17 +834,17 @@ impl PgStore {
     }
 
     /// Payments on `families` networks that the watcher no longer follows, with a sweep that is
-    /// not final or with confirmed funds above the minimum that are not swept.
+    /// not final or with confirmed funds from the minimum up that are not swept.
     pub async fn sweep_backlog_ids(&self, families: &[&str]) -> Result<Vec<i64>> {
         Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
             "SELECT p.payment_id FROM payments p \
              JOIN network n ON n.network_id = p.network_id \
              JOIN asset_network an ON an.asset_network_id = p.asset_network_id \
-             WHERE n.family = ANY($1) AND p.status NOT IN ('refunded', 'failed') \
-               AND p.status NOT IN ('waiting','confirming','partially_paid','confirmed','sending') \
-               AND p.expires_at + interval '1 day' <= now() \
-               AND (EXISTS (SELECT 1 FROM sweeps s WHERE s.payment_id = p.payment_id AND s.status = 'broadcast') \
-                    OR {UNSWEPT} > COALESCE(an.min_payment_amount, 0)) \
+             WHERE n.family = ANY($1) \
+               AND (p.status IN ('refunded', 'failed') \
+                    OR (p.status IN ('expired', 'finished') AND p.expires_at + interval '1 day' <= now())) \
+               AND (EXISTS (SELECT 1 FROM sweeps s WHERE s.payment_id = p.payment_id AND s.status IN ('pending', 'broadcast')) \
+                    OR {SWEEPABLE}) \
              ORDER BY p.payment_id"
         )))
         .bind(families)
@@ -815,9 +863,9 @@ impl PgStore {
     ) -> Result<Vec<StuckSweep>> {
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT * FROM (SELECT p.payment_id, \
-               (SELECT MIN(s.created_at) FROM sweeps s WHERE s.payment_id = p.payment_id AND s.status = 'broadcast') AS broadcast_since, \
-               CASE WHEN n.family = ANY($2) AND p.status NOT IN ('refunded', 'failed') \
-                     AND {UNSWEPT} > COALESCE(an.min_payment_amount, 0) \
+               (SELECT MIN(s.created_at) FROM sweeps s WHERE s.payment_id = p.payment_id \
+                AND s.status IN ('pending', 'broadcast')) AS broadcast_since, \
+               CASE WHEN n.family = ANY($2) AND {SWEEPABLE} \
                  THEN (SELECT MAX(t.confirmed_at) FROM payment_transactions t \
                        WHERE t.payment_id = p.payment_id AND t.dropped_at IS NULL) END AS unswept_since, \
                (SELECT s.last_error FROM sweeps s WHERE s.payment_id = p.payment_id AND s.status = 'failed' \
@@ -848,9 +896,14 @@ impl PgStore {
     }
 }
 
-/// Confirmed deposits of payment `p` (network `n`) that are not swept yet.
-const UNSWEPT: &str = "((SELECT COALESCE(SUM(t.amount), 0) FROM payment_transactions t \
-    WHERE t.payment_id = p.payment_id AND t.confirmations >= n.confirmations_required AND t.dropped_at IS NULL) - p.swept_gross)";
+/// Payment `p` (network `n`, asset `an`) has confirmed deposits that are not swept, and they reach the
+/// sweep minimum. `worker::sweep_minimum` has the same rule.
+const SWEEPABLE: &str = "(SELECT COALESCE(SUM(t.amount), 0) - p.swept_gross > 0 \
+      AND COALESCE(SUM(t.amount), 0) - p.swept_gross >= GREATEST(0.99 * COALESCE(an.min_payment_amount, 0), \
+        CASE WHEN n.family = 'tron' AND an.contract_address IS NOT NULL \
+          AND (SELECT is_stable FROM asset WHERE asset_id = an.asset_id) THEN 1 ELSE 0 END) \
+    FROM payment_transactions t \
+    WHERE t.payment_id = p.payment_id AND t.confirmations >= n.confirmations_required AND t.dropped_at IS NULL)";
 
 fn sweep_from_row(r: &PgRow) -> SweepRow {
     SweepRow {

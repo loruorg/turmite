@@ -2,8 +2,12 @@
 
 use crate::{
     app::App,
-    chains::driver::{IndexScope, WalletContext},
-    domain::AssetNetwork,
+    chains::{
+        driver::{IndexScope, WalletContext},
+        xmr,
+    },
+    db::PaymentRow,
+    domain::{AssetNetwork, Network},
     error::{Error, Result},
 };
 
@@ -24,10 +28,27 @@ pub async fn wallet_context(app: &App, project_id: i64, network_id: i64) -> Resu
         view_key,
         restore_height: w.restore_height,
         created_at: Some(w.created_at),
+        next_index: w.next_index.max(0) as u64,
         factory_address: w.factory_address,
         hot_secret: None,
         hot_address: None,
     })
+}
+
+/// The wallet that holds a payment's deposit address. A project can replace its Monero wallet while
+/// payments are open: their subaddresses belong to the wallet of the time they were made.
+pub async fn wallet_for_payment(app: &App, p: &PaymentRow, network: &Network) -> Result<WalletContext> {
+    let w = wallet_context(app, p.project_id, p.network_id).await?;
+    if network.family != "monero" {
+        return Ok(w);
+    }
+    for (address, view_key, restore_height) in app.store.retired_monero_wallets(p.project_id, p.network_id, p.created_at).await? {
+        let view_key = app.sealer.open_str("view_key", &view_key)?;
+        if xmr::check_view_key(&address, &view_key).is_ok() && xmr::is_subaddress_of(&address, &view_key, &p.pay_address) {
+            return Ok(WalletContext { address: Some(address), view_key: Some(view_key), restore_height: Some(restore_height), ..w });
+        }
+    }
+    Ok(w)
 }
 
 /// A deposit address reserved for a new payment.

@@ -128,6 +128,11 @@ pub fn can_transition(from: PayoutStatus, to: PayoutStatus) -> bool {
 /// Families with hot wallets. Bitcoin and Monero have none, so they have no payouts.
 pub const PAYOUT_FAMILIES: [&str; 4] = ["evm", "tron", "solana", "ton"];
 
+/// Families whose transfers carry a memo. On the others a memo would be lost without a word.
+pub fn family_has_memo(family: &str) -> bool {
+    matches!(family, "tron" | "ton")
+}
+
 pub fn family_has_payouts(family: &str) -> bool {
     PAYOUT_FAMILIES.contains(&family)
 }
@@ -324,5 +329,7 @@ mod tests {
         assert!(family_has_payouts("ton"));
         assert!(!family_has_payouts("bitcoin"));
         assert!(!family_has_payouts("monero"));
+        assert!(family_has_memo("ton") && family_has_memo("tron"));
+        assert!(!family_has_memo("evm") && !family_has_memo("solana"));
     }
 }

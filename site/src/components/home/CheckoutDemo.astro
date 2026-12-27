@@ -1,0 +1,97 @@
+---
+// The real checkout in the page: the markup of the checkout templates and the stylesheet that the
+// server ships, in a shadow root. scripts/checkout-demo.ts moves it from state to state.
+import css from '../../../../crates/turmite/assets/checkout.css?raw';
+import { networks } from '../../lib/coins';
+import { coinMarks, netMarks } from '../../lib/checkout-marks';
+import { QR_SIZE, makeCells } from '../../lib/cells';
+
+// The column is narrow on every screen, so the rules for wide screens do not apply.
+const narrow = css.replace(/@media \(min-width:[^{]+{(?:[^{}]*{[^{}]*})*[^{}]*}/g, '');
+const styles = narrow
+  .replace(/@font-face{[^}]+}/g, '')
+  .replace(/@property[^}]+}/g, '')
+  .replace(/:root\[data-theme=(\w+)\]/g, ':host([data-theme=$1])')
+  .replace(/:root/g, ':host')
+  .replace(/(^|[\n}])html{/g, '$1.unused{')
+  .replace(/(^|[\n}])body{/g, '$1.page{')
+  .replace(/100d?vh/g, '0')
+  .replace(/min-height:0;min-height:0;/g, '');
+const own = `
+  :host{display:block}
+  .page{min-height:0;background:none}
+  .shell{padding:0}
+  [hidden]{display:none!important}
+  .frame{height:auto;min-height:136px}
+  .frame .st{min-height:136px}
+  button.btn{width:100%}
+  .chip{font:inherit}
+  .cd-t{animation:none}
+  .cd-t::after{content:none}
+`;
+
+const mark = (path: string) =>
+  `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${path}</svg>`;
+const cells = makeCells().qr.map(([x, , z]) => `M${x + 16} ${z + 16}h1v1h-1z`).join('');
+const qr = `<svg viewBox="0 0 ${QR_SIZE} ${QR_SIZE}" shape-rendering="crispEdges" role="img" aria-label="QR code that opens turmite.com"><path d="${cells}"/></svg>`;
+
+// The 7 x 7 grid with the mark, as status.html draws it: ring, wave and spiral order per cell.
+const T = new Set(['2,2', '3,2', '4,2', '3,3', '3,4']);
+const grid = Array.from({ length: 49 }, (_, i) => {
+  const [x, y] = [i % 7, Math.floor(i / 7)];
+  const ring = Math.max(Math.abs(x - 3), Math.abs(y - 3));
+  return `<i class="${T.has(`${x},${y}`) ? 't' : ''}" style="--d:${ring};--w:${x + y}"></i>`;
+}).join('');
+const seal =
+  '<svg class="seal" viewBox="0 0 56 56"><circle class="disc" cx="28" cy="28" r="25"/><path class="tick" d="M17.5 28.5l7 7 14-15"/></svg>';
+const store =
+  '<header class="store"><span class="logo logo-initial" aria-hidden="true" data-initial>F</span><span class="store-name" data-store>Fieldnote Press</span></header>';
+const status = (kind: string, title: string, detail: string, extra = '') =>
+  `<div class="frame"><div class="st st-${kind} fresh" role="status"><div class="viz" aria-hidden="true"><div class="cells">${grid}</div>${seal}</div><div class="txt"><p class="ttl">${title}</p><p class="dtl">${detail}</p>${extra}</div>${
+    kind === 'waiting'
+      ? '<div class="cd" role="timer" aria-label="Time left to pay"><svg class="cd-ring" viewBox="0 0 24 24"><circle class="cd-track" cx="12" cy="12" r="9"/><circle class="cd-bar" cx="12" cy="12" r="9" style="--f:1;animation-duration:3599s"/></svg><span class="cd-t" data-clock>59:59</span></div>'
+      : ''
+  }</div></div>`;
+const amount = (label: string) =>
+  `<section class="sum"><p class="eyebrow">${label}</p><p class="amt"><span class="coin-ico" data-coin-mark>${mark(coinMarks.USDC)}</span><code data-amount>25</code><span class="unit" data-symbol>USDC</span></p><p class="fiat">25.00 USD<span class="dot" aria-hidden="true">·</span><span class="order">Linen notebook, A5</span></p></section>`;
+
+const picker = networks
+  .map(
+    (n, g) =>
+      `<div class="net-group" role="group" aria-label="${n.name}" style="--g:${g}"><p class="net-name"><span class="net-ico">${mark(netMarks[n.code])}</span>${n.name}</p><div class="chips">${n.assets
+        .map(
+          (a) =>
+            `<button class="chip" type="button" data-pick="${a}" data-network="${n.name}" title="${a} on ${n.name}"><span class="coin-ico">${mark(coinMarks[a])}</span><b>${a}</b></button>`,
+        )
+        .join('')}</div></div>`,
+  )
+  .join('');
+
+const html = `<style>${styles}${own}</style>
+<div class="page"><div class="shell">
+<article class="card card-inv" data-view="pick" hidden>${store}
+  <section class="sum"><p class="eyebrow">Amount due</p><p class="amt amt-fiat">25.00 USD</p><p class="fiat">Linen notebook, A5</p></section>
+  <div class="pick"><p class="eyebrow">Choose a coin</p>${picker}</div>
+</article>
+<article class="card card-pay" data-view="wait">${store}${amount('Amount due')}
+  ${status('waiting', 'Waiting for payment', '<span data-send>Send 25 USDC to the address below.</span>')}
+  <section class="pay">
+    <figure class="qr"><div class="qr-code">${qr}</div><figcaption>This code opens turmite.com</figcaption></figure>
+    <div class="fields">
+      <div class="fl"><span class="lbl">Network</span><span class="val net" data-network-name>Base</span></div>
+      <div class="fl"><span class="lbl">Address</span><span class="val"><code class="addr">A real payment shows its address here</code></span></div>
+      <button class="btn btn-block" type="button" data-go="confirm">Send the demo payment</button>
+    </div>
+  </section>
+  <nav class="more" aria-label="Other options"><div class="more-links"><a href="#checkout" data-go="pick">Choose another coin</a></div></nav>
+</article>
+<article class="card card-pay" data-view="confirm" hidden>${store}${amount('Amount due')}
+  ${status('confirming', 'Payment received', 'Waiting for network confirmations.', '<div class="row"><span class="segs"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></span><span class="prog" data-progress>0 of 3</span></div>')}
+</article>
+<article class="card card-pay" data-view="paid" hidden>${store}${amount('Amount paid')}
+  ${status('paid', 'Paid', '<span data-store>Fieldnote Press</span> received your payment. Thank you.', '<div class="row"><button class="btn btn-sm" type="button" data-go="pick" style="width:auto">Return to <span data-store>Fieldnote Press</span></button></div>')}
+</article>
+</div></div>`;
+---
+
+<div data-checkout-demo data-theme="light" set:html={`<template shadowrootmode="open">${html}</template>`} />

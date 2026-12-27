@@ -15,6 +15,7 @@ use crate::{
     db::PgStore,
     error::{Error, Result},
     events::EventBus,
+    identity,
     mail::Mailer,
     rates::{RateProvider, default_rate_provider},
 };
@@ -80,7 +81,7 @@ impl App {
         let hot = match opts.hot {
             Some(h) => Some(h),
             None if role.runs_worker() => match (&config.hot_identity_file, &config.hot_passphrase) {
-                (Some(path), Some(pass)) => Some(HotIdentity::load(path, pass)?),
+                (Some(path), Some(pass)) => Some(identity::open(&store, &sealer, path, pass).await?),
                 (Some(_), None) => {
                     return Err(Error::BadRequest(
                         "set TURMITE_HOT_PASSPHRASE or TURMITE_HOT_PASSPHRASE_FILE to unlock the hot-wallet identity".into(),
@@ -181,9 +182,12 @@ impl App {
         self.hot.as_ref()
     }
 
-    /// age recipient for new hot keys.
-    pub fn hot_recipient(&self) -> Option<String> {
-        self.hot.as_ref().map(HotIdentity::recipient).or_else(|| self.config.hot_recipient.clone())
+    /// age recipient for new hot keys: of this process, of the environment, or the one that the worker published.
+    pub async fn hot_recipient(&self) -> Result<Option<String>> {
+        if let Some(r) = self.hot.as_ref().map(HotIdentity::recipient).or_else(|| self.config.hot_recipient.clone()) {
+            return Ok(Some(r));
+        }
+        identity::published_recipient(&self.store, &self.sealer).await
     }
 
     /// Absolute URL of a path under the site URL.

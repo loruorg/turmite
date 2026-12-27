@@ -17,7 +17,7 @@ On an install made with `install.sh`, the variables are in `/opt/turmite/.env`. 
 | `TURMITE_MODE` | api, worker | `testnet` | `mainnet` or `testnet` |
 | `TURMITE_LISTEN` | api | `0.0.0.0:8080` | Bind address |
 | `TURMITE_TRUSTED_PROXIES` | api, Caddy | api: private ranges. Caddy: none | Proxies whose `X-Forwarded-For` is trusted |
-| `TURMITE_HOT_RECIPIENT` | api | None | age public key. The api encrypts hot keys to it |
+| `TURMITE_HOT_RECIPIENT` | api | The key that the worker published | age public key. The api encrypts hot keys to it |
 | `TURMITE_HOT_IDENTITY_FILE` | worker | None | Path to the age identity, encrypted with the passphrase |
 | `TURMITE_HOT_PASSPHRASE` | worker | None | The passphrase for the identity |
 | `TURMITE_HOT_PASSPHRASE_FILE` | worker | None | A file that holds the passphrase |
@@ -98,9 +98,13 @@ See [Reverse proxy, Cloudflare and firewall](/docs/reverse-proxy/#client-ip-addr
 
 An age public key (`age1...`). When you generate or import a hot key in the dashboard, the `api` encrypts it to this key. The `api` cannot decrypt it. `turmite init` writes this value.
 
+The variable is optional. Without it, the `api` uses the public key that the `worker` publishes in the database at its first start, sealed with `TURMITE_SECRET`.
+
 ### TURMITE_HOT_IDENTITY_FILE
 
-The path to the age identity that matches `TURMITE_HOT_RECIPIENT`. The file is encrypted with the hot-wallet passphrase. Only the `worker` reads it.
+The path to the age identity of the `worker`. The file is encrypted with the hot-wallet passphrase. Only the `worker` reads it.
+
+If the file does not exist at the first start, the `worker` makes it. The passphrase must have 12 characters or more. If the file is missing later, the `worker` does not start: restore the file from your backup.
 
 ```dotenv
 TURMITE_HOT_IDENTITY_FILE=/secrets/hot-identity.age

@@ -1,0 +1,43 @@
+---
+import Page from '../layouts/Page.astro';
+import Options from '../components/compare/Options.astro';
+import Sources from '../components/compare/Sources.astro';
+import { alternatives, best, versus } from '../data/compare';
+import { monthYear, pageDates } from '../lib/site';
+
+const dates = pageDates(best.path, best.competitors);
+---
+
+<Page {...best} dates={dates} trail={[{ name: best.h1, path: best.path }]} type="Article">
+  <section class="wide" aria-labelledby="table">
+    <h2 id="table">Six projects, {monthYear(dates.updated)}</h2>
+    <Options slugs={best.competitors} />
+  </section>
+  <section aria-labelledby="picks">
+    <h2 id="picks">The projects</h2>
+    {
+      best.picks.map((p) => (
+        <>
+          <h3>{p.name}</h3>
+          <p>
+            {p.best}. {p.text}
+          </p>
+        </>
+      ))
+    }
+  </section>
+  <section aria-labelledby="choose">
+    <h2 id="choose">{best.criteria.h}</h2>
+    {best.criteria.p.map((t) => <p>{t}</p>)}
+  </section>
+  <Fragment slot="end">
+    <section aria-labelledby="more">
+      <h2 id="more">More comparisons</h2>
+      <ul>
+        {versus.map((p) => <li><a href={p.path}>{p.h1}</a></li>)}
+        {alternatives.map((p) => <li><a href={p.path}>{p.h1}</a></li>)}
+      </ul>
+    </section>
+    <Sources slugs={best.competitors} />
+  </Fragment>
+</Page>

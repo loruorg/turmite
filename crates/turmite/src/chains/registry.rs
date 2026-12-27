@@ -118,7 +118,7 @@ async fn connect(network: &Network, url: &str, deposit_seed: Option<&str>, store
     Ok(match network.chain.as_str() {
         "bitcoin" => {
             let (url, user, pass) = split_credentials(url);
-            Arc::new(crate::chains::btc::BtcDriver::connect(&url, user, pass).await?)
+            Arc::new(crate::chains::btc::BtcDriver::connect(&url, user, pass, network.is_testnet).await?)
         }
         "monero" => Arc::new(crate::chains::xmr::XmrDriver::connect(url).await?),
         #[cfg(feature = "evm")]

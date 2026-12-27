@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     . /cross.env; \
     triple=$(cat /triple); \
     cargo build --release --locked -p turmite --features all-chains --target "$triple"; \
-    mkdir -p /out; \
+    mkdir -p /out /secrets; \
     cp "target/$triple/release/turmite" /out/turmite
 
 # distroless/cc: glibc, libgcc, CA certificates and tzdata. No shell and no
@@ -57,6 +57,8 @@ LABEL org.opencontainers.image.title="Turmite" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="$VERSION"
 COPY --from=builder /out/turmite /usr/local/bin/turmite
+# A new named volume on /secrets takes this owner, so the worker can write its identity there.
+COPY --from=builder --chown=65532:65532 --chmod=700 /secrets /secrets
 # `turmite init` writes into the current directory: mount the deploy directory here.
 WORKDIR /data
 # 65532 is the distroless `nonroot` user. The worker reads secrets/ as this user.

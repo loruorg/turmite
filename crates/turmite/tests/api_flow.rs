@@ -116,7 +116,8 @@ async fn partial_payment_stays_watched_and_top_up_finishes() {
     let v = payment(&t, &key, id).await;
     assert_eq!(v["payment_status"], "partially_paid");
     assert!(v["outcome_amount"].as_f64().unwrap() > 0.0, "partial funds are credited");
-    assert!(t.app.store.active_payment_ids().await.unwrap().contains(&id), "partly paid stays watched");
+    let watched = t.app.store.active_payments().await.unwrap();
+    assert!(watched.iter().any(|(_, p)| *p == id), "partly paid stays watched");
 
     t.deposit(id, &amount(&p, 0.5), 1).await;
     assert_eq!(payment(&t, &key, id).await["payment_status"], "finished");

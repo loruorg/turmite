@@ -229,10 +229,6 @@ async fn energy_cost(nodes: &Nodes, owner: &str, contract: &str, to: &[u8; 21], 
     Ok((energy, energy.saturating_sub(free).saturating_mul(price)))
 }
 
-fn expiration(a: &AttemptRow) -> Option<DateTime<Utc>> {
-    a.valid_until
-}
-
 #[async_trait]
 impl PayoutChain for Tron {
     async fn sign(&self, ctx: &SignCtx<'_>, _conn: &mut PgConnection, _mode: SignMode<'_>) -> Result<NewAttempt> {
@@ -328,7 +324,7 @@ impl PayoutChain for Tron {
                 Err(e) => unreachable.push(e.to_string()),
             }
         }
-        if refusals.is_empty() { Broadcast::Unreachable(unreachable.join("; ")) } else { Broadcast::Refused(refusals.join("; ")) }
+        Broadcast::not_taken(refusals, unreachable)
     }
 
     async fn state(&self, nodes: &Nodes, a: &AttemptRow) -> Result<TxState> {
@@ -374,12 +370,20 @@ impl PayoutChain for Tron {
         Ok(if pending { TxState::Pending } else { TxState::Unknown })
     }
 
-    async fn landing(&self, _nodes: &Nodes, a: &AttemptRow) -> Result<Landing> {
-        // Nodes drop a transaction at its expiration; allow for clock drift.
-        Ok(match expiration(a) {
-            Some(t) if Utc::now() > t + chrono::Duration::seconds(60) => Landing::Expired,
-            _ => Landing::CanLand,
-        })
+    async fn landing(&self, nodes: &Nodes, a: &AttemptRow) -> Result<Landing> {
+        let Some(until) = a.valid_until else { return Ok(Landing::CanLand) };
+        // The clock does not prove it: a node that is behind does not know a transaction that landed. A node
+        // whose solid block is past the expiration has every block that could hold it.
+        for url in &nodes.urls {
+            let Ok(solid) = post_json(&nodes.http, url, "/walletsolidity/getnowblock", &json!({})).await else { continue };
+            let time = as_u64(solid.pointer("/block_header/raw_data/timestamp")).unwrap_or(0) as i64;
+            if time <= until.timestamp_millis() {
+                continue;
+            }
+            let info = post_json(&nodes.http, url, "/wallet/gettransactioninfobyid", &json!({ "value": a.txid })).await?;
+            return Ok(if info.get("blockNumber").is_some() { Landing::CanLand } else { Landing::Expired });
+        }
+        Ok(Landing::CanLand)
     }
 
     async fn estimate_fee(&self, nodes: &Nodes, an: &AssetNetwork, from: Option<&str>) -> Result<Decimal> {

@@ -1,0 +1,47 @@
+---
+import Page from '../layouts/Page.astro';
+import { pageDates, product } from '../lib/site';
+
+const path = '/terms/';
+---
+
+<Page
+  title="Terms for the Turmite website and software"
+  h1="Terms"
+  description="Turmite is free MIT-licensed software without warranty. The person who runs a Turmite server is responsible for it and for the law in their country."
+  dates={pageDates(path)}
+  trail={[{ name: 'Terms', path }]}
+>
+  <section aria-labelledby="software">
+    <h2 id="software">The software</h2>
+    <p>
+      Turmite is free software under the <a href={product.licenseUrl}>MIT license</a>. The license gives you your rights to
+      use, change and share it. The software comes as it is, without warranty of any kind.
+    </p>
+  </section>
+  <section aria-labelledby="server">
+    <h2 id="server">Your server</h2>
+    <p>
+      {product.company} publishes Turmite. We run no payment service. We do not hold funds, see payments or have access to
+      your server.
+    </p>
+    <p>
+      If you run a Turmite server, you are responsible for it: its security, its keys and backups, the payments and refunds,
+      and your customers. You are also responsible for the law in your country, for example on licenses, taxes, sanctions
+      and customer data.
+    </p>
+    <p>If you paid a shop that uses Turmite and have a problem with the order, contact that shop. We cannot reverse a payment.</p>
+  </section>
+  <section aria-labelledby="site">
+    <h2 id="site">This website</h2>
+    <p>
+      The docs and articles are for information and are not legal or financial advice. We correct errors when we find them,
+      but we do not promise that each page is complete or current. As far as the law allows, we are not liable for loss that
+      comes from the use of the website or the software.
+    </p>
+  </section>
+  <section aria-labelledby="contact">
+    <h2 id="contact">Contact</h2>
+    <p><a href={`mailto:${product.email}`}>{product.email}</a></p>
+  </section>
+</Page>

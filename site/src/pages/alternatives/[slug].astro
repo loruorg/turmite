@@ -1,0 +1,54 @@
+---
+import Page from '../../layouts/Page.astro';
+import Options from '../../components/compare/Options.astro';
+import Sources from '../../components/compare/Sources.astro';
+import { alternatives, best, versus } from '../../data/compare';
+import { monthYear, pageDates } from '../../lib/site';
+
+export function getStaticPaths() {
+  return alternatives.map((page) => ({ params: { slug: page.competitor }, props: { page } }));
+}
+const { page } = Astro.props;
+const others = page.options.flatMap((o) => o.slug ?? []);
+const dates = pageDates(page.path, [page.competitor, ...others]);
+const versusOf = (slug?: string) => versus.find((p) => p.competitor === slug);
+const head = versusOf(page.competitor);
+---
+
+<Page {...page} dates={dates} trail={[{ name: best.h1, path: best.path }, { name: page.h1, path: page.path }]} type="Article">
+  <section>
+    <h2>{page.why.h}</h2>
+    {page.why.p.map((t) => <p>{t}</p>)}
+  </section>
+  <section aria-labelledby="options">
+    <h2 id="options">The alternatives</h2>
+    {
+      page.options.map((o) => (
+        <>
+          <h3>{o.name}</h3>
+          {o.text.map((t) => <p>{t}</p>)}
+          {versusOf(o.slug) && (
+            <p>
+              <a href={versusOf(o.slug)!.path}>{versusOf(o.slug)!.h1}</a>
+            </p>
+          )}
+        </>
+      ))
+    }
+  </section>
+  <section class="wide" aria-labelledby="table">
+    <h2 id="table">Side by side, {monthYear(dates.updated)}</h2>
+    <Options slugs={[page.competitor, ...others]} />
+  </section>
+  <Fragment slot="end">
+    <section aria-labelledby="more">
+      <h2 id="more">More comparisons</h2>
+      <ul>
+        {head && <li><a href={head.path}>{head.h1}</a></li>}
+        <li><a href={best.path}>{best.h1}</a></li>
+        {alternatives.filter((p) => p !== page).map((p) => <li><a href={p.path}>{p.h1}</a></li>)}
+      </ul>
+    </section>
+    <Sources slugs={[page.competitor, ...others]} />
+  </Fragment>
+</Page>

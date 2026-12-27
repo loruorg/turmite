@@ -56,7 +56,7 @@ The payout endpoints also need a short-lived token from `POST /v1/auth`. See [Pa
 
 `price_currency` is a currency code that the rate source knows, for example `usd`, `eur` or `btc`. Responses write it in lowercase.
 
-Turmite gets rates from CoinGecko. When CoinGecko fails, it uses Coinbase. It keeps each rate for 60 seconds. USDT and USDC count as 1 USD. When `price_currency` is the ticker or the symbol of `pay_currency`, for example `usdt` for `usdttrc20`, Turmite does not convert the price.
+Turmite gets rates from CoinGecko and checks them against Coinbase. When CoinGecko fails or its price is older than 15 minutes, it uses Coinbase. When the two differ by more than 10 %, it gives no rate. Coinbase has no price for XMR and TRX, so these depend on CoinGecko only. Turmite keeps each rate for 60 seconds. USDT and USDC count as 1 USD. When `price_currency` is the ticker or the symbol of `pay_currency`, for example `usdt` for `usdttrc20`, Turmite does not convert the price.
 
 When no source gives a rate, the request gets `503` with the code `UNAVAILABLE`. Try again after a minute.
 

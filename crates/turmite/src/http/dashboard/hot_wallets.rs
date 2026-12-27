@@ -126,6 +126,7 @@ async fn index(State(app): State<App>, user: User) -> DashResult {
             wallet: wallets.iter().find(|w| w.hot_wallet_id == *h).map(|w| format!("{} · {}", w.label, w.address)).unwrap_or_default(),
         })
         .collect();
+    let can_store = app.hot_recipient().await?.is_some();
     let shell = Shell::new(&app, &user, None, "hot-wallets", "Hot wallets").await;
     Ok(page(
         &app,
@@ -136,7 +137,7 @@ async fn index(State(app): State<App>, user: User) -> DashResult {
             projects,
             options,
             assignments,
-            can_store: app.hot_recipient().is_some(),
+            can_store,
         },
     ))
 }

@@ -187,11 +187,14 @@ async fn status(t: &common::TestApp, key: &str, id: i64) -> String {
     p["payment_status"].as_str().unwrap().to_string()
 }
 
-/// Sweep now. Retries when a shared node rejected the nonce (other tests use account 0 too).
-async fn sweep(t: &common::TestApp, pid: i64, nid: i64) -> Vec<String> {
+/// Sweep now, and settle the flush after its 3 confirmations. Retries when a shared node rejected the nonce
+/// (other tests use account 0 too).
+async fn sweep(t: &common::TestApp, url: &str, pid: i64, nid: i64) -> Vec<String> {
     for _ in 0..4 {
         let sent = evm_sweeper::sweep_now(&t.app, pid, nid).await.unwrap();
         if !sent.is_empty() {
+            mine(url, 3).await;
+            assert!(evm_sweeper::sweep_now(&t.app, pid, nid).await.unwrap().is_empty(), "nothing left to sweep");
             return sent;
         }
         tokio::time::sleep(Duration::from_secs(2)).await;
@@ -208,6 +211,11 @@ async fn gas_used(t: &common::TestApp) -> Vec<(String, i64)> {
         .iter()
         .map(|r| (r.get("kind"), r.get("gas_used")))
         .collect()
+}
+
+/// Salt index of a payment's deposit address.
+async fn salt(t: &common::TestApp, payment_id: i64) -> u64 {
+    t.app.store.deposit_address_for_payment(payment_id).await.unwrap().unwrap().0 as u64
 }
 
 fn wei(p: &Value, decimals: u32) -> u128 {
@@ -261,11 +269,12 @@ async fn eth_and_token_payments_are_swept_to_the_cold_wallet() {
     assert!(html.contains("Bitcoin") && html.contains("Monero"), "other families keep their cards");
     assert!(!has_code(ETH_RPC, &factory.to_string()).await);
 
-    // Native payment: the deposit address is the factory's clone address for salt 1.
+    // Native payment: the deposit address is the factory's clone address for the payment's salt.
     let p1 = create_payment(&t, &key, 400, "eth").await;
     let id1 = common::pid(&p1);
     let addr1 = p1["pay_address"].as_str().unwrap().to_string();
-    assert_eq!(addr1, evm_factory::predict_deposit_address(factory, implementation, evm_factory::salt_for_index(1)).to_checksum(None));
+    let salt1 = salt(&t, id1).await;
+    assert_eq!(addr1, evm_factory::predict_deposit_address(factory, implementation, evm_factory::salt_for_index(salt1)).to_checksum(None));
     let paid1 = wei(&p1, 18);
     assert_eq!(paid1, ETHER / 10);
     let tx1 = send(ETH_RPC, CUSTOMER, Some(&addr1), paid1, "0x").await;
@@ -296,7 +305,7 @@ async fn eth_and_token_payments_are_swept_to_the_cold_wallet() {
 
     // One flush deploys the factory first, then empties both deposits into the cold wallet.
     let hot_before = balance(ETH_RPC, HOT).await;
-    let sent = sweep(&t, pid, eth).await;
+    let sent = sweep(&t, ETH_RPC, pid, eth).await;
     assert_eq!(sent.len(), 1);
     assert!(has_code(ETH_RPC, &factory.to_string()).await, "factory deployed");
     assert_eq!(balance(ETH_RPC, &cold_s).await, paid1 + ETHER / 1000);
@@ -329,16 +338,19 @@ async fn eth_and_token_payments_are_swept_to_the_cold_wallet() {
     assert_eq!(txs.len(), 1);
     assert_eq!(txs[0].amount, "0.1".parse::<rust_decimal::Decimal>().unwrap());
 
-    // A second native payment uses salt 3; the factory is there, so the sweep is one flush.
+    // A second native payment uses the salt after the token payment; the factory is there, so the sweep is one flush.
     let p3 = create_payment(&t, &key, 400, "eth").await;
     let id3 = common::pid(&p3);
     let addr3 = p3["pay_address"].as_str().unwrap().to_string();
-    assert_eq!(addr3, evm_factory::predict_deposit_address(factory, implementation, evm_factory::salt_for_index(3)).to_checksum(None));
+    assert_eq!(
+        addr3,
+        evm_factory::predict_deposit_address(factory, implementation, evm_factory::salt_for_index(salt1 + 2)).to_checksum(None)
+    );
     send(ETH_RPC, CUSTOMER, Some(&addr3), wei(&p3, 18), "0x").await;
     mine(ETH_RPC, 3).await;
     turmite::worker::process_payment(&t.app, id3).await.unwrap();
     assert_eq!(status(&t, &key, id3).await, "finished");
-    sweep(&t, pid, eth).await;
+    sweep(&t, ETH_RPC, pid, eth).await;
     assert_eq!(balance(ETH_RPC, &cold_s).await, 2 * paid1 + ETHER / 1000);
     assert_eq!(balance(ETH_RPC, &addr3).await, 0);
 
@@ -346,7 +358,7 @@ async fn eth_and_token_payments_are_swept_to_the_cold_wallet() {
     send(ETH_RPC, CUSTOMER, Some(&addr3), ETHER / 50, "0x").await;
     mine(ETH_RPC, 3).await;
     turmite::worker::process_payment(&t.app, id3).await.unwrap();
-    sweep(&t, pid, eth).await;
+    sweep(&t, ETH_RPC, pid, eth).await;
     assert_eq!(balance(ETH_RPC, &cold_s).await, 2 * paid1 + ETHER / 1000 + ETHER / 50);
 
     let gas = gas_used(&t).await;
@@ -399,7 +411,7 @@ async fn bsc_deploy_now_then_native_sweep() {
     mine(BSC_RPC, 3).await;
     turmite::worker::process_payment(&t.app, id).await.unwrap();
     assert_eq!(status(&t, &key, id).await, "finished");
-    sweep(&t, pid, bsc).await;
+    sweep(&t, BSC_RPC, pid, bsc).await;
     assert_eq!(balance(BSC_RPC, &cold_s).await, paid);
     assert_eq!(balance(BSC_RPC, &addr).await, 0);
     eprintln!("gas used on anvil-bsc (kind, gas): {:?}", gas_used(&t).await);

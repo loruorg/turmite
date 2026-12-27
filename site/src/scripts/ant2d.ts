@@ -28,7 +28,7 @@ export function startAnt(canvas: HTMLCanvasElement, opts: { cell?: number; color
     cols = Math.ceil(w / cell);
     rows = Math.ceil(h / cell);
     grid = new Uint8Array(cols * rows);
-    x = Math.round(cols * 0.62);
+    x = Math.round(cols * 0.78);
     y = Math.round(rows * 0.42);
     d = 0;
     steps = 0;

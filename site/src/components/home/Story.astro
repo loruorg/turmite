@@ -1,0 +1,469 @@
+---
+// The first part of the home page: one stage and six steps. The stage stays in view while the steps
+// scroll. Without the stage, each step shows its own static picture.
+import Icon from '../Icon.astro';
+import Glyph from './Glyph.astro';
+import Still from './Still.astro';
+import { networks } from '../../lib/coins';
+
+const install = 'curl -fsSL https://turmite.com/install.sh | sudo sh';
+---
+
+<div class="story" data-story>
+  <section class="step hero" data-step aria-labelledby="hero-title">
+    <div class="copy">
+      <h1 id="hero-title">Crypto payments on your own server.</h1>
+      <p>
+        Turmite is a free, open source payment gateway. Customers pay to addresses that you control, and your shop gets a
+        signed webhook when the money is there.
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" href="/docs/install/">Install on a server</a>
+        <a class="btn btn-plain" href="#checkout">Try the checkout</a>
+      </div>
+      <div class="cmd">
+        <code>{install}</code>
+        <button class="copy-btn" type="button" data-copy={install} aria-label="Copy the install command" hidden>
+          <Icon name="copy" class="i-copy" />
+          <Icon name="check" class="i-check" />
+        </button>
+      </div>
+      <ul class="nets" aria-label="Networks">
+        {
+          networks.map((n) => (
+            <li>
+              <Glyph code={n.code} size={24} />
+              <span>{n.name}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <div class="stage" data-stage aria-hidden="true">
+    <Still step={0} class="stage-still" />
+    <canvas></canvas>
+    <p class="status" data-status><span data-status-text>"payment_status": "waiting"</span></p>
+    <div class="hook" data-hook>
+      <pre><b>POST https://shop.example/turmite/ipn</b>
+x-turmite-signature: v1=5f0c1be7a9…
+&#123;
+  "actually_paid": 25,
+  "order_id": "ORDER-1001",
+  "payment_status": "finished", …
+&#125;</pre>
+      <p>Your shop answers <b>200 OK</b></p>
+    </div>
+  </div>
+
+  <section class="step" data-step aria-labelledby="s1">
+    <div class="copy">
+      <h2 id="s1">The customer scans a code</h2>
+      <p>
+        Each payment gets its own amount and QR code, and its own address on every network. The amount stays fixed until
+        the payment expires.
+      </p>
+    </div>
+    <Still step={1} class="still" label="A QR code made of 512 black cells." />
+  </section>
+
+  <section class="step" data-step aria-labelledby="s2">
+    <div class="copy">
+      <h2 id="s2">Your nodes count the blocks</h2>
+      <p>
+        Turmite reads each chain through RPC nodes that you choose. When one node fails, it uses the next one. You set how
+        many confirmations a payment needs.
+      </p>
+    </div>
+    <Still step={2} class="still" label="The same 512 cells as eight blocks in a row." />
+  </section>
+
+  <section class="step" data-step aria-labelledby="s3">
+    <div class="copy">
+      <h2 id="s3">Your shop gets a signed webhook</h2>
+      <p>
+        Your code checks the signature and ships the order. If your server does not answer, Turmite sends the final status
+        again: 11 attempts in 88 hours.
+      </p>
+    </div>
+    <Still step={2} class="still" label="The eight blocks stay where they are." />
+  </section>
+
+  <section class="step" data-step aria-labelledby="s4">
+    <div class="copy">
+      <h2 id="s4">The coins go to your wallet</h2>
+      <p>
+        Bitcoin and Monero arrive there directly. On the other networks, Turmite forwards each payment to the cold wallet
+        that you set.
+      </p>
+    </div>
+    <Still step={4} class="still" label="The eight blocks closed into one solid cube." />
+  </section>
+
+  <section class="step" data-step aria-labelledby="s5">
+    <div class="copy">
+      <h2 id="s5">All 512 cells are still there</h2>
+      <p>
+        Each picture above uses the same 512 cells. Turmite takes no fee, so none are missing. You pay only the network
+        fees. Set the fee of your gateway to see its part.
+      </p>
+      <form class="fee" data-fee>
+        <label for="fee-rate">Gateway fee <output for="fee-rate" data-fee-rate>1%</output></label>
+        <input id="fee-rate" type="range" min="0" max="3" step="0.1" value="1" />
+        <label for="fee-volume">Sales in a month <output for="fee-volume" data-fee-volume>50,000 USD</output></label>
+        <input id="fee-volume" type="range" min="0" max="100" step="1" value="50" />
+        <p class="fee-sum" aria-live="polite">
+          <strong data-fee-year>6,000 USD</strong> a year goes to the gateway, <span data-fee-cells>5 of 512 cells</span>.
+        </p>
+      </form>
+    </div>
+    <Still step={5} class="still" label="The cube without five cells. They are in a separate pile." />
+  </section>
+</div>
+
+<style>
+  .story {
+    --edge: max(var(--space-5), calc((100vw - var(--wide)) / 2));
+    position: relative;
+    display: grid;
+    grid-template-columns: [copy] minmax(0, 27rem) [stage] minmax(0, 1fr);
+    column-gap: var(--space-7);
+    padding-left: var(--edge);
+    overflow-x: clip;
+  }
+  .step {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    min-height: 100svh;
+  }
+  .step:nth-of-type(1) {
+    grid-row: 1;
+  }
+  .step:nth-of-type(2) {
+    grid-row: 2;
+  }
+  .step:nth-of-type(3) {
+    grid-row: 3;
+  }
+  .step:nth-of-type(4) {
+    grid-row: 4;
+  }
+  .step:nth-of-type(5) {
+    grid-row: 5;
+  }
+  .step:nth-of-type(6) {
+    grid-row: 6;
+  }
+  .hero {
+    min-height: calc(100svh - var(--header-h));
+    padding-bottom: var(--header-h);
+  }
+  .copy {
+    grid-column: copy;
+    position: relative;
+    z-index: 2;
+  }
+  h1 {
+    width: min(29rem, calc(100vw - 2 * var(--space-5)));
+    font-size: clamp(2.75rem, 1.2rem + 4.6vw, 5.25rem);
+    line-height: 1;
+  }
+  .hero p {
+    max-width: 27rem;
+  }
+  h2 {
+    font-size: clamp(2rem, 1.3rem + 2vw, 3rem);
+    line-height: 1.06;
+  }
+  .copy > p {
+    margin-top: var(--space-5);
+    font-size: 1.1875rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+  .cmd {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+  .cmd code {
+    font-size: inherit;
+    color: var(--muted);
+  }
+  .nets {
+    display: flex;
+    gap: var(--space-4);
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--fg);
+  }
+  .nets li {
+    position: relative;
+  }
+  .nets span {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 8px);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -4px);
+    transition:
+      opacity 125ms var(--ease-out),
+      transform 125ms var(--ease-out);
+    pointer-events: none;
+  }
+  .nets li:first-child span {
+    left: 0;
+    transform: translate(0, -4px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nets li:hover span {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .nets li:first-child:hover span {
+      transform: none;
+    }
+  }
+
+  .stage {
+    grid-column: stage;
+    grid-row: 1 / span 6;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100svh;
+    margin-top: calc(-1 * var(--header-h));
+  }
+  .stage :global(.stage-still),
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .stage canvas {
+    visibility: hidden;
+  }
+  .story:global(.is-live) .stage canvas {
+    visibility: visible;
+  }
+  .story:global(.is-live) :global(.stage-still) {
+    visibility: hidden;
+  }
+  .step :global(.still) {
+    grid-column: stage;
+    display: none;
+    width: 100%;
+    max-height: 90svh;
+  }
+
+  .status {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 9svh;
+    text-align: center;
+    font: 500 1rem/1.4 var(--mono);
+    color: var(--fg);
+    opacity: 0;
+    transition: opacity 240ms var(--ease-out);
+  }
+  .status:global(.on) {
+    opacity: 1;
+  }
+  .hook {
+    position: absolute;
+    left: 50%;
+    bottom: 13svh;
+    width: min(27rem, 92%);
+    margin-left: max(-13.5rem, -46%);
+    font: 400 0.9375rem/1.65 var(--mono);
+    color: var(--fg);
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 320ms var(--ease-out),
+      transform 480ms var(--ease-out);
+  }
+  .hook pre {
+    margin: 0;
+    font-size: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .hook b {
+    font-weight: 700;
+  }
+  .hook p {
+    margin-top: var(--space-4);
+    opacity: 0;
+    transition: opacity 240ms var(--ease-out);
+  }
+  .hook:global(.on) {
+    opacity: 1;
+    transform: none;
+  }
+  .hook:global(.on) p {
+    opacity: 1;
+    transition-delay: 700ms;
+  }
+
+  .fee {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
+  }
+  .fee label {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 550;
+    color: var(--fg);
+  }
+  .fee label:not(:first-child) {
+    margin-top: var(--space-4);
+  }
+  .fee output {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .fee input {
+    appearance: none;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: linear-gradient(var(--fg) 0 0) 0 50% / var(--at, 50%) 4px no-repeat,
+      linear-gradient(var(--line) 0 0) 0 50% / 100% 4px no-repeat;
+    cursor: grab;
+  }
+  .fee input:active {
+    cursor: grabbing;
+  }
+  .fee input::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--fg);
+    transition: transform 160ms var(--ease-out);
+  }
+  .fee input::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 0;
+    background: var(--fg);
+  }
+  .fee input:active::-webkit-slider-thumb {
+    transform: scale(1.2);
+  }
+  .fee-sum {
+    margin-top: var(--space-5);
+    font-size: 1.1875rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  .fee-sum strong {
+    display: block;
+    font: 400 clamp(2.25rem, 1.6rem + 2vw, 3.25rem) / 1.1 var(--display);
+    color: var(--fg);
+  }
+
+  /* Static pictures: no script, reduced motion or no WebGL2. */
+  @media (prefers-reduced-motion: reduce), (scripting: none) {
+    .stage {
+      grid-row: 1;
+      position: relative;
+    }
+    .step :global(.still) {
+      display: block;
+    }
+  }
+  .story:global(.no-stage) .stage {
+    grid-row: 1;
+    position: relative;
+  }
+  .story:global(.no-stage) :global(.still) {
+    display: block;
+  }
+  @media (scripting: none) {
+    .fee {
+      display: none;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .story {
+      grid-template-columns: [copy stage] minmax(0, 1fr);
+      padding-inline: var(--space-5);
+    }
+    .step {
+      min-height: 0;
+      padding-block: 9svh 16svh;
+    }
+    .step:last-child {
+      padding-bottom: var(--space-8);
+    }
+    .hero {
+      padding-block: var(--space-7) 0;
+    }
+    /* The stage stays at the top. The text of each step goes under it. */
+    .stage {
+      grid-row: 2 / span 5;
+      top: var(--header-h);
+      z-index: 3;
+      height: 46svh;
+      margin: 0 calc(-1 * var(--space-5));
+      background: var(--bg);
+    }
+    .step:not(.hero) {
+      z-index: 1;
+    }
+    .story > .step:nth-of-type(2) {
+      margin-top: 46svh;
+    }
+    .status {
+      bottom: 0;
+      font-size: 0.875rem;
+    }
+    .hook {
+      bottom: 0;
+      font-size: 0.75rem;
+      line-height: 1.45;
+    }
+    .hook p {
+      margin-top: var(--space-2);
+    }
+    .cmd code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  @media (max-width: 860px) and (prefers-reduced-motion: reduce), (max-width: 860px) and (scripting: none) {
+    .stage {
+      grid-row: 2;
+      position: relative;
+    }
+    .story > .step:nth-of-type(2) {
+      margin-top: 0;
+    }
+    .step :global(.still) {
+      margin-top: var(--space-6);
+    }
+  }
+</style>
