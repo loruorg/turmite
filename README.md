@@ -62,6 +62,10 @@ See [Contributing](https://turmite.com/docs/contributing/).
   </picture>
 </a>
 
+## Contact
+
+[contact@turmite.com](mailto:contact@turmite.com). Security reports: [SECURITY.md](SECURITY.md).
+
 ## License
 
-[MIT](LICENSE). Security reports: [SECURITY.md](SECURITY.md).
+[MIT](LICENSE). The WooCommerce plugin is GPLv2 or later.
