@@ -67,6 +67,31 @@ async fn a_failed_sweep_is_sent_again_and_a_confirmed_one_is_final() {
 }
 
 #[tokio::test]
+async fn a_finished_payment_is_read_less_often() {
+    let t = common::start(Default::default()).await;
+    let (_, key) = t.project().await;
+    let id = paid_trx(&t, &key).await;
+    let due = |minutes: i32| {
+        let store = &t.app.store;
+        async move {
+            sqlx::query("UPDATE payments SET observed_at = now() - make_interval(mins => $1)")
+                .bind(minutes)
+                .execute(&store.pool)
+                .await
+                .unwrap();
+            !store.active_payments().await.unwrap().is_empty()
+        }
+    };
+    assert!(!due(0).await);
+    assert!(due(2).await, "its sweep is open");
+    let tx1 = sweeps(&t, id).await[0].1.clone();
+    set_state(&t, &tx1, SweepState::Confirmed);
+    turmite::worker::process_payment(&t.app, id).await.unwrap();
+    assert!(!due(2).await, "a late deposit can wait: free nodes limit the requests");
+    assert!(due(6).await);
+}
+
+#[tokio::test]
 async fn repeated_failures_wait_before_the_next_try() {
     let t = common::start(Default::default()).await;
     let (_, key) = t.project().await;

@@ -427,14 +427,17 @@ impl PgStore {
         Ok((rows.iter().map(payment_from_row).collect::<Result<_>>()?, total))
     }
 
-    /// (network, payment) of the payments to read on the chain now: open ones, plus final ones about once a
-    /// minute until a read after the one-day window for late deposits.
+    /// (network, payment) of the payments to read on the chain now: open ones, plus final ones until a read
+    /// after the one-day window for late deposits. Final ones every 5 minutes, to spare the request limits of
+    /// the nodes, or every minute while a sweep is open.
     pub async fn active_payments(&self) -> Result<Vec<(i64, i64)>> {
         Ok(sqlx::query_as(
             "SELECT network_id, payment_id FROM payments \
              WHERE status IN ('waiting','confirming','partially_paid','confirmed','sending') \
                 OR (status IN ('expired','finished') AND NOT watch_ended \
-                    AND (observed_at IS NULL OR observed_at < now() - interval '1 minute')) \
+                    AND (observed_at IS NULL OR observed_at < now() - interval '5 minutes' \
+                         OR (observed_at < now() - interval '1 minute' AND EXISTS (SELECT 1 FROM sweeps s \
+                               WHERE s.payment_id = payments.payment_id AND s.status IN ('pending', 'broadcast'))))) \
              ORDER BY payment_id",
         )
         .fetch_all(&self.pool)

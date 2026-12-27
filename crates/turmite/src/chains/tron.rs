@@ -12,7 +12,11 @@
 //! TRC-20 sweep: the project's hot wallet sends the deposit address the TRX that the
 //! token transfer burns for energy and bandwidth, then the deposit calls `transfer`.
 
-use std::{collections::HashMap, sync::Mutex, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use async_trait::async_trait;
 use k256::ecdsa::SigningKey;
@@ -31,6 +35,7 @@ use crate::{
 };
 
 const SUN_PER_TRX: u64 = 1_000_000;
+const BLOCK_TIME: Duration = Duration::from_secs(3);
 const TRANSFER_CONTRACT: u64 = 1;
 const CREATE_SMART_CONTRACT: u64 = 30;
 const TRIGGER_SMART_CONTRACT: u64 = 31;
@@ -55,6 +60,8 @@ pub struct TronDriver {
     confirmations_required: i32,
     /// The node serves the TronGrid-style `/v1/accounts` history API.
     indexed: bool,
+    /// Newest block and newest solid block, with the time of the answer.
+    heights: Mutex<[Option<(Instant, i64)>; 2]>,
     /// Block of transactions that are solidified (it cannot change).
     blocks: Mutex<HashMap<String, i64>>,
 }
@@ -96,6 +103,7 @@ impl TronDriver {
             master_seed: master_seed.map(|s| Zeroizing::new(s.to_string())),
             confirmations_required,
             indexed: false,
+            heights: Default::default(),
             blocks: Mutex::new(HashMap::new()),
         };
         let genesis = d.rpc("/wallet/getblockbynum", json!({ "num": 0 })).await?;
@@ -182,11 +190,23 @@ impl TronDriver {
     }
 
     async fn latest_block(&self) -> Result<i64> {
-        block_number(&self.now_block(false).await?)
+        self.height(false).await
     }
 
     async fn solid_block(&self) -> Result<i64> {
-        block_number(&self.now_block(true).await?)
+        self.height(true).await
+    }
+
+    /// Height of the newest or the newest solid block. All payments share it for one block time, because
+    /// providers count each request.
+    async fn height(&self, solid: bool) -> Result<i64> {
+        let cached = self.heights.lock().unwrap_or_else(|e| e.into_inner())[usize::from(solid)];
+        if let Some((_, n)) = cached.filter(|(at, _)| at.elapsed() < BLOCK_TIME) {
+            return Ok(n);
+        }
+        let n = block_number(&self.now_block(solid).await?)?;
+        self.heights.lock().unwrap_or_else(|e| e.into_inner())[usize::from(solid)] = Some((Instant::now(), n));
+        Ok(n)
     }
 
     async fn ref_block(&self) -> Result<RefBlock> {
@@ -967,6 +987,7 @@ mod tests {
             master_seed: seed.map(|s| Zeroizing::new(s.to_string())),
             confirmations_required: 19,
             indexed: false,
+            heights: Default::default(),
             blocks: Mutex::new(HashMap::new()),
         }
     }
