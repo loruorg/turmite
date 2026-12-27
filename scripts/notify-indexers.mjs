@@ -13,7 +13,7 @@ const pages = (file) =>
 const before = pages(beforeFile);
 const after = pages(afterFile);
 const added = [...after.keys()].filter((url) => !before.has(url));
-const changed = [...after].filter(([url, date]) => before.has(url) && date > before.get(url)).map(([url]) => url);
+const changed = [...after].filter(([url, date]) => before.get(url) && date > before.get(url)).map(([url]) => url);
 
 console.log(`${added.length} new, ${changed.length} changed`);
 for (const url of added) console.log(`new      ${url}`);
