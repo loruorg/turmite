@@ -568,15 +568,16 @@ async fn evm_sweeps_and_payouts_take_nonces_from_one_source() {
     .execute(&store.pool)
     .await
     .unwrap();
-    assert_eq!(next_nonce(&t, eth.network_id, &hot.to_lowercase(), 3).await, 6);
+    assert_eq!(next_nonce(&t, eth.network_id, &hot.to_lowercase(), 5).await, 6);
+    assert_eq!(next_nonce(&t, eth.network_id, hot, 3).await, 3, "a gap before it: the chain takes nothing until it is filled");
 
-    // A payout that a node refused for now keeps nonce 7 for its retry.
+    // A payout that a node refused for now keeps nonce 6 for its retry.
     let w = NewWithdrawal { address: EVM_TO.into(), currency: "eth".into(), amount: d("0.01"), ..Default::default() };
     let out = service::create_batch(&t.app, c.pid, Source::Dashboard { user_id: c.user_id }, vec![w], None).await.unwrap();
     let payout_id = out.payouts[0].payout_id;
     sqlx::query("UPDATE payouts SET status = 'signing' WHERE payout_id = $1").bind(payout_id).execute(&store.pool).await.unwrap();
     sqlx::query(
-        "INSERT INTO payout_attempts (payout_id, network_id, from_address, txid, raw_tx, nonce) VALUES ($1, $2, $3, '0x02', '0x', 7)",
+        "INSERT INTO payout_attempts (payout_id, network_id, from_address, txid, raw_tx, nonce) VALUES ($1, $2, $3, '0x02', '0x', 6)",
     )
     .bind(payout_id)
     .bind(eth.network_id)
@@ -584,7 +585,8 @@ async fn evm_sweeps_and_payouts_take_nonces_from_one_source() {
     .execute(&store.pool)
     .await
     .unwrap();
-    assert_eq!(next_nonce(&t, eth.network_id, hot, 3).await, 8, "the sweeper does not take the payout's nonce");
+    assert_eq!(next_nonce(&t, eth.network_id, hot, 5).await, 7, "the sweeper does not take the payout's nonce");
+    assert_eq!(next_nonce(&t, eth.network_id, hot, 6).await, 7);
     assert_eq!(next_nonce(&t, eth.network_id, hot, 12).await, 12, "the node is ahead");
 
     // Final ones do not hold a nonce.

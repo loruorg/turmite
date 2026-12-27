@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 use crate::{
+    chains::evm::MAX_FEE_PER_GAS,
     db::{AttemptRow, NewAttempt, PgStore},
     domain::AssetNetwork,
     error::{Error, Result},
@@ -112,6 +113,17 @@ impl Fees {
         }
     }
 
+    /// True when the network asks for more than `old` pays. Else a transaction waits for another reason (a
+    /// nonce gap, a node without peers), and more fees would only cost more when it lands.
+    pub fn too_low(old: Fees, current: Fees) -> bool {
+        match (old, current) {
+            (Fees::Eip1559 { max_fee, priority }, Fees::Eip1559 { max_fee: cur_max, priority: cur_prio }) => {
+                max_fee < cur_max || priority < cur_prio
+            }
+            (old, cur) => old.max_per_gas() < cur.max_per_gas(),
+        }
+    }
+
     /// Fees for a replacement: at least 25 % more than `old` (nodes ask for 10 %) and not below `current`.
     pub fn bumped(old: Fees, current: Fees) -> Fees {
         let up = |x: u128| x.saturating_mul(5).div_ceil(4).max(x + 1);
@@ -129,7 +141,19 @@ impl Fees {
     }
 }
 
+/// Fees of the network now. Above the cap that sweeps use too, payouts wait.
 async fn current_fees(nodes: &Nodes) -> Result<Fees> {
+    let fees = network_fees(nodes).await?;
+    if fees.max_per_gas() > MAX_FEE_PER_GAS {
+        return Err(Error::Unavailable(format!(
+            "The gas price on {} is very high now. Turmite waits for a lower one.",
+            nodes.network.name
+        )));
+    }
+    Ok(fees)
+}
+
+async fn network_fees(nodes: &Nodes) -> Result<Fees> {
     let block = nodes.rpc("eth_getBlockByNumber", json!(["latest", false])).await?;
     match block.get("baseFeePerGas").and_then(hex_u128) {
         Some(base) => {
@@ -238,10 +262,13 @@ impl PayoutChain for Evm {
         let (nonce, fees, gas_limit) = match mode {
             SignMode::Bump(prev) => {
                 let (old, gas_limit) = Fees::from_json(&prev.params).ok_or_else(|| Error::Internal("stored fee parameters".into()))?;
+                if !Fees::too_low(old, current) {
+                    return Err(Error::Unavailable("The transaction waits for a block. Its fee is high enough.".into()));
+                }
                 let nonce = prev.nonce.ok_or_else(|| Error::Internal("stored nonce".into()))? as u64;
                 (nonce, Fees::bumped(old, current), gas_limit)
             }
-            SignMode::New | SignMode::Renew => {
+            SignMode::New | SignMode::Renew(_) => {
                 let pending = hex_u64(&ctx.nodes.rpc("eth_getTransactionCount", json!([from, "pending"])).await?)
                     .ok_or_else(|| Error::Driver("eth_getTransactionCount: bad answer".into()))?;
                 let nonce = PgStore::next_evm_nonce(conn, network.network_id, &from, pending).await?;
@@ -318,7 +345,7 @@ impl PayoutChain for Evm {
                 Err(e) => unreachable.push(e.to_string()),
             }
         }
-        if refusals.is_empty() { Broadcast::Unreachable(unreachable.join("; ")) } else { Broadcast::Refused(refusals.join("; ")) }
+        Broadcast::not_taken(refusals, unreachable)
     }
 
     async fn state(&self, nodes: &Nodes, a: &AttemptRow) -> Result<TxState> {
@@ -385,6 +412,10 @@ impl PayoutChain for Evm {
         Ok(from_base_units(balance_wei(nodes, address, "latest").await?, NATIVE_DECIMALS))
     }
 
+    fn expires(&self) -> bool {
+        false
+    }
+
     fn bump_after_secs(&self) -> Option<i64> {
         Some(BUMP_AFTER_SECS)
     }
@@ -426,6 +457,17 @@ mod tests {
         assert_eq!(Fees::bumped(Fees::Legacy { gas_price: 8 }, Fees::Legacy { gas_price: 1 }), Fees::Legacy { gas_price: 10 });
         let (f, g) = Fees::from_json(&old.to_json(21_000)).unwrap();
         assert_eq!((f, g), (old, 21_000));
+    }
+
+    #[test]
+    fn fees_are_too_low_only_below_the_network() {
+        let old = Fees::Eip1559 { max_fee: 100, priority: 10 };
+        assert!(!Fees::too_low(old, old));
+        assert!(!Fees::too_low(old, Fees::Eip1559 { max_fee: 50, priority: 5 }));
+        assert!(Fees::too_low(old, Fees::Eip1559 { max_fee: 101, priority: 10 }));
+        assert!(Fees::too_low(old, Fees::Eip1559 { max_fee: 90, priority: 11 }));
+        assert!(Fees::too_low(Fees::Legacy { gas_price: 5 }, Fees::Legacy { gas_price: 6 }));
+        assert!(!Fees::too_low(Fees::Legacy { gas_price: 6 }, Fees::Legacy { gas_price: 6 }));
     }
 
     #[test]

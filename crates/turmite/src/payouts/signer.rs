@@ -2,7 +2,7 @@
 //! broadcast it. Then track it until it has the network's confirmations.
 //!
 //! - A refused broadcast does not fail the payout at once. After 2 minutes the payout fails only when no node
-//!   knows the transaction.
+//!   knows the transaction and, where transactions expire, only when it can no longer land.
 //! - EVM: a transaction that waits in the mempool is signed again with the same nonce and higher fees.
 //! - Solana, Tron, TON: an expired transaction that no node knows is signed again.
 //! - When the nonce is used but by no transaction we know, the payout is `needs-review` after 30 minutes.
@@ -200,6 +200,12 @@ async fn sign_and_store(
     if !first && !matches!(p.status, PayoutStatus::Signing | PayoutStatus::Initiated) {
         return Ok(None);
     }
+    // Another worker can have signed since this one judged the last transaction.
+    if let SignMode::Bump(prev) | SignMode::Renew(prev) = &mode
+        && PgStore::last_attempt_id(&mut tx, payout_id).await? != Some(prev.payout_attempt_id)
+    {
+        return Ok(None);
+    }
     let ctx = SignCtx { app, nodes: &c.nodes, an: &c.an, payout: &p, key };
     match c.chain.sign(&ctx, &mut tx, mode).await {
         Ok(attempt) => {
@@ -225,7 +231,9 @@ async fn sign_and_store(
             Ok(None)
         }
         Err(e) => {
-            drop(tx);
+            // Not `drop`: that only queues the rollback on this connection, and `defer_payout` would wait for
+            // the row lock on another one forever.
+            tx.rollback().await?;
             app.store.defer_payout(payout_id, Some(&e.public_message_for_payout()), 60).await?;
             Ok(None)
         }
@@ -268,7 +276,24 @@ async fn refused(app: &App, c: &Ctx, p: &PayoutRow, a: &AttemptRow, msg: &str) -
     if (Utc::now() - first).num_seconds() < REFUSAL_GRACE_SECS {
         return app.store.set_payout_refused(p.payout_id, &format!("The node refused the transaction: {msg}"), 20).await;
     }
-    match c.chain.state(&c.nodes, a).await? {
+    let state = c.chain.state(&c.nodes, a).await?;
+    if matches!(state, TxState::Unknown) && c.chain.expires() {
+        match c.chain.landing(&c.nodes, a).await? {
+            Landing::Expired => {}
+            Landing::CanLand => {
+                return app.store.set_payout_refused(p.payout_id, &format!("The node refused the transaction: {msg}"), 20).await;
+            }
+            // It can have run: a node took it and its answer was lost. Track it as sent out, up to `needs-review`.
+            Landing::NonceUsed => {
+                app.store.mark_attempt_broadcast(a.payout_attempt_id).await?;
+                if let Some(row) = app.store.set_payout_initiated(p.payout_id, &a.txid).await? {
+                    notify_logged(app, &row).await;
+                }
+                return app.store.defer_payout(p.payout_id, None, 60).await;
+            }
+        }
+    }
+    match state {
         TxState::Unknown => {
             fail(app, p, &[PayoutStatus::Signing, PayoutStatus::Initiated], &format!("Every node refused the transaction: {msg}")).await
         }
@@ -302,7 +327,7 @@ async fn advance(app: &App, payout_id: i64) -> Result<()> {
     for a in attempts.iter().rev() {
         match c.chain.state(&c.nodes, a).await {
             Ok(TxState::Included { confirmations, success, fee, error }) => {
-                if !success {
+                if !success && confirmations >= required {
                     let row = app
                         .store
                         .finish_payout(
@@ -380,7 +405,7 @@ async fn advance(app: &App, payout_id: i64) -> Result<()> {
     }
     match c.chain.landing(&c.nodes, &latest).await? {
         Landing::CanLand => push(app, &c, &p, &latest).await,
-        Landing::Expired if app.hot_identity().is_some() => resign(app, &c, &p, SignMode::Renew).await,
+        Landing::Expired if app.hot_identity().is_some() => resign(app, &c, &p, SignMode::Renew(&latest)).await,
         Landing::Expired => app.store.defer_payout(payout_id, None, 60).await,
         Landing::NonceUsed => {
             let since = latest.broadcast_at.unwrap_or(latest.created_at);

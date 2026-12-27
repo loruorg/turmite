@@ -35,6 +35,9 @@ pub const ATA_PROGRAM: &str = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 const TOKEN_ACCOUNT_LEN: u64 = 165;
 const TOKEN_2022_ACCOUNT_LEN: u64 = 170;
 
+/// Finalized blocks after the last valid one before a transaction counts as expired (about a minute).
+const EXPIRY_MARGIN: u64 = 150;
+
 pub struct Sol;
 
 pub fn decode_pubkey(s: &str) -> Result<Pubkey> {
@@ -392,7 +395,7 @@ impl PayoutChain for Sol {
                 Err(e) => unreachable.push(e.to_string()),
             }
         }
-        if refusals.is_empty() { Broadcast::Unreachable(unreachable.join("; ")) } else { Broadcast::Refused(refusals.join("; ")) }
+        Broadcast::not_taken(refusals, unreachable)
     }
 
     async fn state(&self, nodes: &Nodes, a: &AttemptRow) -> Result<TxState> {
@@ -444,9 +447,20 @@ impl PayoutChain for Sol {
 
     async fn landing(&self, nodes: &Nodes, a: &AttemptRow) -> Result<Landing> {
         let Some(last_valid) = as_u64(a.params.get("last_valid_block_height")) else { return Ok(Landing::CanLand) };
-        let height = as_u64(Some(&nodes.rpc("getBlockHeight", json!([{ "commitment": "finalized" }])).await?))
-            .ok_or_else(|| Error::Driver("getBlockHeight: bad answer".into()))?;
-        Ok(if height > last_valid { Landing::Expired } else { Landing::CanLand })
+        // The node that says "unknown" must have every block that could hold the transaction. The margin covers a
+        // provider that answers from several servers, some of them behind.
+        for url in &nodes.urls {
+            let finalized = json!([{ "commitment": "finalized" }]);
+            let Ok(height) = json_rpc(&nodes.http, url, "getBlockHeight", finalized).await else { continue };
+            if as_u64(Some(&height)).unwrap_or(0) <= last_valid.saturating_add(EXPIRY_MARGIN) {
+                continue;
+            }
+            let params = json!([[a.txid], { "searchTransactionHistory": true }]);
+            let v = json_rpc(&nodes.http, url, "getSignatureStatuses", params).await?;
+            let known = v.pointer("/value/0").is_some_and(|s| !s.is_null());
+            return Ok(if known { Landing::CanLand } else { Landing::Expired });
+        }
+        Ok(Landing::CanLand)
     }
 
     async fn estimate_fee(&self, nodes: &Nodes, _an: &AssetNetwork, from: Option<&str>) -> Result<Decimal> {

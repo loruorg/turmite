@@ -173,7 +173,7 @@ Each event becomes a row in `webhook_deliveries`. The worker sends due rows, sig
 
 ## Payouts
 
-The `api` role stores a payout request and checks it against the limits and the address book. The worker signs approved payouts with the hot wallet key, stores each signed transaction, then broadcasts it and tracks it to a final status. EVM payouts and EVM sweeps from the same hot wallet share one nonce lock. See [Payouts](/docs/payouts/).
+The `api` role stores a payout request and checks it against the limits and the address book. The worker signs approved payouts with the hot wallet key, stores each signed transaction, then broadcasts it and tracks it to a final status. EVM payouts and EVM sweeps from the same hot wallet share one nonce lock. On Tron, Solana and TON, the worker signs an expired payout again only when a node has every block that could hold the first transaction. See [Payouts](/docs/payouts/).
 
 ## Update checks
 
