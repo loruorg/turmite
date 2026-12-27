@@ -103,7 +103,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: plugin
-          path: plugins/woocommerce/dist/turmite-woocommerce.zip
+          path: plugins/woocommerce/dist/turmite-for-woocommerce.zip
 
   sdk:
     needs: version
@@ -159,5 +159,5 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
           files: |
-            assets/turmite-woocommerce.zip
+            assets/turmite-for-woocommerce.zip
             assets/*.tgz

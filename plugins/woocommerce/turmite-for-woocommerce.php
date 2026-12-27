@@ -5,21 +5,32 @@
  * Description:          Accept crypto payments in WooCommerce through your own Turmite server.
  * Version:              0.1.0
  * Requires at least:    6.5
- * Tested up to:         7.1
+ * Tested up to:         7.2
  * Requires PHP:         8.1
  * Requires Plugins:     woocommerce
  * Author:               Turmite
  * Author URI:           https://turmite.com
  * License:              MIT
  * License URI:          https://opensource.org/license/mit
- * Text Domain:          turmite-woocommerce
+ * Text Domain:          turmite-for-woocommerce
  * WC requires at least: 9.0
- * WC tested up to:      11.2
+ * WC tested up to:      11.4
  *
  * @package Turmite_WooCommerce
  */
 
 defined( 'ABSPATH' ) || exit;
+
+// Version 0.1.0 has another folder name. Both use the same class names and settings, so this version replaces it.
+register_activation_hook(
+	__FILE__,
+	static function () {
+		deactivate_plugins( 'turmite-woocommerce/turmite-woocommerce.php' );
+	}
+);
+if ( defined( 'TURMITE_WC_VERSION' ) ) {
+	return;
+}
 
 define( 'TURMITE_WC_VERSION', '0.1.0' );
 define( 'TURMITE_WC_FILE', __FILE__ );
@@ -58,7 +69,7 @@ add_action(
 			'plugin_action_links_' . plugin_basename( __FILE__ ),
 			static function ( $links ) {
 				$url = admin_url( 'admin.php?page=wc-settings&tab=checkout&section=turmite' );
-				array_unshift( $links, '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Settings', 'turmite-woocommerce' ) . '</a>' );
+				array_unshift( $links, '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Settings', 'turmite-for-woocommerce' ) . '</a>' );
 				return $links;
 			}
 		);

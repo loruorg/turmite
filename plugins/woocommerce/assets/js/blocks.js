@@ -6,7 +6,7 @@
 	const { __ } = window.wp.i18n;
 
 	const settings = getSetting( 'turmite_data', {} );
-	const title = decodeEntities( settings.title || '' ) || __( 'Crypto', 'turmite-woocommerce' );
+	const title = decodeEntities( settings.title || '' ) || __( 'Crypto', 'turmite-for-woocommerce' );
 	const description = decodeEntities( settings.description || '' );
 
 	const Content = () => createElement( 'div', null, description );
@@ -22,7 +22,7 @@
 		edit: createElement( Content ),
 		canMakePayment: () => true,
 		ariaLabel: title,
-		placeOrderButtonLabel: __( 'Continue to payment', 'turmite-woocommerce' ),
+		placeOrderButtonLabel: __( 'Continue to payment', 'turmite-for-woocommerce' ),
 		supports: { features: settings.supports || [ 'products' ] },
 	} );
 } )();

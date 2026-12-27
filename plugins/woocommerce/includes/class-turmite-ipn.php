@@ -94,7 +94,7 @@ final class Turmite_Ipn {
 		if ( '' !== $mismatch ) {
 			$note = sprintf(
 				/* translators: 1: payment id, 2: payment status, 3: list of fields that differ */
-				__( 'Turmite payment %1$s (%2$s) does not agree with the order: %3$s. Examine the payment in the Turmite dashboard.', 'turmite-woocommerce' ),
+				__( 'Turmite payment %1$s (%2$s) does not agree with the order: %3$s. Examine the payment in the Turmite dashboard.', 'turmite-for-woocommerce' ),
 				$payment_id,
 				$status,
 				$mismatch
@@ -125,15 +125,15 @@ final class Turmite_Ipn {
 				if ( $order->is_paid() ) {
 					$note = $payment_id === $order->get_transaction_id()
 						/* translators: 1: payment id, 2: amount, 3: currency */
-						? sprintf( __( 'Turmite payment %1$s received more funds: %2$s %3$s in total.', 'turmite-woocommerce' ), $payment_id, $paid, $currency )
+						? sprintf( __( 'Turmite payment %1$s received more funds: %2$s %3$s in total.', 'turmite-for-woocommerce' ), $payment_id, $paid, $currency )
 						/* translators: 1: payment id, 2: amount, 3: currency */
-						: sprintf( __( 'The order is already paid. Turmite payment %1$s also finished with %2$s %3$s. Examine it for a double payment.', 'turmite-woocommerce' ), $payment_id, $paid, $currency );
+						: sprintf( __( 'The order is already paid. Turmite payment %1$s also finished with %2$s %3$s. Examine it for a double payment.', 'turmite-for-woocommerce' ), $payment_id, $paid, $currency );
 					$order->add_order_note( $note );
 					break;
 				}
 				$note = sprintf(
 					/* translators: 1: payment id, 2: amount, 3: currency, 4: network */
-					__( 'Turmite payment %1$s finished: %2$s %3$s received on %4$s.', 'turmite-woocommerce' ),
+					__( 'Turmite payment %1$s finished: %2$s %3$s received on %4$s.', 'turmite-for-woocommerce' ),
 					$payment_id,
 					$paid,
 					$currency,
@@ -141,7 +141,7 @@ final class Turmite_Ipn {
 				);
 				if ( ! empty( $data['payin_hash'] ) && is_string( $data['payin_hash'] ) ) {
 					/* translators: %s: transaction hash */
-					$note .= ' ' . sprintf( __( 'Transaction: %s.', 'turmite-woocommerce' ), $data['payin_hash'] );
+					$note .= ' ' . sprintf( __( 'Transaction: %s.', 'turmite-for-woocommerce' ), $data['payin_hash'] );
 				}
 				$order->add_order_note( $note );
 				$order->payment_complete( $payment_id );
@@ -149,7 +149,7 @@ final class Turmite_Ipn {
 
 			case 'partially_paid':
 				/* translators: 1: payment id, 2: amount received, 3: amount due, 4: currency */
-				$note = sprintf( __( 'Turmite payment %1$s is partially paid: %2$s of %3$s %4$s received.', 'turmite-woocommerce' ), $payment_id, $paid, $pay_amount, $currency );
+				$note = sprintf( __( 'Turmite payment %1$s is partially paid: %2$s of %3$s %4$s received.', 'turmite-for-woocommerce' ), $payment_id, $paid, $pay_amount, $currency );
 				if ( $order->is_paid() || $order->has_status( array( 'on-hold', 'refunded' ) ) ) {
 					$order->add_order_note( $note );
 				} else {
@@ -160,7 +160,7 @@ final class Turmite_Ipn {
 			case 'expired':
 			case 'failed':
 				/* translators: 1: payment id, 2: payment status */
-				$note = sprintf( __( 'Turmite payment %1$s: %2$s.', 'turmite-woocommerce' ), $payment_id, $status );
+				$note = sprintf( __( 'Turmite payment %1$s: %2$s.', 'turmite-for-woocommerce' ), $payment_id, $status );
 				if ( $order->has_status( 'pending' ) ) {
 					$order->update_status( 'expired' === $status ? 'cancelled' : 'failed', $note );
 				} else {
@@ -170,7 +170,7 @@ final class Turmite_Ipn {
 
 			case 'refunded':
 				/* translators: %s: payment id */
-				$note = sprintf( __( 'Turmite payment %s is refunded.', 'turmite-woocommerce' ), $payment_id );
+				$note = sprintf( __( 'Turmite payment %s is refunded.', 'turmite-for-woocommerce' ), $payment_id );
 				if ( $order->is_paid() || $order->has_status( 'on-hold' ) ) {
 					$order->update_status( 'refunded', $note );
 				} else {
@@ -180,7 +180,7 @@ final class Turmite_Ipn {
 
 			default:
 				/* translators: 1: payment id, 2: payment status */
-				$order->add_order_note( sprintf( __( 'Turmite payment %1$s: %2$s.', 'turmite-woocommerce' ), $payment_id, $status ) );
+				$order->add_order_note( sprintf( __( 'Turmite payment %1$s: %2$s.', 'turmite-for-woocommerce' ), $payment_id, $status ) );
 		}
 		$order->save();
 		$gateway->log( 'info', sprintf( 'IPN %s applied to order %d.', $event, $order->get_id() ) );
