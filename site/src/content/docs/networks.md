@@ -4,7 +4,7 @@ description: Supported networks, tickers, token contracts, chain IDs and default
 sidebarTitle: Tickers and networks
 ---
 
-Turmite supports nine networks. Each install runs in one mode, set with `TURMITE_MODE`: `mainnet` or `testnet`. The mode decides which networks Turmite creates in the database. A database keeps its mode: Turmite does not start on it with the other mode.
+Turmite supports nine networks. An install uses the main networks or the test networks, set with `TURMITE_MODE`. This page has the codes, contracts and default confirmations of each network.
 
 ## Networks
 
@@ -20,7 +20,7 @@ Turmite supports nine networks. Each install runs in one mode, set with `TURMITE
 | `SOL` | Solana | Devnet | solana | SOL, USDC, USDT |
 | `TON` | TON | Testnet | ton | TON |
 
-Bitcoin and Monero payments go straight to your own wallet. On the other networks, Turmite sweeps each deposit to your address. See [Wallets per chain](/docs/wallets/#custody-per-chain).
+Bitcoin and Monero payments go directly to your own wallet. On the other networks, Turmite [sweeps](/docs/sweeps/) each deposit to your address. See [Wallets per chain](/docs/wallets/).
 
 ## Tickers
 
@@ -48,7 +48,7 @@ Use these codes in `pay_currency` and in payout `currency`. They are the codes o
 | `SOL` | `usdtsol` | USDT | 6 |
 | `TON` | `ton` | TON | 9 |
 
-`GET /v1/currencies` returns the tickers that your project accepts. See [Merchant API](/docs/merchant-api/#status-and-currencies).
+`GET /v1/currencies` returns the tickers that your project accepts. See [Merchant API](/docs/merchant-api/#currencies).
 
 A global admin can turn each ticker on or off, and add a token contract, on the **Networks** page. See [Networks and nodes](/docs/nodes/#tokens).
 
@@ -113,7 +113,12 @@ A deposit counts when it has the confirmation count of its network. A global adm
 
 - Bitcoin: deposit addresses come from a BIP84 account key (`xpub` or `zpub` on mainnet, `tpub` or `vpub` on the test networks). Check the first addresses against your wallet. See [Wallets per chain](/docs/wallets/#bitcoin).
 - Monero: each payment gets a subaddress of your wallet. Outputs unlock after 10 blocks. An output that the sender locked for longer does not count until the lock ends.
-- EVM: the deposit contract does not exist on the chain until the first sweep deploys it. The address can receive funds before that.
-- Tron: a deposit counts only when its block is solidified.
+- EVM: native coins and tokens that arrive from any address count. The deposit contract does not exist on the chain until the first sweep deploys it. The address can receive funds before that.
+- Tron: a deposit counts only when its block is solidified. TRX that a smart contract sends does not count.
 - Solana: a `finalized` transaction counts as 32 confirmations. A `confirmed` transaction counts as 1 to 31.
 - TON: a block is final when the masterchain refers to it, and the node lists only such transactions. Thus a deposit counts as confirmed when the node lists it, and the default count is 1. Deposit addresses are wallets that are not yet deployed. Turmite shows them in the non-bounceable form (`UQ…` on mainnet, `0Q…` on testnet). A payment that bounces back to the sender does not count. The first sweep deploys the wallet.
+
+## Next
+
+- [Networks and nodes](/docs/nodes/): connect a network.
+- [Create payments and invoices](/docs/create-payments/)

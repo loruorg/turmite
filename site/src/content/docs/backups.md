@@ -4,7 +4,7 @@ description: Back up the database, the .env file and the secrets folder, keep a 
 sidebarTitle: Backups and restore
 ---
 
-A Turmite install has three items to back up. Your cold wallet seeds are a fourth item, which you keep yourself.
+Back up three things: the database, `.env` and `secrets/`. You need all three from the same install to restore. You keep the seeds of your cold wallets yourself.
 
 ## What to back up
 
@@ -16,7 +16,7 @@ A Turmite install has three items to back up. Your cold wallet seeds are a fourt
 | Hot wallet passphrase | `secrets/hot_passphrase`, or only with you | The same as losing `secrets/` |
 | Cold wallet seeds | Offline, with you | Everything in your cold wallets. Turmite cannot help |
 
-Tron, Solana and TON deposits stay at their deposit addresses until the worker sweeps them. The keys for these addresses come from the deposit seed. Turmite creates the seed on the first start and stores it in the database, encrypted with age to `TURMITE_HOT_RECIPIENT`. To recover unswept funds after a loss, you need the database, `secrets/` and the passphrase from the same install.
+The keys of deposits on Tron, Solana and TON come from a seed in the database, encrypted to the identity in `secrets/`. To recover deposits that were not swept, you need the database, `secrets/` and the passphrase.
 
 ## Daily database dump
 
@@ -35,7 +35,9 @@ The install script puts `backup.sh` in `/opt/turmite`. It dumps the database to 
    0 3 * * * /opt/turmite/backup.sh
    ```
 
-Options: `--keep-days N` keeps the dumps for `N` days. `--dir DIR` uses another install directory. `restore.sh` can load them into a database that has data: it deletes the data of that database first.
+`--keep-days N` keeps the dumps for `N` days. `--dir DIR` uses another install directory.
+
+Without the install script, see [Back up](/docs/panels/#back-up) on the page about panels.
 
 ## Copy the dumps off the server
 
@@ -100,10 +102,10 @@ On a new server:
 
 4. Start the stack: `cd /opt/turmite && sudo docker compose up -d`.
 5. Check the result:
-   - `curl -s https://pay.example.com/healthz` prints `ok`;
-   - you can sign in to the dashboard;
-   - each network on **Server → Networks** shows a recent block;
-   - the worker log shows no errors about the hot wallet identity.
+   - `curl -s https://pay.example.com/healthz` prints `ok`.
+   - You can sign in to the dashboard.
+   - Each network on **Server → Networks** shows a recent block.
+   - The worker log shows no errors about the hot-wallet identity.
 
 If DNS points to the old server, change the records to the new IP address.
 
@@ -146,3 +148,8 @@ Monero subaddresses do not need this step while you keep the wallet files on the
 ## Test a restore
 
 Restore to a spare server at least once before you go live. Repeat the test after large upgrades.
+
+## Next
+
+- [Upgrades](/docs/upgrades/)
+- [Go-live checklist](/docs/go-live/)

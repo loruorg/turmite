@@ -4,7 +4,7 @@ description: Run several shops on one install, and give each shop its own checko
 sidebarTitle: Projects and domains
 ---
 
-One install serves one operator. The operator can have many projects. A project is one shop or one business.
+A project is one shop. One install can have many projects, each with its own wallets, API keys, branding and team.
 
 ## What belongs to a project
 
@@ -34,9 +34,10 @@ Then set up the project:
 
 1. Open **Wallets** and add a wallet for each network you accept. See [Wallets per chain](/docs/wallets/).
 2. Open **Settings → Checkout** and set the branding and the return URL. See [Checkout](/docs/checkout/#branding).
-3. Open **API keys** and create a key for the shop.
-4. Open **Webhooks** and add the shop's endpoint.
-5. Open **Team** and add the people who work on this shop.
+3. For EVM, Tron or Solana, assign a [hot wallet](/docs/hot-wallets/) to the project.
+4. Open **API keys** and create a key for the shop.
+5. Open **Webhooks** and add the shop's endpoint.
+6. Open **Team** and add the people who work on this shop.
 
 ## Project settings
 
@@ -100,7 +101,7 @@ You need the `root` or `admin` role. These steps use the Caddy server from the i
 
    ```bash
    cd /opt/turmite
-   docker compose up -d caddy
+   sudo docker compose up -d caddy
    ```
 
 5. Check that the server answers on the new name. The command must print `ok`:
@@ -140,3 +141,8 @@ Turmite cannot delete a project. To stop a project:
 3. Revoke the project's API keys.
 4. Remove its webhook endpoints and its team members.
 5. Remove its checkout domain from **Settings → Domain**, from Caddy and from DNS.
+
+## Next
+
+- [Wallets per chain](/docs/wallets/)
+- [Dashboard and roles](/docs/dashboard/)

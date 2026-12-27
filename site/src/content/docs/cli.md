@@ -3,10 +3,10 @@ title: CLI
 description: Reference for the turmite command and its subcommands.
 ---
 
-Turmite is one binary, `turmite`. The Docker image runs it as its entrypoint. On an install made with `install.sh`, run commands as root from `/opt/turmite` through `docker compose`.
+Turmite is one binary, `turmite`, and the entrypoint of the Docker image. On an install made with `install.sh`, run commands as root in `/opt/turmite` through `docker compose`:
 
-- In a running container, give the full command: `docker compose exec api turmite version`.
-- In a new container, give only the subcommand, because the entrypoint is `turmite`: `docker compose run --rm api migrate`.
+- In a running container, give the full command: `sudo docker compose exec api turmite version`.
+- In a new container, give only the subcommand, because the entrypoint is `turmite`: `sudo docker compose run --rm api migrate`.
 
 `turmite` with no command runs `turmite serve`. The logs are JSON lines when the output is not a terminal.
 
@@ -51,9 +51,9 @@ Start-up checks:
 
 - Every role refuses to start without `TURMITE_SECRET`, except with `--demo`.
 - Every role refuses to start on mainnet with an `http://` site URL, and when `TURMITE_MODE` differs from the mode of the database.
-- The `worker` and `all` roles refuse to start when `TURMITE_HOT_IDENTITY_FILE` is set and no passphrase is given, or when the passphrase is wrong.
+- The `worker` and `all` roles refuse to start when `TURMITE_HOT_IDENTITY_FILE` is set and no passphrase is given, when the passphrase is wrong, or when the identity is not the one of the database.
 - The `api` role can run without `TURMITE_HOT_RECIPIENT`. It then uses the public key that the worker published. Until the worker has started once, the dashboard cannot generate or import hot keys.
-- The `worker` and `all` roles make the identity file if it does not exist and the database has no hot keys.
+- The `worker` and `all` roles make the identity file on the first start of an install. When the file is missing later, they refuse to start.
 
 With `--demo`, `TURMITE_SECRET` is optional, the mode is always `testnet`, and the `TURMITE_HOT_*` variables are not used. See [Environment variables](/docs/environment/).
 
@@ -190,3 +190,8 @@ Sends `GET /healthz` to the server on `TURMITE_LISTEN`, through the loopback add
 ```bash
 sudo docker compose exec api turmite healthcheck
 ```
+
+## Next
+
+- [Configuration](/docs/environment/)
+- [Backups and restore](/docs/backups/)

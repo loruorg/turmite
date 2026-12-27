@@ -1,13 +1,28 @@
 ---
-title: Environment variables
-description: The complete list of environment variables that Turmite reads.
+title: Configuration
+description: Where each setting is, the environment variables that Turmite reads, and the settings in the dashboard.
+sidebarTitle: Configuration
 ---
 
-Turmite reads a short list of environment variables. They hold secrets and values that differ between installs. All other settings live in the database. You edit them in the dashboard. See [Configuration](/docs/configuration/).
+Secrets and values that differ between installs are in environment variables. All other settings are in the database, and you change them in the dashboard without a restart. No variable turns a feature on or off.
 
-On an install made with `install.sh`, the variables are in `/opt/turmite/.env`. After you change the file, run `sudo docker compose up -d` in that directory.
+## Change a variable
 
-## All variables
+On an install made with `install.sh`, the variables are in `/opt/turmite/.env`. `turmite init` wrote the file.
+
+1. Edit the file as root.
+2. Apply the change:
+
+   ```bash
+   cd /opt/turmite
+   sudo docker compose up -d
+   ```
+
+3. Check that both services run: `sudo docker compose ps`. If one restarts, read its log. See [The api exits at start](/docs/troubleshooting/#the-api-exits-at-start).
+
+If you [do not store the passphrase](/docs/install/#run-without-a-stored-passphrase), give it again when Compose makes a new worker container.
+
+## Environment variables
 
 | Variable | Read by | Default | Purpose |
 |---|---|---|---|
@@ -16,7 +31,7 @@ On an install made with `install.sh`, the variables are in `/opt/turmite/.env`. 
 | `TURMITE_SECRET` | api, worker | None. Required, except with `--demo` | 64 hex characters. Seals stored secrets |
 | `TURMITE_MODE` | api, worker | `testnet` | `mainnet` or `testnet` |
 | `TURMITE_LISTEN` | api | `0.0.0.0:8080` | Bind address |
-| `TURMITE_TRUSTED_PROXIES` | api, Caddy | api: private ranges. Caddy: none | Proxies whose `X-Forwarded-For` is trusted |
+| `TURMITE_TRUSTED_PROXIES` | api, Caddy | `api`: private ranges. Caddy: none | Proxies whose `X-Forwarded-For` is trusted |
 | `TURMITE_HOT_RECIPIENT` | api | The key that the worker published | age public key. The api encrypts hot keys to it |
 | `TURMITE_HOT_IDENTITY_FILE` | worker | None | Path to the age identity, encrypted with the passphrase |
 | `TURMITE_HOT_PASSPHRASE` | worker | None | The passphrase for the identity |
@@ -36,7 +51,7 @@ Docker Compose and Caddy read three more values from `.env`. Turmite does not re
 | `POSTGRES_PASSWORD` | The password of the `turmite` database user |
 | `TURMITE_CADDY_ADDRESS` | The Caddy site address: the host name of the site URL, or `http://:80` for plain HTTP |
 
-## Details
+## Each variable
 
 ### TURMITE_DATABASE_URL
 
@@ -145,3 +160,31 @@ TURMITE_SMTP_FROM=Turmite <payments@example.com>
 ```
 
 Use an address on a domain with SPF and DKIM for your SMTP provider. Otherwise the codes can land in spam.
+
+## Settings in the dashboard
+
+| Setting | Page | Scope |
+|---|---|---|
+| Project name, payment window, invoice window | Settings → General | Project |
+| IPN signature header, IPN secret | Settings → General | Project |
+| Logo, theme, accent colour, message, support links, return URL, allowed return hosts | Settings → Checkout | Project |
+| Trocador API key, markup, lowest KYC rating, allowed coins | Settings → Exchange | Project |
+| Checkout domain | Settings → Domain | Project |
+| Wallets per network | Wallets | Project |
+| API keys | API keys | Project |
+| Webhook endpoints | Webhooks | Project |
+| Payout limits | Payouts → Limits | Project |
+| Address book | Payouts → Address book | Project |
+| Members and project roles | Team | Project |
+| Networks, nodes, confirmations, tokens | Server → Networks | Install |
+| Hot wallets | Server → Hot wallets | Install |
+| Users | Server → Users | Install |
+| Audit log | Server → Audit log | Install |
+| Update checks | Server → Updates | Install |
+
+Only `root` and `admin` users see **Server**, and only they can change the checkout domain. [Dashboard and roles](/docs/dashboard/#roles) lists who can change what.
+
+## Next
+
+- [CLI](/docs/cli/): the commands of the binary.
+- [Reverse proxy and firewall](/docs/reverse-proxy/)

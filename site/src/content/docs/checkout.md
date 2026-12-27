@@ -28,9 +28,9 @@ The tokens are random. They are not the numeric `payment_id`, so a customer cann
 5. The status frame shows the progress until the payment is final.
 6. When the payment is paid, the frame shows a "Return to {store}" button. When the payment ends while the page is open, the frame also shows **Done**. It loads the page again without the address and the QR code.
 
-While the invoice is open and the payment is not final, the payment page has the link **Choose another coin**.
+While the invoice is open and the payment is `waiting`, the payment page has the link **Choose another coin**. An invoice with a `pay_currency` has no such link. When the payment has funds, the invoice link leads to that payment.
 
-If you create the payment with `POST /v1/payment`, your shop shows the address and the amount on its own page. See [Merchant API](/docs/merchant-api/#payments-or-invoices).
+If you create the payment with `POST /v1/payment`, your shop shows the address and the amount on its own page. See [Create payments and invoices](/docs/create-payments/).
 
 ## Without JavaScript
 

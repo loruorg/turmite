@@ -81,7 +81,7 @@ You can also set `TURMITE_SITE_URL` to the tailnet name and give every project a
 This setup needs more changes:
 
 - Caddy cannot get a public certificate for a `.ts.net` name. Serve the site URL through `tailscale serve`, and give Caddy a site block for each checkout domain.
-- Turmite gives the exchange a webhook URL on the site URL, which the exchange cannot reach. The worker also polls each swap every 10 seconds, so swaps still complete.
+- Turmite gives the exchange a webhook URL on the site URL, which the exchange cannot reach. The worker also reads each open swap, at most every 20 seconds, so swaps still complete.
 
 ## Option 2: Cloudflare Access
 
@@ -150,3 +150,8 @@ From a device on your tailnet:
 
 1. The dashboard opens on the private entrance.
 2. You can sign in and save a setting.
+
+## Next
+
+- [Dashboard and roles](/docs/dashboard/)
+- [Go-live checklist](/docs/go-live/)

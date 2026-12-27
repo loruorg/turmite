@@ -47,7 +47,7 @@ These are optional.
 5. Click **Deploy**.
 6. Open the log of the `api` service and follow the setup link in it. It makes the root account.
 
-## Coolify and others
+## Coolify and other panels
 
 Add a service from a Compose file, paste the file and set the variables. Send the domain to the service `api`, port 8080. The setup link is in the log of `api`.
 
@@ -57,18 +57,42 @@ While no account exists, `api` writes the setup link to its log. The link has a 
 
 The `worker` makes the hot-wallet identity in the volume `secrets` on its first start and encrypts it with `TURMITE_HOT_PASSPHRASE`. It publishes only the public part of the identity in the database. If the file is missing later, the worker does not start and does not make a new one, because the old keys would be lost.
 
-Next, turn on two-factor sign-in, add [nodes](/docs/nodes/) and [wallets](/docs/wallets/), and read [Before you go live](/docs/go-live/).
+The start worked when `https://pay.example.com/healthz` answers `ok` and the log of `worker` has no line with `"level":"ERROR"`.
+
+## Next
+
+1. Turn on [two-factor authentication](/docs/dashboard/#two-factor-authentication).
+2. Add [nodes](/docs/nodes/), [wallets](/docs/wallets/) and [hot wallets](/docs/hot-wallets/).
+3. Connect your shop: [First payment](/docs/first-payment/).
+4. Read the [Go-live checklist](/docs/go-live/).
+
+The commands in these docs use the install script. On a panel, use the terminal of the `api` container and give the part from `turmite`, for example `turmite setup-link`.
 
 ## Back up
 
 Keep a copy of these in another place:
 
-- the variables, most of all `TURMITE_SECRET` and `TURMITE_HOT_PASSPHRASE`;
-- the volume `secrets` with the file `hot-identity.age`;
-- a dump of the database: `docker exec <turmite-db container> pg_dump -U turmite -d turmite --clean --if-exists`.
+- The variables, most of all `TURMITE_SECRET` and `TURMITE_HOT_PASSPHRASE`.
+- The file `hot-identity.age` from the volume `secrets`: `docker cp <worker container>:/secrets/hot-identity.age .`
+- A dump of the database, each day:
 
-See [Backups](/docs/backups/).
+  ```bash
+  docker exec <turmite-db container> pg_dump -U turmite -d turmite --clean --if-exists | gzip > turmite.sql.gz
+  ```
+
+To restore, stop `api` and `worker`, empty the database and load the dump:
+
+```bash
+(echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; gzip -dc turmite.sql.gz) \
+  | docker exec -i <turmite-db container> psql -U turmite -d turmite -v ON_ERROR_STOP=1 --single-transaction -q
+```
+
+Then do the steps in [After a restore](/docs/backups/#after-a-restore) and start the services.
 
 ## Upgrade
 
 Change `TURMITE_VERSION` and deploy again. Make a dump of the database first. Migrations run at the start. See [Upgrades](/docs/upgrades/).
+
+## Kubernetes
+
+The repository has a manifest in [`deploy/k8s/turmite.yaml`](https://github.com/loruorg/turmite/blob/main/deploy/k8s/turmite.yaml). The first lines of the file have the commands. Set the image tag and the host of the Ingress, and run one `worker` only.

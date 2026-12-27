@@ -4,7 +4,7 @@ description: Put Turmite behind Caddy, nginx or Cloudflare, keep the real client
 sidebarTitle: Reverse proxy and firewall
 ---
 
-The `api` process speaks plain HTTP on port 8080. A reverse proxy in front of it handles TLS. The install script sets up Caddy for this. The `worker` opens no port.
+Turmite speaks plain HTTP on port 8080, and a reverse proxy in front of it handles TLS. The install script sets up Caddy, and you need this page only for another proxy, for Cloudflare or for the firewall.
 
 ## Caddy (default)
 
@@ -94,7 +94,7 @@ Traefik, also as part of a platform such as Dokploy, passes the `Host` and `Orig
 
 - Traefik connects from the Docker network, which is in the default list of trusted proxies.
 - Traefik removes an `X-Forwarded-For` header that a visitor sends. Behind Cloudflare it then removes the address of the visitor too, and Turmite sees only Cloudflare addresses. Add Cloudflare's ranges in two places: `entryPoints.<name>.forwardedHeaders.trustedIPs` in the static configuration of Traefik, and `TURMITE_TRUSTED_PROXIES` of the `api`. See [Keep the real visitor IP](#keep-the-real-visitor-ip).
-- Run the `worker` as a second service without a domain. Only it gets `secrets/`.
+- For the Compose file and the steps, see [Dokploy and other panels](/docs/panels/).
 
 Rules for every proxy:
 
@@ -227,4 +227,5 @@ Replace `198.51.100.10` with the server's public IP address.
 
 ## Next
 
-To keep the dashboard off the public internet, see [Private dashboard](/docs/private-dashboard/).
+- [Private dashboard](/docs/private-dashboard/): keep the dashboard off the public internet.
+- [Projects and checkout domains](/docs/projects/#give-a-project-a-checkout-domain)

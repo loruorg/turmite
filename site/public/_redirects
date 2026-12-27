@@ -1,6 +1,9 @@
 /index.html / 301
 /docs/changelog /docs/ 301
 /docs/changelog/ /docs/ 301
+/docs/configuration /docs/environment/ 301
+/docs/configuration/ /docs/environment/ 301
+/docs/configuration.md /docs/environment.md 301
 /sitemap-index.xml /sitemap.xml 301
 /sitemap-0.xml /sitemap.xml 301
 /blog https://blog.turmite.com/ 301

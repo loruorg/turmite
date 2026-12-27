@@ -4,7 +4,7 @@ description: Sign in to the dashboard, give each user the lowest role that works
 sidebarTitle: Dashboard and roles
 ---
 
-The dashboard is at `/dashboard` under your site URL. The server renders every page, and every action is an HTML form. It works with JavaScript off.
+The dashboard is at `/dashboard` under your site URL. This page has the first sign-in, the pages, the roles and the rules for two-factor codes.
 
 ## First sign-in
 
@@ -86,23 +86,23 @@ After you turn on two-factor authentication, Turmite asks for a code at each sig
 
 ### Actions that need a fresh code
 
-A sensitive action needs a new code, also during an active session:
+A sensitive action needs a new code, also after you signed in with one:
 
-- creating API keys;
-- showing or rotating the IPN secret;
-- saving a wallet, and **Deploy now**;
-- saving the exchange settings, and removing the Trocador key;
-- setting the checkout domain;
-- creating, approving, rejecting, cancelling and resolving payouts;
-- adding and removing address book entries;
-- saving payout limits;
-- **Mark as paid** and **Mark as refunded** on a payment;
-- making, importing and assigning hot wallets;
-- adding or removing an RPC node, lowering the confirmations of a network, turning assets on or off, adding a token;
-- adding a user, making a user an admin, and resetting two-factor for a user;
-- adding a project admin to a team;
-- turning off update checks;
-- turning two-factor off for your own account.
+- Creating API keys.
+- Showing or rotating the IPN secret.
+- Saving a wallet, and **Deploy now**.
+- Saving the exchange settings, and removing the Trocador key.
+- Setting the checkout domain.
+- Creating, approving, rejecting, cancelling and resolving payouts.
+- Adding and removing address book entries.
+- Saving payout limits.
+- **Mark as paid** and **Mark as refunded** on a payment.
+- Making, importing and assigning hot wallets.
+- Adding or removing an RPC node, lowering the confirmations of a network, turning assets on or off, adding a token.
+- Adding a user, making a user an admin, and resetting two-factor for a user.
+- Adding a project admin to a team.
+- Turning off update checks.
+- Turning two-factor off for your own account.
 
 These actions need no code: revoking an API key, raising confirmations, turning a network on or off, stopping or starting payments on a network, the **General** and **Checkout** settings, other team changes, making an admin a member, disabling users, webhook endpoints and payment links. A new password needs the current password.
 
@@ -156,10 +156,8 @@ Each dashboard `POST` request must carry an `Origin` header, or a `Referer` head
 
 Turmite writes an audit entry for each sign-in and each sensitive action, for example two-factor changes, API keys, the IPN secret, project settings, wallets, hot wallets, payouts, networks, nodes, manual payment changes and user changes. The worker adds `node.failover` when it moves a network to another node. Each entry has the time, the user or `system`, the project, the action, the target and the IP address. Global admins read it in **Server → Audit log**. Project admins do not see the audit log.
 
-## Update checks
+## Next
 
-A minute after start and then once a day, the worker reads the latest release and the security advisories of `loruorg/turmite` on GitHub. The request sends the version in its `User-Agent` and nothing else. When a newer release exists, admins see a banner with **Dismiss**. When an advisory affects the installed version, admins see a red banner that stays until the server runs a fixed version. When SMTP is set, admins also get one email for each critical or high advisory.
-
-The check is on by default. To turn it off, open **Server → Updates**, clear **Check for updates every day**, enter a two-factor code and click **Save**. If you turn it off, watch the [releases](https://github.com/loruorg/turmite/releases) and [advisories](https://github.com/loruorg/turmite/security/advisories) yourself.
-
-To install an update, see [Upgrades](/docs/upgrades/).
+- [Projects and checkout domains](/docs/projects/)
+- [Keep the dashboard private](/docs/private-dashboard/)
+- [Update checks](/docs/upgrades/#update-checks)

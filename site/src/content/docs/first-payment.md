@@ -4,7 +4,7 @@ description: Create an API key, create an invoice, send the customer to checkout
 sidebarTitle: First payment
 ---
 
-This page connects a shop to Turmite. You create an API key, create an invoice, send the customer to the checkout page and mark the order paid from the webhook. Do it on a testnet install first.
+Connect your shop: create an invoice, send the customer to the checkout and mark the order as paid from the webhook. Do it on a testnet install or in [demo mode](/docs/quick-start/) first.
 
 ## Before you start
 
@@ -166,7 +166,7 @@ Redirect the customer to `invoice_url`. The checkout page:
 1. Shows the amount and the coins that the project accepts.
 2. Creates a payment when the customer chooses a coin.
 3. Shows the deposit address, the exact amount, a QR code and a countdown.
-4. Updates the status every few seconds. It works with JavaScript off.
+4. Updates the status every few seconds.
 5. Shows a button back to `success_url` when the payment is complete.
 
 The return button is only a link. Do not mark the order paid when the customer visits `success_url`. Use the webhook in step 6.
@@ -175,44 +175,25 @@ See [Checkout](/docs/checkout/) for branding and the return URL.
 
 ### Use your own payment page
 
-To choose the coin in your shop, call `POST /v1/payment` with `pay_currency`. The response has `pay_address` and `pay_amount`. Your shop shows them to the customer, or sends the customer to `payment_url`, the hosted payment page for that coin. See [Merchant API](/docs/merchant-api/).
+To choose the coin in your shop, call `POST /v1/payment` with `pay_currency`. The response has `pay_address` and `pay_amount`. Your shop shows them to the customer, or sends the customer to `payment_url`, the hosted payment page for that coin. See [Create a payment](/docs/create-payments/#create-a-payment).
 
 ## 6. Handle the webhook
 
 Turmite sends a `POST` to `ipn_callback_url` at each status change. The body is the payment object. The `x-turmite-sig` header holds the hex HMAC-SHA512 of the body with keys sorted, signed with the IPN secret.
 
-An example body:
+The body is the [payment object](/docs/payment-object/). These fields matter for the order:
 
 ```json
 {
   "payment_id": 5524759814,
   "invoice_id": 4522625843,
   "payment_status": "finished",
-  "pay_address": "tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pz3cppk",
-  "payin_extra_id": null,
+  "order_id": "ORDER-1001",
   "price_amount": 25,
   "price_currency": "usd",
-  "pay_amount": 0.00031245,
-  "actually_paid": 0.00031245,
-  "pay_currency": "btc",
-  "order_id": "ORDER-1001",
-  "order_description": "Order 1001",
-  "purchase_id": "6084744717",
-  "outcome_amount": 0.00031245,
-  "outcome_currency": "btc",
-  "network": "btc",
-  "network_precision": 8,
-  "smart_contract": null,
-  "payin_hash": "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
-  "payout_hash": null,
-  "payment_url": "https://pay.example.com/pay/Q7mX2pK9vT4nB8cR1sW6yZ3h",
-  "created_at": "2026-10-23T12:00:00.000Z",
-  "updated_at": "2026-10-23T12:41:07.000Z",
-  "expiration_estimate_date": "2026-10-23T13:00:00.000Z"
+  "updated_at": "2026-10-23T12:41:07.000Z"
 }
 ```
-
-In the webhook, `payment_id` and `invoice_id` are numbers and `purchase_id` is a string. Amounts are numbers. `network` is a lowercase code.
 
 A handler in Node.js with Express and the [TypeScript SDK](/docs/sdk/). `verifyIpnSignature` makes the key-sorted JSON from the raw body and keeps the text of each number:
 
@@ -234,19 +215,17 @@ app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, 
 });
 ```
 
-PHP, Python, Go and Ruby versions, and the timestamped `x-turmite-signature`, are in [Webhooks](/docs/webhooks/).
+[Verify webhooks](/docs/verify-webhooks/) has PHP, Python, Go and Ruby code, and the signature with a timestamp.
 
 Rules for the handler:
 
 - Verify the signature before you read any field.
 - Ship the order only on `finished`.
 - Check that `order_id` and `invoice_id` match an order that you created.
-- Make the handler idempotent. The same status can arrive more than once.
-- Respond with a `2xx` status fast. Do slow work, for example emails, after the response.
-- Do not depend on the order of deliveries. Turmite does not guarantee it. Use `payment_status` and `updated_at` from the body.
-- Turmite waits 30 seconds for each response. A slower response counts as a failure and Turmite retries.
+- Make the handler idempotent. The same status can come more than one time.
+- Answer in 30 seconds. Do slow work after the answer.
 
-See [Payment statuses](/docs/statuses/) for every status and what to do.
+[Handle events safely](/docs/webhooks/#handle-events-safely) has the full list.
 
 ## 7. Check the status without a webhook
 
@@ -273,6 +252,7 @@ To test the handler without real coins, run `turmite serve --demo` on your compu
 
 ## Next steps
 
-- [Webhooks](/docs/webhooks/): project endpoints, retries and the second signature.
-- [Payouts](/docs/payouts/): refunds and supplier payments from the hot wallet.
+- [Webhooks](/docs/webhooks/): project endpoints and retries.
+- [Payment statuses](/docs/statuses/): partial, late and expired payments.
+- [Payouts](/docs/payouts/): refunds.
 - [Go-live checklist](/docs/go-live/): before you switch the shop to mainnet.

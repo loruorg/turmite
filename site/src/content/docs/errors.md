@@ -4,7 +4,7 @@ description: The error format of the merchant API, the error codes, and when to 
 sidebarTitle: Errors
 ---
 
-The merchant API returns errors as JSON with an HTTP status code. The format is the format of the common hosted-gateway API, so existing error handling works.
+The merchant API returns an error as JSON with an HTTP status code. Read `code` in your program and `message` in your log. The format is that of the common hosted-gateway API.
 
 ## Format
 
@@ -36,7 +36,7 @@ The merchant API returns errors as JSON with an HTTP status code. The format is 
 | 409 | `CONFLICT` | The request conflicts with an existing object, for example a `unique_external_id` that is used with other fields |
 | 429 | `TOO_MANY_REQUESTS` | Too many requests or too many wrong codes. Wait and retry |
 | 500 | `INTERNAL_ERROR` | An error on the server. The message is `Internal error.` The server log has the details |
-| 503 | `UNAVAILABLE` | A service that the request needs is not available: the exchange rates, a free deposit address or a node of the network |
+| 503 | `UNAVAILABLE` | A service that the request needs is not available: the exchange rates, a free deposit address or a node of the network. The `message` tells which |
 
 Treat `code` as an open set. Later versions can add values. Handle an unknown code by its HTTP status.
 
@@ -67,8 +67,8 @@ A request above a limit gets `429`. Turmite sends no `Retry-After` header with a
 A timeout does not tell you if Turmite created the object.
 
 - `POST /v1/payment`: send `idempotency_key` with the request. Send the same request again after a timeout. Turmite returns the first payment.
-- `POST /v1/invoice`: you can create a second invoice for the same order. The customer pays one of them. The unpaid one expires. Use the newest `invoice_url`.
-- `POST /v1/payout`: give each withdrawal a `unique_external_id`. Send the same request again. Turmite returns the existing payout. Do not create a payout without one. See [Payouts](/docs/payouts/#create-a-payout-with-the-api).
+- `POST /v1/invoice`: it has no idempotency key. Create a new invoice and use its `invoice_url`. The first one expires.
+- `POST /v1/payout`: give each withdrawal a `unique_external_id`. Send the same request again. Turmite returns the existing payout. Do not create a payout without one. See [Payouts with the API](/docs/payouts-api/#retry-safely).
 
 ## Log errors safely
 
@@ -77,6 +77,11 @@ A timeout does not tell you if Turmite created the object.
 
 ## Errors on your webhook endpoint
 
-Turmite treats every response other than `2xx` from your endpoint as a failure and retries. See [Webhooks](/docs/webhooks/#retries).
+Turmite treats every response other than `2xx` from your endpoint as a failure and retries. See [Webhooks](/docs/webhooks/#delivery-and-retries).
 
 Return `401` when the signature is wrong. Return `2xx` for an event that you already processed. A `5xx` response causes a retry.
+
+## Next
+
+- [Merchant API](/docs/merchant-api/)
+- [Troubleshooting](/docs/troubleshooting/)

@@ -53,6 +53,14 @@ A project with a [checkout domain](/docs/projects/#give-a-project-a-checkout-dom
    cd /opt/turmite && sudo docker compose up -d
    ```
 
+4. Add the path to your proxy, as in the next sections. Then check it:
+
+   ```bash
+   curl https://example.com/turmite/healthz
+   ```
+
+   The response is `ok`.
+
 Docker Compose reads the override file automatically. `install.sh --upgrade` does not change it.
 
 ## nginx
@@ -130,3 +138,8 @@ location ~ ^/turmite/(i/|pay/|x/|v1/|assets/|branding/|healthz$|favicon\.svg$) {
 ```
 
 nginx uses the regular expression location for the public paths, because it takes priority over the prefix location. Turmite's own login and two-factor checks still apply. For other ways to protect the dashboard, see [Private dashboard](/docs/private-dashboard/).
+
+## Next
+
+- [Reverse proxy and firewall](/docs/reverse-proxy/)
+- [Private dashboard](/docs/private-dashboard/)

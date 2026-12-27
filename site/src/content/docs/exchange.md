@@ -22,8 +22,6 @@ The exchange option is off by default. You turn it on per project, and it needs 
 
 The swap page has the links **Choose another coin** and **Pay directly**. When a swap for the payment is open, the coin list shows a link to it.
 
-The pages work with JavaScript off, as for a direct payment. See [Checkout](/docs/checkout/).
-
 ## The payment coin
 
 On a payment page, the swap delivers the payment's own coin. On the invoice page, Turmite selects the first coin in this list that the project accepts and that Trocador lists:

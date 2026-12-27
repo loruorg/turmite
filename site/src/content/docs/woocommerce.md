@@ -14,7 +14,7 @@ The WooCommerce plugin adds Turmite as a payment method in your store. The custo
 - A Turmite server that your store can reach over `https`.
 - An API key and the IPN secret of a Turmite project.
 
-The plugin is tested with WordPress 7.2 and WooCommerce 11.4. The plugin works with the classic checkout, the Cart and Checkout blocks, and High-Performance Order Storage (HPOS).
+The plugin is tested with WordPress 7.2 and WooCommerce 11.4. It works with the classic checkout, the Cart and Checkout blocks, and High-Performance Order Storage (HPOS).
 
 ## Install
 
@@ -28,7 +28,7 @@ To build the zip from source, run `./build.sh` in `plugins/woocommerce`. The scr
 ## Connect the plugin
 
 1. In Turmite, create an API key for the project. See [Merchant API](/docs/merchant-api/#authentication).
-2. Copy the project IPN secret. See [Webhooks](/docs/webhooks/#the-secrets).
+2. Copy the project IPN secret. See [The secrets](/docs/webhooks/#the-secrets).
 3. In WordPress, open **WooCommerce** → **Settings** → **Payments** → **Turmite**.
 4. Fill in the settings and save.
 
@@ -93,4 +93,10 @@ On mainnet, the IPN URL must be a public `https` URL. Turmite does not follow re
 | The IPN gets `401` | The IPN secret or the signature header in the plugin does not match Turmite, or the clock of the store is wrong |
 | The IPN gets `404` | The order does not exist in this store |
 | The IPN gets `301` or `302` | The store redirects the IPN URL. Use the final URL, for example with `https://` and the right `www` prefix |
-| The checkout shows an error | The base URL or the API key is wrong, or the ticker is not enabled for the project |
+| The checkout shows an error | The Turmite URL or the API key is wrong, or the store cannot reach the server. Turn on the debug log and read it |
+| The checkout page has no coins | The project has no wallet with a connected node. See [A coin is not on the checkout](/docs/troubleshooting/#a-coin-is-not-on-the-checkout) |
+
+## Next
+
+- [Checkout](/docs/checkout/#branding): add your logo and colours.
+- [Go-live checklist](/docs/go-live/)
