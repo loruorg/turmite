@@ -27,7 +27,7 @@ Turmite reads a short list of environment variables at start. Every other settin
 ```dotenv
 # Written by `turmite init`. Keep a copy offline with secrets/.
 # Image tag that docker compose runs. install.sh --upgrade changes it.
-TURMITE_VERSION=0.1.0
+TURMITE_VERSION=0.2.0
 TURMITE_MODE=mainnet
 TURMITE_SITE_URL=https://pay.example.com
 TURMITE_SECRET=3f9c...64 hex characters...a1
