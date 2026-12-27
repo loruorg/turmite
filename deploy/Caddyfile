@@ -7,7 +7,8 @@
 	# email ops@example.com
 
 	servers {
-		# Proxies whose X-Forwarded-For Caddy keeps. Default: private ranges.
+		# Proxies whose X-Forwarded-For Caddy keeps. Default in the Compose file: none, because
+		# Caddy gets the connections of the customers itself.
 		# Behind Cloudflare, set TURMITE_TRUSTED_PROXIES in .env to the private ranges and the
 		# Cloudflare ranges (https://www.cloudflare.com/ips/), separated by spaces. The API
 		# reads the same variable.
