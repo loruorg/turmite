@@ -35,7 +35,7 @@ The install script puts `backup.sh` in `/opt/turmite`. It dumps the database to 
    0 3 * * * /opt/turmite/backup.sh
    ```
 
-Options: `--keep-days N` keeps the dumps for `N` days. `--dir DIR` uses another install directory. The dumps also contain `DROP` statements, so `restore.sh` can load them into a database that has data.
+Options: `--keep-days N` keeps the dumps for `N` days. `--dir DIR` uses another install directory. `restore.sh` can load them into a database that has data: it deletes the data of that database first.
 
 ## Copy the dumps off the server
 
@@ -68,7 +68,7 @@ Provider snapshots help you restore the whole server quickly. They do not replac
 
 ## Restore
 
-Use the dump, `.env` and `secrets/` from the same install. `restore.sh` loads a dump in one transaction: if a statement fails, it rolls back the restore. It stops the `api` and the `worker` during the restore, and starts them again after it.
+Use the dump, `.env` and `secrets/` from the same install. `restore.sh` loads a dump in one transaction: it empties the database and loads the dump, and if a statement fails, the old data stays. A dump of an older version works too: the migrations run when the services start. It stops the `api` and the `worker` during the restore, and starts them again after it.
 
 On the same server:
 
