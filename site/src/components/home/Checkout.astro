@@ -1,155 +1,466 @@
 ---
+// The band is the payment page of the shop in the demo: it has the page colour, the background and the
+// corners of the theme. scripts/checkout-demo.ts applies a theme to the band and to the checkout.
+import css from '../../../../crates/turmite/assets/checkout.css?raw';
 import CheckoutDemo from './CheckoutDemo.astro';
+import { shops } from '../../lib/shops';
+import { presets } from '../../lib/theme';
 
-const accents = [
-  { name: 'Black', value: '' },
-  { name: 'Blue', value: '#1d4ed8' },
-  { name: 'Green', value: '#15803d' },
-  { name: 'Red', value: '#c2410c' },
-  { name: 'Violet', value: '#7c3aed' },
+const backgrounds = [...css.matchAll(/^\[(data-bg(?:=\w+)?)\] \.page({.*})$/gm)].map((m) => `.band[${m[1]}]${m[2]}`);
+const fonts = [...css.matchAll(/^\[(data-font=\w+)\]({--sans.*})$/gm)].map((m) => `.band[${m[1]}] :is(form, .top)${m[2]}`);
+const themed = [...backgrounds, ...fonts].join('\n');
+const palettes = presets.map((p) => ({ ...p, look: p.theme.mode === 'dark' ? p.theme.dark : p.theme.light }));
+const colours = [
+  ['page', 'Page'],
+  ['card', 'Card'],
+  ['text', 'Text'],
+  ['accent', 'Accent'],
 ];
+const choices = [
+  { name: 'font', label: 'Font', options: [['inter', 'Inter'], ['system', 'System'], ['rounded', 'Rounded'], ['serif', 'Serif'], ['mono', 'Mono']] },
+  { name: 'background', label: 'Background', options: [['plain', 'Plain'], ['dots', 'Dots'], ['grid', 'Grid'], ['glow', 'Glow']] },
+  { name: 'button', label: 'Buttons', options: [['match', 'Match'], ['pill', 'Pill']] },
+  { name: 'align', label: 'Header', options: [['left', 'Left'], ['center', 'Center']] },
+];
+const states = [['pick', 'Coins'], ['wait', 'Waiting'], ['confirm', 'Confirming'], ['paid', 'Paid']];
 ---
 
-<section class="band" id="checkout" data-checkout aria-labelledby="checkout-title">
+<section class="band" id="checkout" data-checkout data-bg="plain" aria-labelledby="checkout-title">
+  <canvas data-wipe aria-hidden="true"></canvas>
   <div class="wrap cols">
-    <div>
-      <h2 id="checkout-title">A checkout with your name on it</h2>
-      <p class="lead">
-        This is the real checkout with demo coins. Send the demo payment to see each state. The page is plain HTML and CSS:
-        it works with JavaScript off and loads nothing from other servers.
-      </p>
-      <form data-brand hidden>
-        <label for="store">Shop name</label>
-        <input id="store" name="store" type="text" value="Fieldnote Press" maxlength="40" autocomplete="off" />
-        <fieldset>
-          <legend>Colour</legend>
-          {
-            accents.map((a, i) => (
-              <label class="swatch" style={`--c:${a.value || '#0a0a0a'}`}>
-                <input type="radio" name="accent" value={a.value} checked={i === 0} />
-                <span class="visually-hidden">{a.name}</span>
+    <header>
+      <h2 id="checkout-title">Your checkout, your brand</h2>
+      <p class="lead">Pick a shop, then change its colours, corners, font and logo. The checkout is the real one, with demo coins.</p>
+    </header>
+
+    <form data-brand hidden>
+      <fieldset class="shops">
+        <legend class="visually-hidden">Shop</legend>
+        {
+          shops.map((s, i) => {
+            const p = palettes.find((x) => x.id === s.id)!;
+            return (
+              <label style={`--p:${p.look.page};--c:${p.look.card};--t:${p.look.text};--a:${p.look.accent};--q:${p.theme.radius / 3}px`}>
+                <input type="radio" name="shop" value={s.id} checked={i === 0} />
+                <span class="art" aria-hidden="true"><span><i /><i /><b /></span></span>
+                <span>{p.name}</span>
               </label>
-            ))
-          }
+            );
+          })
+        }
+      </fieldset>
+
+      <div class="rows">
+        <div class="row">
+          <label class="name" for="store">Shop</label>
+          <input id="store" name="store" type="text" value={shops[0].name} maxlength="40" autocomplete="off" />
+          <label class="file">
+            <input type="file" accept="image/png,image/jpeg,image/webp" data-logo-file />
+            <span>Your logo</span>
+          </label>
+        </div>
+        <fieldset class="row">
+          <legend class="name">Colours</legend>
+          <div class="wells">
+            {colours.map(([id, label]) => (
+              <label><input type="color" name={id} value="#ffffff" /><span>{label}</span></label>
+            ))}
+          </div>
         </fieldset>
-        <fieldset>
-          <legend>Theme</legend>
-          <label class="choice"><input type="radio" name="theme" value="light" checked /><span>Light</span></label>
-          <label class="choice"><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+        <div class="row">
+          <label class="name" for="corners">Corners</label>
+          <input id="corners" name="radius" type="range" min="0" max="28" value="18" />
+        </div>
+        {
+          choices.map((c) => (
+            <fieldset class="row">
+              <legend class="name">{c.label}</legend>
+              <div class="seg">
+                {c.options.map(([value, label], i) => (
+                  <label><input type="radio" name={c.name} value={value} checked={i === 0} /><span>{label}</span></label>
+                ))}
+              </div>
+            </fieldset>
+          ))
+        }
+        <fieldset class="row">
+          <legend class="name">Scheme</legend>
+          <div class="seg">
+            <label><input type="radio" name="scheme" value="light" checked /><span>Light</span></label>
+            <label><input type="radio" name="scheme" value="dark" /><span>Dark</span></label>
+          </div>
         </fieldset>
-      </form>
+      </div>
+      <p class="after">
+        <button type="button" data-copy-theme>Copy this theme</button>
+        <span data-note role="status">Paste it in your dashboard, under Settings, Theme.</span>
+      </p>
+    </form>
+
+    <div class="stage">
+      <div class="top" data-stage-top hidden>
+        <p class="host" data-host>{shops[0].host}</p>
+        <div class="seg" role="radiogroup" aria-label="Step of the payment">
+          {states.map(([value, label]) => (
+            <label><input type="radio" name="step" value={value} checked={value === 'wait'} /><span>{label}</span></label>
+          ))}
+        </div>
+      </div>
+      <CheckoutDemo />
     </div>
-    <div class="demo"><CheckoutDemo /></div>
   </div>
 </section>
 
+<style is:inline set:html={themed} />
 <style>
   .band {
-    background: var(--surface);
-    padding-block: var(--space-10);
+    --radius: 18px;
+    --bg: #f5f5f4;
+    --card: #fff;
+    --fg: #0a0a0a;
+    --muted: #656565;
+    --well-2: #efefee;
+    --accent: #0a0a0a;
+    --accent-fg: #fff;
+    --mark: #0a0a0a;
+    position: relative;
+    isolation: isolate;
+    background: var(--bg);
+    color: var(--fg);
+    padding-block: var(--space-9);
     scroll-margin-top: calc(-1 * var(--space-7));
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
   .cols {
     display: grid;
-    grid-template-columns: minmax(0, 27rem) minmax(0, 480px);
+    grid-template-columns: minmax(0, 32rem) minmax(0, 480px);
+    grid-template-rows: auto 1fr;
     justify-content: space-between;
-    align-items: center;
-    gap: var(--space-7);
+    column-gap: var(--space-8);
   }
-  .demo {
-    min-height: 760px;
-    display: grid;
-    align-content: center;
+  .stage {
+    grid-area: 1 / 2 / 3 / 3;
+    min-height: 860px;
+  }
+  form,
+  .top {
+    font-family: var(--sans);
   }
   form {
-    margin-top: var(--space-7);
-  }
-  label[for],
-  legend {
-    display: block;
-    margin-bottom: var(--space-2);
-    padding: 0;
-    font-weight: 550;
-    color: var(--fg);
-  }
-  input[type='text'] {
-    width: 100%;
-    height: 48px;
-    padding: 0 var(--space-4);
-    border: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font: 450 1.0625rem var(--sans);
+    margin-top: var(--space-6);
   }
   fieldset {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: var(--space-5) var(--space-6) 0 0;
+    min-width: 0;
+    margin: 0;
     padding: 0;
     border: 0;
   }
   legend {
     float: left;
-    width: 100%;
+    padding: 0;
   }
-  .swatch,
-  .choice {
+
+  .shops {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-3);
+  }
+  .shops label {
     position: relative;
-    display: inline-flex;
+    display: grid;
+    gap: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--muted);
     cursor: pointer;
   }
-  .swatch input,
-  .choice input {
+  .shops input,
+  .seg input,
+  .file input {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
     opacity: 0;
     cursor: pointer;
   }
-  .swatch {
-    width: 40px;
-    height: 40px;
+  .art {
+    display: grid;
+    place-items: end center;
+    height: 72px;
+    overflow: hidden;
+    background: var(--p);
+    border-radius: min(var(--radius), 14px);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 14%, transparent);
+    transition: box-shadow 160ms var(--ease-out);
+  }
+  .art > span {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    width: 62%;
+    height: 54px;
+    padding: 9px;
     background: var(--c);
-    transition: transform 160ms var(--ease-out);
+    border-radius: var(--q) var(--q) 0 0;
+    transition: transform 320ms var(--ease-out);
   }
-  .swatch:has(:checked) {
-    box-shadow:
-      inset 0 0 0 3px var(--c),
-      inset 0 0 0 7px var(--bg);
+  .art i {
+    height: 4px;
+    background: var(--t);
   }
-  .swatch:active {
-    transform: scale(0.94);
+  .art i + i {
+    width: 60%;
+    opacity: 0.4;
   }
-  .choice span {
+  .art b {
+    height: 13px;
+    margin-top: 3px;
+    background: var(--a);
+    border-radius: var(--q);
+  }
+  .shops label:hover .art > span,
+  .shops :checked + .art > span {
+    transform: translateY(-6px);
+  }
+  .shops label:has(:checked) {
+    color: var(--fg);
+  }
+  .shops :checked + .art {
+    box-shadow: 0 0 0 3px var(--fg);
+  }
+
+  .rows {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+  }
+  .name {
+    flex: none;
+    width: 6.5rem;
+    font-weight: 550;
+    color: var(--fg);
+  }
+  input[type='text'] {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: calc(var(--radius) * 2 / 3);
+    background: var(--card);
+    color: var(--fg);
+    font: 450 1rem var(--sans);
+  }
+  .file,
+  .seg label {
+    position: relative;
+    display: grid;
+  }
+  .file span,
+  .seg span,
+  .after button {
     display: grid;
     place-items: center;
-    height: 40px;
+    height: 44px;
     padding-inline: var(--space-4);
-    background: var(--bg);
-    font-weight: 500;
+    border-radius: calc(var(--radius) * 2 / 3);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    white-space: nowrap;
   }
-  .choice:has(:checked) span {
-    background: var(--fg);
-    color: var(--bg);
+  .file span {
+    background: var(--card);
   }
-  .swatch:has(:focus-visible),
-  .choice:has(:focus-visible) {
+  .seg {
+    display: flex;
+    min-width: 0;
+    padding: 4px;
+    border-radius: calc(var(--radius) * 2 / 3);
+    background: var(--card);
+  }
+  .seg span {
+    height: 36px;
+    padding-inline: 14px;
+    border-radius: max(0px, calc(var(--radius) * 2 / 3 - 4px));
+    color: var(--muted);
+    transition: color 160ms var(--ease-out);
+  }
+  .seg label:hover span {
+    color: var(--fg);
+  }
+  .seg :checked + span {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+  .wells {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+  .wells label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  input[type='color'] {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--radius) * 2 / 3);
+    background: none;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fg) 18%, transparent);
+  }
+  input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  input[type='color']::-webkit-color-swatch {
+    border: 0;
+  }
+  input[type='color']::-moz-color-swatch {
+    border: 0;
+  }
+  input[type='range'] {
+    flex: 1;
+    max-width: 18rem;
+    height: 44px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .after {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+    margin-top: var(--space-5);
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+  .after button {
+    border: 0;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 160ms var(--ease-out);
+  }
+  .after button:active {
+    transform: scale(0.97);
+  }
+  .band :global(label:has(:focus-visible)) {
     outline: 2px solid var(--fg);
     outline-offset: 2px;
   }
-  @media (max-width: 960px) {
-    .band {
-      padding-block: var(--space-9);
-    }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+  .host {
+    overflow: hidden;
+    font: 500 0.875rem var(--mono);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+  .top .seg span {
+    height: 32px;
+    padding-inline: 10px;
+    font-size: 0.8125rem;
+  }
+  .top .seg {
+    padding: 3px;
+  }
+
+  @media (max-width: 1080px) {
     .cols {
-      grid-template-columns: minmax(0, 480px);
+      grid-template-columns: minmax(0, 560px);
+      grid-template-rows: none;
       justify-content: center;
     }
-    .demo {
-      min-height: 0;
-      align-content: start;
-      min-height: 720px;
+    /* The checkout comes between the shops and the controls. */
+    form:not([hidden]) {
+      display: contents;
+    }
+    .shops {
+      margin-top: var(--space-6);
+    }
+    .stage {
+      grid-area: auto;
+      margin-top: var(--space-6);
+      min-height: 830px;
+    }
+    .rows,
+    .after {
+      order: 1;
+      font-family: var(--sans);
+    }
+  }
+  @media (max-width: 560px) {
+    .band {
+      padding-block: var(--space-8);
+    }
+    .stage {
       margin-inline: calc(-1 * var(--space-2));
+    }
+    .row {
+      flex-wrap: wrap;
+      row-gap: 6px;
+    }
+    .name {
+      width: 5.75rem;
+    }
+    .wells {
+      gap: var(--space-4);
+    }
+    .wells label {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+      font-size: 0.8125rem;
+    }
+    .seg span {
+      padding-inline: 9px;
+      font-size: 0.875rem;
+    }
+    .art {
+      height: 60px;
+    }
+    .art > span {
+      height: 44px;
+      padding: 7px;
+      gap: 4px;
+    }
+    .host {
+      display: none;
+    }
+    .top .seg {
+      flex: 1;
+      justify-content: space-between;
     }
   }
 </style>

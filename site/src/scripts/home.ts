@@ -1,22 +1,12 @@
 // Home page behaviour. The page reads and works without it.
 import { startAnt } from './ant2d';
 import { startCheckout } from './checkout-demo';
+import { whenVisible } from './visible';
 import { playScene } from './scenes';
 import { blocksAt, createStage, type Stage } from './stage';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
-
-/** Calls back when the element enters or leaves the screen, or the tab is hidden. */
-function whenVisible(el: Element, cb: (visible: boolean) => void) {
-  let visible = false;
-  const update = () => cb(visible && document.visibilityState === 'visible');
-  new IntersectionObserver(([e]) => {
-    visible = e.isIntersecting;
-    update();
-  }).observe(el);
-  document.addEventListener('visibilitychange', update);
-}
 
 // The story: the scroll position moves 512 cells through six pictures.
 const story = document.querySelector<HTMLElement>('[data-story]');
@@ -135,7 +125,7 @@ if (!reduce) {
 }
 
 const checkout = document.querySelector<HTMLElement>('[data-checkout]');
-if (checkout) startCheckout(checkout);
+if (checkout) startCheckout(checkout, reduce);
 
 // The last section: the install output prints once, and a turmite walks behind the text.
 const install = document.querySelector<HTMLElement>('#install');
