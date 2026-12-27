@@ -24,10 +24,10 @@ const FAUCET_SECRET: &str = "a51e8fb6f0fae3834bf430f5012589d319e7b3b3303ceb82c81
 const MEMO: &str = "exchange-memo-4242";
 
 /// Returns the hash of the external message.
-async fn fund(faucet: &TonDriver, to: &str, nanoton: u64) -> String {
+async fn fund(faucet: &TonDriver, to: &str, nanoton: u64, bounce: bool) -> String {
     // The faucet's seqno moves only once its last message lands: retry.
     for _ in 0..10 {
-        if let Ok(hash) = faucet.send_from_secret(FAUCET_SECRET, WalletVersion::V3R2, 42, -1, to, nanoton).await {
+        if let Ok(hash) = faucet.send_from_secret(FAUCET_SECRET, WalletVersion::V3R2, 42, -1, to, nanoton, bounce).await {
             return hash;
         }
         tokio::time::sleep(Duration::from_secs(3)).await;
@@ -47,8 +47,7 @@ async fn wait_balance(driver: &TonDriver, address: &str, at_least: u64) -> u64 {
     balance
 }
 
-/// Text comments of the incoming messages of an address.
-async fn comments(address: &str) -> Vec<String> {
+async fn transactions(address: &str) -> Vec<Value> {
     let v: Value = reqwest::Client::new()
         .get(format!("{TON_API}/getTransactions"))
         .query(&[("address", address), ("limit", "10")])
@@ -58,12 +57,12 @@ async fn comments(address: &str) -> Vec<String> {
         .json()
         .await
         .unwrap();
-    v["result"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|t| t.pointer("/in_msg/message").and_then(Value::as_str).map(str::to_string))
-        .collect()
+    v["result"].as_array().cloned().unwrap_or_default()
+}
+
+/// Text comments of the incoming messages of an address.
+async fn comments(address: &str) -> Vec<String> {
+    transactions(address).await.iter().filter_map(|t| t.pointer("/in_msg/message").and_then(Value::as_str).map(str::to_string)).collect()
 }
 
 #[tokio::test]
@@ -96,7 +95,7 @@ async fn ton_split_roles_deploy_sweep_memo_and_topup() {
     assert_eq!(pay_amount, 1.0);
 
     // Customer pays; the worker detects and sweeps (deploying the wallet).
-    let msg_hash = fund(&faucet, &deposit, 1_000_000_000).await;
+    let msg_hash = fund(&faucet, &deposit, 1_000_000_000, false).await;
     assert!(wait_balance(&faucet, &deposit, 1_000_000_000).await >= 1_000_000_000, "deposit funded");
     // A sweep recorded with the hash of its external message (not seen in time) is found by that hash.
     let check = SweepCheck {
@@ -131,7 +130,7 @@ async fn ton_split_roles_deploy_sweep_memo_and_topup() {
     assert_eq!(s.sweeps_final(id, 60).await[0].status, "confirmed");
 
     // A top-up after the sweep is credited and swept from the deployed wallet.
-    fund(&faucet, &deposit, 1_000_000_000).await;
+    fund(&faucet, &deposit, 1_000_000_000, false).await;
     let mut topped = Value::Null;
     for _ in 0..60 {
         let (p, sweeps) = s.settle(&key, id, 0).await;
@@ -150,4 +149,24 @@ async fn ton_split_roles_deploy_sweep_memo_and_topup() {
         wait_balance(&faucet, &merchant, merchant_got + 970_000_000).await >= merchant_got + 970_000_000,
         "top-up reached the merchant"
     );
+
+    // A payment with the bounce flag to a deposit wallet that is not deployed goes back to the customer. The API
+    // lists it when the account exists, so a small normal payment comes first. Only that one counts.
+    let (_, p, _) = s.post("/v1/payment", &key, &json!({ "price_amount": 3, "price_currency": "usd", "pay_currency": "ton" })).await;
+    let (id, deposit) = (common::pid(&p), p["pay_address"].as_str().unwrap().to_string());
+    fund(&faucet, &deposit, 50_000_000, false).await;
+    assert!(wait_balance(&faucet, &deposit, 49_000_000).await >= 49_000_000);
+    fund(&faucet, &deposit, 1_000_000_000, true).await;
+    let mut bounced = false;
+    for _ in 0..40 {
+        bounced = transactions(&deposit).await.iter().any(|t| t["in_msg"]["value"] == "1000000000" && !t["out_msgs"][0].is_null());
+        if bounced {
+            break;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    assert!(bounced, "the message came in and went back: {:?}", transactions(&deposit).await);
+    turmite::worker::process_payment(&s.worker, id).await.unwrap();
+    let p = s.get(&format!("/v1/payment/{id}"), &key).await;
+    assert_eq!((p["payment_status"].as_str(), p["actually_paid"].as_f64()), (Some("partially_paid"), Some(0.05)), "{p}");
 }

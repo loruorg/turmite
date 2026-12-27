@@ -43,7 +43,7 @@ Turmite refuses these keys:
 
 With a connected node, Turmite also checks the key against the node's chain. It makes a watch-only wallet `turmite-p<project id>` on bitcoind and shows the three addresses. Without a node, Turmite saves the key and shows no addresses. Connect a node, then save the key again.
 
-Each payment uses a new address. Turmite never uses an address twice, also after you change the key. Expired payments leave unused addresses. Many wallets stop at 20 unused addresses in a row. Use a wallet only for this shop, and set its gap limit above the number of open payments.
+Each payment uses a new address. Turmite never uses an address twice, also after you change the key. Projects with the same key share one address counter. Two installs do not, so give each install its own account. The same is true for Monero. Expired payments leave unused addresses. Many wallets stop at 20 unused addresses in a row. Use a wallet only for this shop, and set its gap limit above the number of open payments.
 
 A deposit can leave the mempool without a block, for example when the sender replaces it. Turmite then stops counting it toward the payment. The payment page in the dashboard shows **Dropped** for it. If the deposit comes back, it counts again.
 
@@ -64,7 +64,7 @@ Turmite checks that the view key belongs to the address before it sends either t
 
 Turmite seals the view key with `TURMITE_SECRET` and never shows it again. Each save needs the view key again.
 
-The Monero node is a `monero-wallet-rpc`. Turmite makes the wallet file `turmite-p<project id>-<hash>` in its wallet directory. The hash comes from the address and the restore height, so a new address or height gives a new file. The files have no password. See [Networks and nodes](/docs/nodes/#node-types).
+The Monero node is a `monero-wallet-rpc`. Turmite makes the wallet file `turmite-p<project id>-<hash>` in its wallet directory. The hash comes from the address and the restore height, so a new address or height gives a new file. Open payments stay with the wallet of the time they were made. The files have no password. See [Networks and nodes](/docs/nodes/#node-types).
 
 A Monero payment needs 10 confirmations, because Monero locks received outputs for 10 blocks.
 
@@ -132,7 +132,7 @@ Sweep fees per asset:
 | Asset | Who pays the fee |
 |---|---|
 | TRX | The deposit. Turmite keeps back the bandwidth fee, or the activation fee when your address is new on chain |
-| USDT on Tron | The Tron hot wallet. It sends the deposit the TRX for energy and bandwidth, 5 % above the estimate. Then the deposit sends the tokens |
+| USDT on Tron | The Tron hot wallet. It sends the deposit the TRX for energy and bandwidth, 5 % above the estimate. Then the deposit sends the tokens. Less than 1 USDT stays at the deposit address, because the fee would be higher |
 | SOL | The deposit. It pays the fee and keeps nothing |
 | USDC and USDT on Solana | The Solana hot wallet. It pays the fee and the rent of your token account if that account does not exist. Turmite closes the empty deposit token account, and its rent goes back to the hot wallet |
 | TON | The deposit. It sends its whole balance and the fees come out of it. The first sweep also deploys the deposit wallet (v4r2). Balances below 0.01 TON are not swept |

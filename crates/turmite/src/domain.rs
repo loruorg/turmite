@@ -217,6 +217,8 @@ pub struct ProjectWallet {
     pub xpub: Option<String>,
     pub restore_height: Option<i64>,
     pub factory_address: Option<String>,
+    /// Derivation indexes below this one are taken.
+    pub next_index: i64,
     pub is_enabled: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,

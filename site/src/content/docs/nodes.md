@@ -37,11 +37,11 @@ API keys:
 - Tron and TON: put the key in an `apikey` or `api_key` query parameter. Turmite removes it from the URL and sends it as a header: `TRON-PRO-API-KEY` on Tron, `X-API-Key` on TON.
 - Bitcoin: Turmite sends the user and password of the URL as HTTP basic authentication.
 
-Bitcoin: Turmite makes one watch-only wallet per project on bitcoind, named `turmite-p<project id>`. Use one bitcoind per Turmite install, because two installs use the same wallet names. A bitcoind that you add later watches each project's addresses from the moment Turmite gives it the key. It does not find deposits that arrived before that moment.
+Bitcoin: Turmite makes one watch-only wallet per project on bitcoind, named `turmite-p<project id>`. Use one bitcoind per Turmite install, because two installs use the same wallet names. A bitcoind that you add later scans the chain from the day you saved the account key, so it finds earlier deposits. The scan can take some minutes, and a pruned node must still have these blocks.
 
-Monero: Turmite makes one view-only wallet file per project in the wallet directory. A wallet RPC has one open wallet at a time, and Turmite opens each project's file in turn. Give Turmite its own wallet RPC. The wallet files have no password, so keep the wallet RPC on a private network.
+Monero: Turmite makes one view-only wallet file per project in the wallet directory. A wallet RPC has one open wallet at a time, and Turmite opens each project's file in turn. Give Turmite its own wallet RPC. A second wallet RPC makes the files and the subaddresses again when Turmite uses it, and scans the chain from the restore height. Payments wait during that scan. The wallet files have no password, so keep the wallet RPC on a private network.
 
-Tron: a node with the `/v1/accounts` history API, such as TronGrid, lists each transfer. A plain full node gives only balances. Then Turmite does not see a top-up that arrives after a sweep.
+Tron: a node with the `/v1/accounts` history API, such as TronGrid, lists each transfer. A plain full node gives only balances. Then Turmite does not see a top-up that arrives after a sweep. With the history API, TRX that a smart contract sends does not count. TRX from a wallet or an exchange does.
 
 ## Add a node
 
@@ -59,7 +59,7 @@ Turmite checks the node when it connects:
 |---|---|
 | EVM | The node's chain ID must be the network's chain ID |
 | Solana | The genesis hash must be mainnet-beta on a mainnet install and devnet on a testnet install. On a testnet install, a local URL is also accepted |
-| Bitcoin | When you save an account key, the key type must match the node's chain |
+| Bitcoin | The chain must be `main` on a mainnet install and a test chain on a testnet install |
 | Monero | When Turmite makes a wallet, the wallet RPC must accept the address for its network |
 | Tron | The genesis block (block 0) must be mainnet on a mainnet install. A testnet install accepts Nile, Shasta and a local chain, but not mainnet |
 | TON | The masterchain zerostate must be mainnet on a mainnet install. A testnet install accepts the public testnet and a local chain, but not mainnet |

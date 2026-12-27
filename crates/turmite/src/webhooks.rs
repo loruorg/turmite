@@ -35,7 +35,19 @@ pub fn retry_delay(is_final: bool, attempts_made: i32) -> Option<i64> {
 pub async fn payment_changed(app: &App, p: &PaymentRow) -> Result<()> {
     let event_key = format!("payment:{}:{}:{}", p.payment_id, p.status_seq, p.status.as_str());
     let event = format!("payment.{}", p.status.as_str());
-    enqueue_payment(app, p, &event, &event_key).await
+    enqueue_payment(app, p, &event, &event_key).await?;
+    app.store.mark_notified(p.payment_id, p.status_seq).await
+}
+
+/// Queue the webhooks of status changes that were saved without them (a crash or an error in between).
+/// The event keys drop what is queued already.
+pub async fn queue_missed(app: &App) -> Result<()> {
+    for id in app.store.unnotified_payment_ids().await? {
+        if let Some(p) = app.store.payment_any(id).await? {
+            payment_changed(app, &p).await?;
+        }
+    }
+    Ok(())
 }
 
 /// Queue webhooks for a new `actually_paid` on a finished payment (a later deposit).

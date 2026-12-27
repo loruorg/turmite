@@ -1,6 +1,7 @@
-//! Exchange rates. CoinGecko first, Coinbase as fallback, a 60-second cache.
-//! Stablecoins count as 1 USD. When every source fails, quoting fails: a guessed
-//! price would charge the customer the wrong amount.
+//! Exchange rates. CoinGecko first, Coinbase as fallback and as a check, a 60-second cache.
+//! One request to each source gives every asset in a currency, so the free limits hold for any
+//! number of customers. Stablecoins count as 1 USD. When every source fails, or when the two
+//! sources do not agree, quoting fails: a wrong price would charge the customer the wrong amount.
 
 use std::{
     collections::HashMap,
@@ -46,63 +47,133 @@ fn is_stable(id: &str) -> bool {
     ASSETS.iter().any(|a| a.coingecko_id == id && a.is_stable)
 }
 
-fn symbol_of(id: &str) -> Option<&'static str> {
-    ASSETS.iter().find(|a| a.coingecko_id == id).map(|a| a.symbol)
-}
+/// How long prices are good for, and how long a failure is remembered.
+const FRESH: Duration = Duration::from_secs(60);
+const RETRY: Duration = Duration::from_secs(15);
+/// An older CoinGecko price counts as missing.
+const MAX_AGE_SECONDS: i64 = 15 * 60;
+/// Largest difference between the two sources, as a part of the CoinGecko price.
+const MAX_DIFFERENCE: Decimal = Decimal::from_parts(10, 0, 0, false, 2);
+/// Currencies kept in the cache.
+const MAX_CURRENCIES: usize = 200;
+
+/// Price or error text of each asset (`coingecko_id`) in one currency.
+type Prices = HashMap<&'static str, std::result::Result<Decimal, String>>;
 
 pub struct LiveRates {
     client: reqwest::Client,
-    cache: Mutex<HashMap<(String, String), (Instant, Decimal)>>,
+    coingecko: String,
+    coinbase: String,
+    cache: Mutex<HashMap<String, (Instant, Arc<Prices>)>>,
+    /// One download at a time: the other callers wait for its result.
+    download: tokio::sync::Mutex<()>,
 }
 
 impl LiveRates {
     pub fn new() -> Self {
+        Self::with_bases("https://api.coingecko.com", "https://api.coinbase.com")
+    }
+
+    /// Other hosts, for tests.
+    pub fn with_bases(coingecko: &str, coinbase: &str) -> Self {
         Self {
             client: reqwest::Client::builder()
                 .timeout(Duration::from_secs(8))
                 .user_agent(concat!("turmite/", env!("CARGO_PKG_VERSION")))
                 .build()
                 .expect("http client"),
+            coingecko: coingecko.to_string(),
+            coinbase: coinbase.to_string(),
             cache: Mutex::new(HashMap::new()),
+            download: Default::default(),
         }
     }
 
-    async fn coingecko(&self, id: &str, vs: &str) -> Result<Decimal> {
-        let url = format!("https://api.coingecko.com/api/v3/simple/price?ids={id}&vs_currencies={vs}&precision=full");
-        let body: serde_json::Value = self
-            .client
-            .get(url)
-            .send()
-            .await
-            .and_then(|r| r.error_for_status())
-            .map_err(|e| Error::Rate(format!("coingecko: {e}")))?
-            .json()
-            .await
-            .map_err(|e| Error::Rate(format!("coingecko: {e}")))?;
-        let v = body.get(id).and_then(|v| v.get(vs)).ok_or_else(|| Error::Rate(format!("coingecko: no {id}/{vs}")))?;
-        parse_decimal(v).ok_or_else(|| Error::Rate("coingecko: bad number".into()))
+    async fn get(&self, source: &str, url: String) -> std::result::Result<serde_json::Value, String> {
+        let answer = self.client.get(url).send().await.and_then(|r| r.error_for_status());
+        let text = |e: reqwest::Error| format!("{source}: {}", e.without_url());
+        answer.map_err(text)?.json().await.map_err(text)
     }
 
-    async fn coinbase(&self, id: &str, vs: &str) -> Result<Decimal> {
-        let symbol = symbol_of(id).ok_or_else(|| Error::Rate(format!("coinbase: no symbol for {id}")))?;
-        let url = format!("https://api.coinbase.com/v2/prices/{symbol}-{}/spot", vs.to_ascii_uppercase());
-        let body: serde_json::Value = self
-            .client
-            .get(url)
-            .send()
-            .await
-            .and_then(|r| r.error_for_status())
-            .map_err(|e| Error::Rate(format!("coinbase: {e}")))?
-            .json()
-            .await
-            .map_err(|e| Error::Rate(format!("coinbase: {e}")))?;
-        body.pointer("/data/amount").and_then(parse_decimal).ok_or_else(|| Error::Rate("coinbase: bad response".into()))
+    /// Every asset in `vs`, from both sources.
+    async fn fetch(&self, vs: &str) -> Prices {
+        let ids: Vec<&str> = ASSETS.iter().map(|a| a.coingecko_id).collect();
+        let gecko = format!(
+            "{}/api/v3/simple/price?ids={}&vs_currencies={vs}&precision=full&include_last_updated_at=true",
+            self.coingecko,
+            ids.join(",")
+        );
+        let base = format!("{}/v2/exchange-rates?currency={}", self.coinbase, vs.to_ascii_uppercase());
+        let (gecko, base) = tokio::join!(self.get("coingecko", gecko), self.get("coinbase", base));
+        let now = chrono::Utc::now().timestamp();
+        ASSETS
+            .iter()
+            .map(|a| {
+                let first = gecko.as_ref().map_err(Clone::clone).and_then(|b| coingecko_price(b, a.coingecko_id, vs, now));
+                let second = base.as_ref().map_err(Clone::clone).and_then(|b| coinbase_price(b, a.symbol));
+                (a.coingecko_id, agree(first, second))
+            })
+            .collect()
+    }
+
+    fn cached(&self, vs: &str) -> Option<Arc<Prices>> {
+        let cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        let (at, prices) = cache.get(vs)?;
+        let good_for = if prices.values().any(|p| p.is_ok()) { FRESH } else { RETRY };
+        (at.elapsed() < good_for).then(|| prices.clone())
+    }
+
+    async fn prices(&self, vs: &str) -> Arc<Prices> {
+        if let Some(p) = self.cached(vs) {
+            return p;
+        }
+        let _one = self.download.lock().await;
+        if let Some(p) = self.cached(vs) {
+            return p;
+        }
+        let prices = Arc::new(self.fetch(vs).await);
+        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        if cache.len() >= MAX_CURRENCIES {
+            cache.clear();
+        }
+        cache.insert(vs.to_string(), (Instant::now(), prices.clone()));
+        prices
     }
 }
 
 impl Default for LiveRates {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+fn coingecko_price(body: &serde_json::Value, id: &str, vs: &str, now: i64) -> std::result::Result<Decimal, String> {
+    let asset = body.get(id).ok_or_else(|| format!("coingecko: no {id}"))?;
+    let price = asset.get(vs).and_then(parse_decimal).filter(|p| *p > Decimal::ZERO);
+    let price = price.ok_or_else(|| format!("coingecko: no price for {id}/{vs}"))?;
+    let updated = asset.get("last_updated_at").and_then(serde_json::Value::as_i64).unwrap_or(0);
+    if now - updated > MAX_AGE_SECONDS {
+        return Err(format!("coingecko: the price of {id} is old"));
+    }
+    Ok(price)
+}
+
+/// Coinbase gives units of the asset for one unit of the currency.
+fn coinbase_price(body: &serde_json::Value, symbol: &str) -> std::result::Result<Decimal, String> {
+    let units = body.pointer("/data/rates").and_then(|r| r.get(symbol)).and_then(parse_decimal).filter(|u| *u > Decimal::ZERO);
+    units.and_then(|u| Decimal::ONE.checked_div(u)).ok_or_else(|| format!("coinbase: no price for {symbol}"))
+}
+
+/// The CoinGecko price, when Coinbase does not contradict it. One source is enough when the other has none.
+fn agree(
+    first: std::result::Result<Decimal, String>,
+    second: std::result::Result<Decimal, String>,
+) -> std::result::Result<Decimal, String> {
+    match (first, second) {
+        (Ok(a), Ok(b)) if (a - b).abs() > a * MAX_DIFFERENCE => Err(format!("coingecko says {a}, coinbase says {}", b.round_dp(8))),
+        (Ok(a), _) => Ok(a),
+        (Err(_), Ok(b)) => Ok(b),
+        (Err(a), Err(b)) => Err(format!("{a}; {b}")),
     }
 }
 
@@ -121,18 +192,14 @@ impl RateProvider for LiveRates {
         if is_stable(id) && vs == "usd" {
             return Ok(Decimal::ONE);
         }
-        let key = (id.to_string(), vs.clone());
-        if let Some((at, price)) = self.cache.lock().unwrap_or_else(|e| e.into_inner()).get(&key)
-            && at.elapsed() < Duration::from_secs(60)
-        {
-            return Ok(*price);
+        if vs.is_empty() || !vs.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            return Err(Error::Rate(format!("no currency `{vs}`")));
         }
-        let price = match self.coingecko(id, &vs).await {
-            Ok(p) => p,
-            Err(first) => self.coinbase(id, &vs).await.map_err(|second| Error::Rate(format!("{first}; {second}")))?,
-        };
-        self.cache.lock().unwrap_or_else(|e| e.into_inner()).insert(key, (Instant::now(), price));
-        Ok(price)
+        match self.prices(&vs).await.get(id) {
+            Some(Ok(p)) => Ok(*p),
+            Some(Err(e)) => Err(Error::Rate(e.clone())),
+            None => Err(Error::Rate(format!("no price source for {id}"))),
+        }
     }
 }
 
@@ -190,6 +257,80 @@ mod tests {
         let (amount, price) = estimate(&p, Decimal::from(10), "USD", "bitcoin", 8).await.unwrap();
         assert_eq!(price, Decimal::from(30_000));
         assert_eq!(amount, "0.00033334".parse::<Decimal>().unwrap());
+    }
+
+    fn d(s: &str) -> Decimal {
+        s.parse().unwrap()
+    }
+
+    #[test]
+    fn bad_prices_are_refused() {
+        let now = 1_800_000_000;
+        let body = |price: serde_json::Value, age: i64| serde_json::json!({ "bitcoin": { "usd": price, "last_updated_at": now - age } });
+        assert_eq!(coingecko_price(&body(serde_json::json!(65000.5), 60), "bitcoin", "usd", now), Ok(d("65000.5")));
+        for bad in [serde_json::json!(0), serde_json::json!(-1), serde_json::json!(null)] {
+            assert!(coingecko_price(&body(bad, 60), "bitcoin", "usd", now).is_err());
+        }
+        assert!(coingecko_price(&body(serde_json::json!(65000), 3600), "bitcoin", "usd", now).unwrap_err().contains("old"));
+        assert!(coingecko_price(&serde_json::json!({}), "bitcoin", "usd", now).is_err());
+        let rates = serde_json::json!({ "data": { "rates": { "BTC": "0.00002", "ETH": "0" } } });
+        assert_eq!(coinbase_price(&rates, "BTC"), Ok(d("50000")));
+        assert!(coinbase_price(&rates, "ETH").is_err());
+        assert!(coinbase_price(&rates, "XMR").is_err());
+    }
+
+    #[test]
+    fn sources_must_agree() {
+        let none = || Err("no price".to_string());
+        assert_eq!(agree(Ok(d("100")), Ok(d("109"))), Ok(d("100")));
+        assert!(agree(Ok(d("1")), Ok(d("100"))).is_err(), "a price that is wrong by far");
+        assert!(agree(Ok(d("100")), Ok(d("89"))).is_err());
+        assert_eq!(agree(Ok(d("100")), none()), Ok(d("100")));
+        assert_eq!(agree(none(), Ok(d("89"))), Ok(d("89")));
+        assert!(agree(none(), none()).is_err());
+    }
+
+    /// Many customers, many coins: one request to each source per currency and minute.
+    #[tokio::test]
+    async fn one_request_for_all_assets() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let calls = Arc::new(AtomicUsize::new(0));
+        let (a, b) = (calls.clone(), calls.clone());
+        let app = axum::Router::new()
+            .route(
+                "/api/v3/simple/price",
+                axum::routing::get(move || async move {
+                    a.fetch_add(1, Ordering::SeqCst);
+                    let now = chrono::Utc::now().timestamp();
+                    axum::Json(serde_json::json!({
+                        "bitcoin": { "eur": 60000, "last_updated_at": now },
+                        "monero": { "eur": 150, "last_updated_at": now },
+                        "tether": { "eur": 0.9, "last_updated_at": now },
+                    }))
+                }),
+            )
+            .route(
+                "/v2/exchange-rates",
+                axum::routing::get(move || async move {
+                    b.fetch_add(1, Ordering::SeqCst);
+                    axum::Json(serde_json::json!({ "data": { "rates": { "BTC": "0.0000166", "USDT": "0.01" } } }))
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let live = LiveRates::with_bases(&base, &base);
+        let (btc, xmr, usdt, eth) = tokio::join!(
+            live.price("bitcoin", "EUR"),
+            live.price("monero", "eur"),
+            live.price("tether", "eur"),
+            live.price("ethereum", "eur")
+        );
+        assert_eq!(btc.unwrap(), d("60000"));
+        assert_eq!(xmr.unwrap(), d("150"), "only one source has it");
+        assert!(usdt.is_err(), "0.9 against 100");
+        assert!(eth.is_err(), "no source has it");
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
     }
 
     #[tokio::test]

@@ -687,36 +687,56 @@ impl PgStore {
         Ok(())
     }
 
-    /// The nonce for the next transaction of an EVM hot address: the node's pending nonce, or one
-    /// more than the highest nonce that a payout or a sweep transaction that may still land holds.
+    /// The nonce for the next transaction of an EVM hot address: the first one from the node's pending nonce
+    /// that no payout or sweep transaction that may still land holds. A gap (a dropped transaction with
+    /// later ones behind it) is filled first, because the chain takes nothing after a gap.
     /// Payouts, sweeps and deploys all take it here, under [`PgStore::lock_evm_nonce`].
     pub async fn next_evm_nonce(conn: &mut PgConnection, network_id: i64, from_address: &str, pending: u64) -> Result<u64> {
-        let stored: Option<i64> = sqlx::query_scalar(
-            "SELECT GREATEST( \
-               (SELECT MAX(a.nonce) FROM payout_attempts a JOIN payouts p ON p.payout_id = a.payout_id \
-                WHERE a.network_id = $1 AND LOWER(a.from_address) = LOWER($2) \
-                  AND p.status IN ('signing', 'initiated', 'needs-review')), \
-               (SELECT MAX(nonce) FROM evm_txs \
-                WHERE network_id = $1 AND LOWER(from_address) = LOWER($2) AND status = 'broadcast'))",
+        let held: Vec<i64> = sqlx::query_scalar(
+            "SELECT nonce FROM ( \
+               SELECT a.nonce FROM payout_attempts a JOIN payouts p ON p.payout_id = a.payout_id \
+               WHERE a.network_id = $1 AND LOWER(a.from_address) = LOWER($2) \
+                 AND p.status IN ('signing', 'initiated', 'needs-review') \
+               UNION \
+               SELECT nonce FROM evm_txs \
+               WHERE network_id = $1 AND LOWER(from_address) = LOWER($2) AND status = 'broadcast') h \
+             WHERE nonce >= $3 ORDER BY nonce",
         )
         .bind(network_id)
         .bind(from_address)
-        .fetch_one(&mut *conn)
+        .bind(pending as i64)
+        .fetch_all(&mut *conn)
         .await?;
-        Ok(stored.map(|n| n as u64 + 1).unwrap_or(0).max(pending))
+        let mut next = pending;
+        for nonce in held {
+            if nonce as u64 != next {
+                break;
+            }
+            next += 1;
+        }
+        Ok(next)
     }
 
-    /// Highest nonce (EVM) or seqno (TON) stored for an address on a network by a payout that may still land.
-    pub async fn max_open_nonce(conn: &mut PgConnection, network_id: i64, from_address: &str) -> Result<Option<i64>> {
+    /// Highest seqno (TON) stored for an address on a network by another payout that may still land.
+    pub async fn max_open_nonce(conn: &mut PgConnection, network_id: i64, from_address: &str, payout_id: i64) -> Result<Option<i64>> {
         Ok(sqlx::query_scalar(
             "SELECT MAX(a.nonce) FROM payout_attempts a JOIN payouts p ON p.payout_id = a.payout_id \
              WHERE a.network_id = $1 AND LOWER(a.from_address) = LOWER($2) \
-               AND p.status IN ('signing', 'initiated', 'needs-review')",
+               AND p.status IN ('signing', 'initiated', 'needs-review') AND p.payout_id <> $3",
         )
         .bind(network_id)
         .bind(from_address)
+        .bind(payout_id)
         .fetch_one(&mut *conn)
         .await?)
+    }
+
+    /// Id of the newest signed transaction of a payout, inside the signing transaction.
+    pub async fn last_attempt_id(conn: &mut PgConnection, payout_id: i64) -> Result<Option<i64>> {
+        Ok(sqlx::query_scalar("SELECT MAX(payout_attempt_id) FROM payout_attempts WHERE payout_id = $1")
+            .bind(payout_id)
+            .fetch_one(conn)
+            .await?)
     }
 
     /// A node accepted the transaction: `initiated`.

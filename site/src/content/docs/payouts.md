@@ -58,7 +58,7 @@ When no USD rate is available, the payout waits for an approval. A project with 
 
 ## Address book
 
-The address book holds the approved destinations of the project. Only a project admin can change it, in the dashboard, with a fresh two-factor code. Each entry has a label (1 to 80 characters), a network, an address and an optional memo (up to 120 characters). An EVM address in mixed case must have a valid checksum.
+The address book holds the approved destinations of the project. Only a project admin can change it, in the dashboard, with a fresh two-factor code. Each entry has a label (1 to 80 characters), a network, an address and an optional memo (up to 120 characters, Tron and TON only). An EVM address in mixed case must have a valid checksum.
 
 API payouts can only go to addresses in the address book:
 
@@ -162,7 +162,7 @@ A two-factor code works one time. After 5 wrong codes, the user gets `429` for 1
 | `address` | yes | Destination. It must be in the address book |
 | `currency` | yes | Ticker, for example `usdttrc20` |
 | `amount` | yes | Amount in `currency`. It cannot have more decimals than the ticker |
-| `extra_id` | no | Memo, up to 120 characters. Turmite sends it as a comment on TON and as a memo on Tron |
+| `extra_id` | no | Memo, up to 120 characters, on Tron and TON only. Turmite sends it as a comment on TON and as a memo on Tron. On other networks the request gets `400` |
 | `ipn_callback_url` | no | URL that receives the webhooks of this payout |
 | `payout_description` | no | Text for your records, up to 500 characters |
 | `unique_external_id` | no | Your idempotency ID, up to 255 characters |

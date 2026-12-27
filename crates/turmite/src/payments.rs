@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::{
     app::App,
     db::{InvoiceRow, NewPayment, PaymentRow},
-    domain::AssetNetwork,
+    domain::{AssetNetwork, PaymentStatus},
     error::{Error, Result},
     events::DomainEvent,
     ids, rates,
@@ -374,13 +374,20 @@ pub async fn create_invoice(app: &App, project_id: i64, req: CreateInvoice) -> R
         .await
 }
 
-/// Payment for an invoice in `ticker`. Reuses the invoice's open payment in that currency.
+/// Payment for an invoice in `ticker`. Reuses the invoice's open payment in that currency. An invoice
+/// whose payment got funds has no second payment, so that the customer does not pay twice.
 pub async fn pay_invoice(app: &App, invoice: &InvoiceRow, ticker: &str, purchase_id: Option<String>) -> Result<PaymentRow> {
+    let latest = app.store.latest_payment_for_invoice(invoice.invoice_id).await?;
+    if let Some(p) = &latest
+        && (p.status == PaymentStatus::Finished || (p.actually_paid > Decimal::ZERO && !p.status.is_terminal()))
+    {
+        return Ok(p.clone());
+    }
     if invoice.expires_at < Utc::now() {
         return Err(Error::BadRequest("This invoice has expired.".into()));
     }
     let an = payable(app, invoice.project_id, ticker).await?;
-    if let Some(p) = app.store.latest_payment_for_invoice(invoice.invoice_id).await?
+    if let Some(p) = latest
         && p.asset_network_id == an.asset_network_id
         && !p.status.is_terminal()
         && p.expires_at > Utc::now()

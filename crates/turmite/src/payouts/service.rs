@@ -11,7 +11,7 @@ use crate::{
     domain::{AssetNetwork, Network},
     error::{Error, Result},
     payouts::{
-        PayoutStatus, approval, chain, check_family,
+        PayoutStatus, approval, chain, check_family, family_has_memo,
         limits::{Decision, PayoutLimits},
         notify_logged,
         rpc::Nodes,
@@ -114,6 +114,15 @@ pub async fn payout_asset(app: &App, project_id: i64, currency: &str) -> Result<
     Ok(an)
 }
 
+/// Refuse a memo on a network that cannot carry one: the recipient (an exchange, for example) would get the
+/// funds without it.
+fn check_memo(network: &Network, memo: Option<&str>) -> Result<()> {
+    if memo.is_some() && !family_has_memo(&network.family) {
+        return Err(Error::BadRequest(format!("{} has no memo. Remove it, or use another network.", network.name)));
+    }
+    Ok(())
+}
+
 struct Prepared {
     new: NewPayout,
     existing: Option<PayoutRow>,
@@ -156,6 +165,7 @@ async fn prepare(
             },
         }
     }
+    check_memo(network, extra_id.as_deref())?;
     to_base_units(w.amount, an.decimals as u32)?;
     let amount = w.amount.normalize();
     let amount_usd = usd_value(app, &an, amount).await;
@@ -556,6 +566,7 @@ pub async fn add_address(
     if memo.is_some_and(|m| m.len() > MAX_MEMO) {
         return Err(Error::BadRequest(format!("The memo is longer than {MAX_MEMO} characters.")));
     }
+    check_memo(&network, memo)?;
     let id = app.store.add_payout_address(project_id, network_id, label, &address, memo, Some(user_id)).await?;
     Ok((id, address))
 }

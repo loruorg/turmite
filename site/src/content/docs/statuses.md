@@ -54,6 +54,8 @@ any status except finished and refunded -> finished   Mark as paid
 finished, partially_paid, failed, expired with a deposit -> refunded   Mark as refunded
 ```
 
+An invoice whose payment got funds shows that payment. The customer cannot start a second one.
+
 After `finished`, a further deposit within one day after the window sends the `finished` webhook again with the new `actually_paid`. When the deposit is confirmed, the webhook comes again with the new `outcome_amount`.
 
 ### Expiry
