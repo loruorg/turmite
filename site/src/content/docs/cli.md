@@ -128,7 +128,7 @@ cd /opt/turmite
 sudo docker compose exec api turmite setup-link
 ```
 
-While no account exists, the `api` process writes one line to its log at start that names this command. With `--demo`, the line shows the link.
+While no account exists, the `api` process also writes the link to its log at start: `no account yet: open https://... to create the first account`. Use the log when your hosting panel gives no shell. Anyone who can read the log can take the root account until it exists.
 
 ## turmite user reset2fa
 

@@ -66,7 +66,7 @@ A copy of the database alone does not reveal TOTP secrets, IPN and webhook secre
 
 ## Accounts and sessions
 
-- The first account needs a setup code, which comes from `TURMITE_SECRET`. A stranger who finds a new server, for example in certificate transparency logs, cannot take the root account. See [CLI](/docs/cli/#turmite-setup-link).
+- The first account needs a setup code, which comes from `TURMITE_SECRET`. A stranger who finds a new server, for example in certificate transparency logs, cannot take the root account. The `api` log shows the link until the account exists, so protect the log. See [CLI](/docs/cli/#turmite-setup-link).
 - Passwords have at least 12 characters. They are hashed with Argon2id (64 MiB, 3 passes, 1 lane). At most four hashes run at one time, so a flood of logins cannot use all the memory.
 - Login is limited to 10 attempts a minute per IP address and per email. An IPv6 /64 network counts as one address. `POST /v1/auth` shares this limit.
 - Two-factor authentication (TOTP) is enrolled on the account page. When it is on, login needs a code.

@@ -191,11 +191,9 @@ async fn run(cli: Cli) -> turmite::Result<()> {
             let rates = demo.then(|| std::sync::Arc::new(turmite::rates::FixedRateProvider::demo()) as _);
             let app = App::start(config, Options { role: Some(role), demo, rates, ..Default::default() }).await?;
             if role.serves_http() && app.store.user_count().await? == 0 {
-                if demo {
-                    tracing::info!("demo mode: open {} to create the first account", turmite::auth::setup_link(&app.config));
-                } else {
-                    tracing::info!("no account yet: run `turmite setup-link` to get the link that creates the root account");
-                }
+                // Hosting panels show the log and give no shell, so the log has the link.
+                let link = turmite::auth::setup_link(&app.config);
+                tracing::info!("{}open {link} to create the first account", if demo { "demo mode: " } else { "no account yet: " });
             }
             if role.runs_worker() {
                 turmite::worker::spawn(app.clone());

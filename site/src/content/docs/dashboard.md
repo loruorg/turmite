@@ -21,7 +21,7 @@ The dashboard is at `/dashboard` under your site URL. The server renders every p
 
 After sign-in, Turmite opens your first project. An admin with no project goes to **New project**. A member with no project goes to **Account**.
 
-The setup page needs the code in the link and works only while the database has no users. After 10 wrong codes in 15 minutes, Turmite refuses more codes from that IP address. After the first account exists, sign in at `/dashboard/login`.
+The log of the `api` container shows the link too, until the account exists. The setup page needs the code in the link and works only while the database has no users. After 10 wrong codes in 15 minutes, Turmite refuses more codes from that IP address. After the first account exists, sign in at `/dashboard/login`.
 
 ## Pages
 

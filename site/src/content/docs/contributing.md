@@ -65,6 +65,13 @@ Report security problems in private. Do not open a public issue. See [Reporting 
 cargo test
 ```
 
+One test runs the checkout in a browser with JavaScript off. It needs Node.js:
+
+```bash
+(cd crates/turmite/tests/browser && npm ci && npx playwright install --only-shell chromium)
+cargo test --test browser -- --ignored
+```
+
 The tests need the PostgreSQL server from step 2. Each test makes its own database there. To use another server, set `TURMITE_TEST_PG=postgres://user:pass@host:port`. The default features build every chain, so the tests need no feature flag.
 
 The real-chain tests skip unless `TURMITE_TEST_CHAINS` names their chain (`bitcoin,monero`) or is `all`. They need the [local testnet stack](#local-testnet-stack).
