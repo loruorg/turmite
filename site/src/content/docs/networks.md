@@ -116,4 +116,4 @@ A deposit counts when it has the confirmation count of its network. A global adm
 - EVM: the deposit contract does not exist on the chain until the first sweep deploys it. The address can receive funds before that.
 - Tron: a deposit counts only when its block is solidified.
 - Solana: a `finalized` transaction counts as 32 confirmations. A `confirmed` transaction counts as 1 to 31.
-- TON: a block is final when the masterchain refers to it, and the node lists only such transactions. Thus a deposit counts as confirmed when the node lists it, and the default count is 1. Deposit addresses are wallets that are not yet deployed. Turmite shows them in the non-bounceable form (`UQ…` on mainnet, `0Q…` on testnet). The first sweep deploys the wallet.
+- TON: a block is final when the masterchain refers to it, and the node lists only such transactions. Thus a deposit counts as confirmed when the node lists it, and the default count is 1. Deposit addresses are wallets that are not yet deployed. Turmite shows them in the non-bounceable form (`UQ…` on mainnet, `0Q…` on testnet). A payment that bounces back to the sender does not count. The first sweep deploys the wallet.

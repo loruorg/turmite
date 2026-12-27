@@ -40,6 +40,8 @@ use crate::{
 const NANOTON_PER_TON: u64 = 1_000_000_000;
 /// Do not sweep balances that would mostly go to fees (0.01 TON).
 const MIN_SWEEP_NANOTON: u64 = 10_000_000;
+/// Newest transactions to read for a deposit address: the most that the API gives in one answer.
+const MAX_TRANSACTIONS: u32 = 100;
 /// Send all remaining balance (fees come out of the value).
 const MODE_CARRY_BALANCE: u8 = 128;
 /// The sender pays the forward fee on top of the value.
@@ -185,6 +187,7 @@ impl TonDriver {
 
     /// Send `nanoton` from a wallet given by its ed25519 secret (hex). For
     /// funding and tests; `version`/`wallet_id`/`workchain` describe the wallet.
+    #[allow(clippy::too_many_arguments)]
     pub async fn send_from_secret(
         &self,
         secret_hex: &str,
@@ -193,11 +196,12 @@ impl TonDriver {
         workchain: i32,
         to: &str,
         nanoton: u64,
+        bounce: bool,
     ) -> Result<String> {
         let wallet = secret_wallet(secret_hex, version, wallet_id, workchain)?;
         let (_, seqno, deployed) = self.wallet_state(&wallet.address.to_hex()).await?;
         let to = parse_address(to)?;
-        let msg = internal_message(&to, nanoton, None)?;
+        let msg = internal_message(&to, nanoton, None, bounce)?;
         self.send(&wallet, seqno, !deployed, vec![msg], vec![MODE_PAY_FEES_SEPARATELY]).await
     }
 
@@ -283,13 +287,28 @@ fn comment_body(text: &str) -> std::result::Result<ArcCell, TonCellError> {
     Ok(child.expect("at least one cell"))
 }
 
-/// A non-bounceable value transfer (int_msg_info), with an optional text comment.
-fn internal_message(to: &TonAddress, nanoton: u64, comment: Option<&str>) -> Result<ArcCell> {
+/// Nanoton that a transaction of a deposit address credits. A message with the bounce flag to a wallet that
+/// is not deployed comes in and goes back to its sender in the same transaction: it credits nothing.
+fn credited(tx: &Value) -> u64 {
+    // External messages (our own sweeps) have no source.
+    if tx.pointer("/in_msg/source").and_then(Value::as_str).unwrap_or_default().is_empty() {
+        return 0;
+    }
+    // A deposit wallet sends nothing in answer to a payment, only a bounce.
+    if tx.get("out_msgs").and_then(Value::as_array).is_some_and(|m| !m.is_empty()) {
+        return 0;
+    }
+    parse_u64(tx.pointer("/in_msg/value"))
+}
+
+/// A value transfer (int_msg_info), with an optional text comment. Without `bounce`, funds stay at a target
+/// that is not deployed.
+fn internal_message(to: &TonAddress, nanoton: u64, comment: Option<&str>, bounce: bool) -> Result<ArcCell> {
     let build = || -> std::result::Result<ArcCell, TonCellError> {
         let mut b = CellBuilder::new();
         b.store_bit(false)?; // internal message
         b.store_bit(true)?; // ihr_disabled
-        b.store_bit(false)?; // bounce: the target may be an undeployed wallet
+        b.store_bit(bounce)?;
         b.store_bit(false)?; // bounced
         b.store_address(&TonAddress::NULL)?; // src: set by the sender's wallet
         b.store_address(to)?;
@@ -353,13 +372,8 @@ impl PaymentDriver for TonDriver {
             return Err(Error::Driver("ton: jettons are not supported".into()));
         }
         let mut out = Vec::new();
-        for tx in self.transactions(address, 50).await? {
-            let Some(msg) = tx.get("in_msg") else { continue };
-            // External messages (our own sweeps) have no source.
-            if msg.get("source").and_then(Value::as_str).unwrap_or_default().is_empty() {
-                continue;
-            }
-            let value = parse_u64(msg.get("value"));
+        for tx in self.transactions(address, MAX_TRANSACTIONS).await? {
+            let value = credited(&tx);
             let hash = tx.pointer("/transaction_id/hash").and_then(Value::as_str).unwrap_or_default();
             if value == 0 || hash.is_empty() {
                 continue;
@@ -398,7 +412,7 @@ impl PaymentDriver for TonDriver {
         let mut msgs = Vec::new();
         let mut modes = Vec::new();
         let memo = req.to_extra_id.as_deref().or(w.address_extra_id.as_deref());
-        msgs.push(internal_message(&parse_address(&req.to_address)?, 0, memo)?);
+        msgs.push(internal_message(&parse_address(&req.to_address)?, 0, memo, false)?);
         modes.push(MODE_CARRY_BALANCE);
         let msg_hash = self.send(&wallet, seqno, !deployed, msgs, modes).await?;
 
@@ -513,6 +527,18 @@ mod tests {
             assert!(check_zerostate(other, true).is_ok(), "{other} on testnet");
         }
         assert!(check_zerostate(MAINNET_ZEROSTATE, true).is_err());
+    }
+
+    #[test]
+    fn a_bounced_payment_credits_nothing() {
+        use serde_json::json;
+        let paid = json!({ "in_msg": { "source": "EQpayer", "value": "1000000000" }, "out_msgs": [] });
+        assert_eq!(credited(&paid), 1_000_000_000);
+        let bounced = json!({ "in_msg": { "source": "EQpayer", "value": "1000000000" },
+            "out_msgs": [{ "destination": "EQpayer", "value": "999600000" }] });
+        assert_eq!(credited(&bounced), 0);
+        let sweep = json!({ "in_msg": { "source": "", "value": "0" }, "out_msgs": [{ "destination": "EQcold", "value": "990000000" }] });
+        assert_eq!(credited(&sweep), 0);
     }
 
     #[test]
