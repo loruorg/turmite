@@ -11,9 +11,6 @@ dist
 deploy/testnets/.env
 deploy/testnets/ton/testnet.json
 
-# Claude Code session-recovery state
-HANDOFF.md
-
 # Agent worktrees
 .claude/
 __pycache__
