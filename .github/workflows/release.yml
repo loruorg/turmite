@@ -34,10 +34,15 @@ jobs:
         run: |
           tag=${TAG#v}
           crate=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/turmite/Cargo.toml | head -n 1)
-          if [ "$tag" != "$crate" ]; then
-            echo "tag $TAG does not match crates/turmite version $crate" >&2
-            exit 1
-          fi
+          sdk=$(jq -r .version sdk/typescript/package.json)
+          plugin=$(sed -n 's/^ \* Version: *//p' plugins/woocommerce/turmite.php | tr -d " ")
+          stable=$(sed -n 's/^Stable tag: *//p' plugins/woocommerce/readme.txt)
+          for v in "$crate" "$sdk" "$plugin" "$stable"; do
+            if [ "$tag" != "$v" ]; then
+              echo "tag $TAG does not match: server $crate, SDK $sdk, plugin $plugin, plugin readme $stable" >&2
+              exit 1
+            fi
+          done
           echo "version=$tag" >> "$GITHUB_OUTPUT"
           case $tag in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
 
@@ -71,6 +76,7 @@ jobs:
             ${{ env.GHCR_IMAGE }}
           tags: |
             type=semver,pattern={{version}},value=${{ env.TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
             type=raw,value=latest,enable=${{ needs.version.outputs.prerelease == 'false' }}
       # The Dockerfile cross-compiles, so arm64 needs no emulation.
       - id: build
@@ -91,6 +97,18 @@ jobs:
           subject-name: index.docker.io/${{ env.IMAGE }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+      - name: Docker Hub page
+        if: needs.version.outputs.prerelease == 'false'
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          jwt=$(jq -n '{username: env.HUB_USER, password: env.HUB_TOKEN}' |
+            curl -fsS -H 'content-type: application/json' -d @- https://hub.docker.com/v2/users/login | jq -r .token)
+          echo "::add-mask::$jwt"
+          jq -n --rawfile page deploy/dockerhub.md '{full_description: $page}' |
+            curl -fsS -X PATCH -H "authorization: JWT $jwt" -H 'content-type: application/json' -d @- \
+              "https://hub.docker.com/v2/repositories/$IMAGE/" >/dev/null
 
   plugin:
     needs: version
@@ -108,6 +126,10 @@ jobs:
   sdk:
     needs: version
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # npm trusted publishing: npm checks this workflow, so there is no token.
+      id-token: write
     defaults:
       run:
         working-directory: sdk/typescript
@@ -126,6 +148,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm pack --pack-destination dist-pack
+      - name: Publish to npm
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          NPM_TAG: ${{ needs.version.outputs.prerelease == 'true' && 'next' || 'latest' }}
+        run: |
+          if npm view "@turmite/sdk@$VERSION" version >/dev/null 2>&1; then
+            echo "@turmite/sdk@$VERSION is on npm already"
+          else
+            npm publish dist-pack/*.tgz --access public --provenance --tag "$NPM_TAG"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: sdk
