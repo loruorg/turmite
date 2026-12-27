@@ -216,6 +216,25 @@ async fn btc_watch_only_payment_lands_in_the_merchant_wallet() {
     }
     assert_eq!(got, amount, "the merchant's wallet received the payment");
 
+    // Another node after a failover has no wallet, no label and no address range of this shop. It must find a
+    // deposit to any address that Turmite handed out. A new project id gives a new wallet on this node.
+    let driver = t.app.drivers().get("bitcoin").unwrap();
+    let desc = turmite::chains::btc::receive_descriptor(&tpub);
+    let far = node.call(None, "deriveaddresses", json!([desc, [1200, 1200]])).await[0].as_str().unwrap().to_string();
+    node.call(Some(PAYER), "sendtoaddress", json!([far, "0.5"])).await;
+    node.mine(1).await;
+    let other = turmite::chains::driver::WalletContext {
+        project_id: i64::from(uuid::Uuid::new_v4().as_fields().0) + 1_000_000,
+        xpub: Some(tpub.clone()),
+        next_index: 1201,
+        created_at: Some(chrono::Utc::now() - chrono::Duration::hours(1)),
+        ..Default::default()
+    };
+    let seen = driver.observe(&other, &far, None, &turmite::chains::AssetContext::native(8)).await.unwrap();
+    assert_eq!((seen.len(), seen[0].amount), (1, "0.5".parse().unwrap()));
+    assert!(seen[0].confirmations >= 1);
+    let _ = node.try_call(None, "unloadwallet", json!([turmite::chains::btc::wallet_name(other.project_id), false])).await;
+
     // The next payment gets the next receive address.
     let p2 = create(&t, &key).await;
     assert_eq!(p2["pay_address"].as_str(), Some(own[1].as_str()));

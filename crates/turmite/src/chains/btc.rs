@@ -9,7 +9,10 @@
 //! A deposit that leaves the mempool without a confirmation (replaced or evicted) is
 //! reported with `confirmations = -1`; the store then stops counting it.
 
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    time::Duration,
+};
 
 use async_trait::async_trait;
 use rust_decimal::Decimal;
@@ -48,6 +51,8 @@ pub struct BtcDriver {
     password: Option<String>,
     /// Project wallets that are loaded and watch the xpub, with the end of the watched range.
     ready: std::sync::Mutex<HashMap<i64, (String, u64)>>,
+    /// Deposit addresses that have their label on this node.
+    labelled: std::sync::Mutex<HashSet<String>>,
     /// One wallet setup at a time.
     setup: tokio::sync::Mutex<()>,
     unconfirmed: Unconfirmed,
@@ -65,8 +70,9 @@ impl RpcError {
 }
 
 impl BtcDriver {
-    /// Connect to bitcoind and load the project wallets it has on disk.
-    pub async fn connect(base_url: &str, user: Option<String>, password: Option<String>) -> Result<Self> {
+    /// Connect to bitcoind and load the project wallets it has on disk. Refuses a node on another
+    /// network than the mode's: a test chain can be longer than the main chain and win the failover.
+    pub async fn connect(base_url: &str, user: Option<String>, password: Option<String>, testnet: bool) -> Result<Self> {
         let client = reqwest::Client::builder().timeout(Duration::from_secs(120)).build().map_err(|e| Error::Internal(e.to_string()))?;
         let driver = Self {
             client,
@@ -74,10 +80,12 @@ impl BtcDriver {
             user,
             password,
             ready: Default::default(),
+            labelled: Default::default(),
             setup: Default::default(),
             unconfirmed: Default::default(),
         };
-        driver.node("getblockchaininfo", json!([])).await?;
+        let info = driver.node("getblockchaininfo", json!([])).await?;
+        check_chain(info["chain"].as_str().unwrap_or_default(), testnet)?;
         if let Ok(dir) = driver.node("listwalletdir", json!([])).await {
             let names = dir["wallets"].as_array().into_iter().flatten().filter_map(|w| w["name"].as_str());
             for name in names.filter(|n| n.starts_with("turmite-p")) {
@@ -199,7 +207,9 @@ impl BtcDriver {
                 break end;
             }
             let end = (index + LOOKAHEAD).max(current.unwrap_or(0));
-            let timestamp = import_timestamp(current.is_some(), w.created_at);
+            // The wallet watches every address that Turmite handed out: nothing old to scan.
+            let complete = current.is_some_and(|end| end + 1 >= w.next_index);
+            let timestamp = import_timestamp(complete, w.created_at);
             let import = json!([[{ "desc": desc, "active": true, "range": [0, end], "timestamp": timestamp, "internal": false }]]);
             let error = match self.wallet(w.project_id, "importdescriptors", import).await {
                 Ok(res) if res[0]["success"].as_bool() == Some(true) => {
@@ -221,8 +231,23 @@ impl BtcDriver {
             }
             tokio::time::sleep(Duration::from_millis(250)).await;
         };
+        // Until its scan ends, the wallet does not list every deposit.
+        if self.wallet(w.project_id, "getwalletinfo", json!([])).await?["scanning"].is_object() {
+            return Err(Error::Driver("bitcoind: the watch-only wallet still scans the chain".into()));
+        }
         self.ready.lock().unwrap_or_else(|e| e.into_inner()).insert(w.project_id, (xpub.to_string(), end));
         Ok(desc)
+    }
+
+    /// Label a deposit address with itself. `observe` lists by label, and a node that did not hand out the
+    /// address (after a failover) has no label for it.
+    async fn label(&self, project_id: i64, address: &str) -> Result<()> {
+        if self.labelled.lock().unwrap_or_else(|e| e.into_inner()).contains(address) {
+            return Ok(());
+        }
+        self.wallet(project_id, "setlabel", json!([address, address])).await?;
+        self.labelled.lock().unwrap_or_else(|e| e.into_inner()).insert(address.to_string());
+        Ok(())
     }
 
     /// End of the range the wallet watches for `desc`, if it has the descriptor.
@@ -303,7 +328,7 @@ impl PaymentDriver for BtcDriver {
         let desc = self.ensure(w, derivation_index).await?;
         let res = self.node("deriveaddresses", json!([desc, [derivation_index, derivation_index]])).await?;
         let address = res[0].as_str().ok_or_else(|| Error::Driver("deriveaddresses: no address".into()))?.to_string();
-        self.wallet(w.project_id, "setlabel", json!([address, address])).await?;
+        self.label(w.project_id, &address).await?;
         Ok(DerivedAddress { address, payin_extra_id: None, derivation_index })
     }
 
@@ -317,7 +342,8 @@ impl PaymentDriver for BtcDriver {
         if !asset.is_native() {
             return Err(Error::Driver("bitcoin: token assets are not supported".into()));
         }
-        self.ensure(w, 0).await?;
+        self.ensure(w, w.next_index).await?;
+        self.label(w.project_id, address).await?;
         let entries = self.wallet(w.project_id, "listtransactions", json!([address, 1000, 0, true])).await?;
         let mut out = Vec::new();
         for e in entries.as_array().into_iter().flatten() {
@@ -396,11 +422,19 @@ fn btc_amount(v: &Value) -> Decimal {
     v.as_f64().and_then(Decimal::from_f64_retain).map(|d| d.round_dp(8).normalize()).unwrap_or(Decimal::ZERO)
 }
 
+/// Mainnet mode accepts only the main chain. Testnet mode accepts every test chain.
+fn check_chain(chain: &str, testnet: bool) -> Result<()> {
+    if (chain == "main") == testnet {
+        let mode = if testnet { "testnet" } else { "mainnet" };
+        return Err(Error::Driver(format!("bitcoin: this node is on the chain `{chain}`, but this install is in {mode} mode")));
+    }
+    Ok(())
+}
+
 /// The `timestamp` of a descriptor import: the node rescans the blocks after it.
-/// A descriptor that the wallet does not have yet (a new wallet, or another node after a
-/// failover) scans from when the project wallet was saved, so the node finds the earlier
-/// deposits. A longer range of a known descriptor adds only addresses that Turmite did not
-/// hand out yet, so it scans nothing old.
+/// A wallet that does not watch every address that Turmite handed out (a new wallet, or another
+/// node after a failover) scans from when the project wallet was saved, so the node finds the
+/// earlier deposits. Else the longer range adds only new addresses, so it scans nothing old.
 fn import_timestamp(known: bool, wallet_created: Option<chrono::DateTime<chrono::Utc>>) -> Value {
     match wallet_created {
         Some(t) if !known => json!(t.timestamp().max(1)),
@@ -586,6 +620,17 @@ mod tests {
         assert_eq!(import_timestamp(false, Some(created)), json!(1_790_000_000));
         assert_eq!(import_timestamp(true, Some(created)), json!("now"), "a longer range scans nothing old");
         assert_eq!(import_timestamp(false, None), json!("now"), "a key check before the wallet is saved");
+    }
+
+    #[test]
+    fn the_chain_must_match_the_mode() {
+        assert!(check_chain("main", false).is_ok());
+        for test in ["test", "testnet4", "signet", "regtest"] {
+            assert!(check_chain(test, true).is_ok(), "{test}");
+            assert!(check_chain(test, false).is_err(), "{test} on mainnet");
+        }
+        assert!(check_chain("main", true).is_err());
+        assert!(check_chain("", false).is_err());
     }
 
     #[test]
