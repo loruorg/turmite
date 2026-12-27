@@ -8,6 +8,7 @@ import * as fontkit from 'fontkit';
 import wawoff2 from 'wawoff2';
 import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
+import { SHADE, VIEWS, faces, groundMatrix, makeCells } from '../src/lib/cells.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
@@ -37,8 +38,10 @@ function n(v) {
 const interWoff2 = path.join(root, 'scripts/fonts/inter-latin-wght-normal.woff2');
 const interTtf = Buffer.from(await wawoff2.decompress(fs.readFileSync(interWoff2)));
 const inter = fontkit.create(interTtf);
-function textPath(str, { weight = 600, size = 100, x = 0, y = 0, tracking = -0.025 } = {}) {
-  const f = inter.getVariation({ wght: weight });
+// Inter with its optical size axis, for large text.
+const interDisplay = fontkit.create(Buffer.from(await wawoff2.decompress(fs.readFileSync(path.join(root, 'scripts/fonts/inter-latin-opsz-normal.woff2')))));
+function textPath(str, { weight = 600, size = 100, x = 0, y = 0, tracking = -0.025, display = false } = {}) {
+  const f = display ? interDisplay.getVariation({ wght: weight, opsz: 32 }) : inter.getVariation({ wght: weight });
   const scale = size / f.unitsPerEm;
   const run = f.layout(str);
   let cx = 0;
@@ -114,54 +117,24 @@ fs.writeFileSync(path.join(pub, 'apple-touch-icon.png'), png(touchSvg, 180));
 fs.writeFileSync(path.join(pub, 'og.png'), await sharp(png(ogSvg(), 1200, '#fff')).png({ compressionLevel: 9, palette: true }).toBuffer());
 
 function ogSvg() {
-  const W = 1200, H = 630, M = 80;
-  // Langton's ant after the highway forms. Mirrored, so the highway leaves the image at the lower right.
-  const cells = langton(11200);
-  const cs = 7;
-  const xs = cells.map((c) => -c[0]), ys = cells.map((c) => c[1]);
-  const minX = Math.min(...xs), minY = Math.min(...ys);
-  const gx = 760, gy = 70;
-  let antD = '';
-  for (const [x0, y] of cells) {
-    const x = -x0;
-    antD += `M${gx + (x - minX) * cs} ${gy + (y - minY) * cs}h${cs - 1}v${cs - 1}h${-(cs - 1)}z`;
-  }
+  const W = 1200, H = 630, M = 72;
+  // The QR code of the home page, seen from the side. It leaves the image on the right.
+  const view = { ...VIEWS[0], cell: 0.88 };
+  const { top, x, z } = faces(makeCells().qr, view);
+  const unit = 16.4;
   const wmSize = 44;
   const wmCap = wmSize * (1490 / 2048);
-  const wmMarkW = wmCap;
-  const wm = textPath('turmite', { size: wmSize, x: M + wmMarkW * 1.34, y: M + wmCap });
-  const h1a = textPath('Self-hosted crypto', { size: 68, weight: 650, x: M, y: 318, tracking: -0.035 });
-  const h1b = textPath('payment gateway.', { size: 68, weight: 650, x: M, y: 396, tracking: -0.035 });
-  const sub = textPath('Free and open source. Runs on your own server.', { size: 28, weight: 450, x: M, y: 466, tracking: -0.01 });
-  const url = textPath('turmite.com', { size: 24, weight: 550, x: M, y: H - M + 8, tracking: 0 });
+  const wm = textPath('turmite', { size: wmSize, x: M + wmCap * 1.34, y: M + wmCap });
+  const lines = ['Crypto', 'payments', 'on your own', 'server.'].map((t, i) => textPath(t, { size: 78, weight: 640, x: M, y: 228 + i * 80, tracking: 0, display: true }).d);
+  const sub = textPath('Free and open source. No fee, no account.', { size: 26, weight: 450, x: M, y: H - M, tracking: 0 });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <rect width="${W}" height="${H}" fill="#fff"/>
-<path fill="#000" d="${markPath(M, M, wmMarkW / SIZE)}"/>
+<g transform="translate(925 315) scale(${unit}) ${groundMatrix(view)}"><path fill="${SHADE.x}" d="${x}"/><path fill="${SHADE.z}" d="${z}"/><path fill="${SHADE.top}" d="${top}"/></g>
+<path fill="#000" d="${markPath(M, M, wmCap / SIZE)}"/>
 <path fill="#000" d="${wm.d}"/>
-<path fill="#000" d="${h1a.d}${h1b.d}"/>
+<path fill="#000" d="${lines.join('')}"/>
 <path fill="#555" d="${sub.d}"/>
-<path fill="#000" d="${url.d}"/>
-<path fill="#000" d="${antD}"/>
 </svg>`;
-}
-
-function langton(steps) {
-  const black = new Set();
-  let x = 0, y = 0, d = 0;
-  const dx = [0, 1, 0, -1], dy = [-1, 0, 1, 0];
-  for (let s = 0; s < steps; s++) {
-    const k = x + ',' + y;
-    if (black.has(k)) {
-      d = (d + 3) % 4;
-      black.delete(k);
-    } else {
-      d = (d + 1) % 4;
-      black.add(k);
-    }
-    x += dx[d];
-    y += dy[d];
-  }
-  return [...black].map((k) => k.split(',').map(Number));
 }
 
 if (previewDir) {

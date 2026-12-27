@@ -1,6 +1,6 @@
 // Sidebar order. Each slug is a file in src/content/docs/<slug>.md ("index" is /docs/).
 export const docsNav: { section: string; items: string[] }[] = [
-  { section: 'Start', items: ['index', 'quick-start', 'install', 'first-payment', 'migrate'] },
+  { section: 'Start', items: ['index', 'quick-start', 'install', 'panels', 'first-payment', 'migrate'] },
   {
     section: 'Integrate',
     items: [
