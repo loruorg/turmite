@@ -232,7 +232,7 @@ code.sel::selection,code.sel ::selection{background:var(--accent);color:var(--ac
 [data-logo=circle]{--r-logo:50%}
 /* wide: the image alone. The name stays for screen readers. */
 [data-logo=wide] .logo:not(.logo-initial){width:auto;max-width:100%;border:0;border-radius:0;background:none}
-[data-logo=wide] .logo:not(.logo-initial) img{width:auto;max-width:100%}
+[data-logo=wide] .logo:not(.logo-initial) img{width:auto;height:var(--logo);max-width:100%}
 [data-logo=wide] .logo:not(.logo-initial)+.store-name{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
 [data-align=center] .store{flex-direction:column;text-align:center}
 [data-align=center] .store-name{max-width:100%}
