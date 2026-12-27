@@ -203,6 +203,16 @@ pub async fn key_by_id(app: &App, hot_wallet_id: i64) -> Result<HotKey> {
     Ok(HotKey { hot_wallet_id: r.get("hot_wallet_id"), family: r.get("family"), address: r.get("address"), secret: identity.decrypt(&ct)? })
 }
 
+/// Unlock the hot key of an address, also when no project uses it any more. Worker only.
+pub async fn key_by_address(app: &App, family: &str, address: &str) -> Result<HotKey> {
+    let id: Option<i64> = sqlx::query_scalar("SELECT hot_wallet_id FROM hot_wallets WHERE family = $1 AND LOWER(address) = LOWER($2)")
+        .bind(family)
+        .bind(address)
+        .fetch_optional(&app.store.pool)
+        .await?;
+    key_by_id(app, id.ok_or(Error::NotFound)?).await
+}
+
 /// Unlock the hot key a project uses for a family. Worker only.
 pub async fn key_for_project(app: &App, project_id: i64, family: &str) -> Result<Option<HotKey>> {
     let row = sqlx::query(

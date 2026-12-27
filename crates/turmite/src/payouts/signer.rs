@@ -3,7 +3,8 @@
 //!
 //! - A refused broadcast does not fail the payout at once. After 2 minutes the payout fails only when no node
 //!   knows the transaction and, where transactions expire, only when it can no longer land.
-//! - EVM: a transaction that waits in the mempool is signed again with the same nonce and higher fees.
+//! - EVM: a transaction that waits in the mempool, or that the nodes dropped in a fee spike, is signed again with
+//!   the same nonce and higher fees.
 //! - Solana, Tron, TON: an expired transaction that no node knows is signed again.
 //! - When the nonce is used but by no transaction we know, the payout is `needs-review` after 30 minutes.
 
@@ -271,6 +272,11 @@ async fn refused(app: &App, c: &Ctx, p: &PayoutRow, a: &AttemptRow, msg: &str) -
         && c.chain.bump_after_secs().is_some()
     {
         return app.store.defer_payout(p.payout_id, None, 30).await;
+    }
+    // A node took it before, then the nodes dropped it (a fee spike) and refuse the same bytes now. Another node of
+    // the network can still have it, so the payout must not fail: only a transaction with the same nonce is safe.
+    if a.broadcast_at.is_some() && !c.chain.expires() {
+        return Box::pin(resign(app, c, p, SignMode::Bump(a))).await;
     }
     let first = p.refused_at.unwrap_or_else(Utc::now);
     if (Utc::now() - first).num_seconds() < REFUSAL_GRACE_SECS {

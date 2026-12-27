@@ -6,7 +6,7 @@ use rust_decimal::Decimal;
 use sqlx::{PgConnection, Row, postgres::PgRow};
 
 use super::PgStore;
-use crate::error::Result;
+use crate::error::{Error, Result};
 
 #[derive(Clone, Debug)]
 pub struct EvmDepositRow {
@@ -25,6 +25,25 @@ pub struct EvmScanRow {
 }
 
 #[derive(Clone, Debug)]
+pub struct EvmCall {
+    pub to: String,
+    pub data: Vec<u8>,
+    pub gas_limit: i64,
+}
+
+/// One signed form of a sweep transaction.
+#[derive(Clone, Debug)]
+pub struct EvmAttempt {
+    pub evm_tx_attempt_id: i64,
+    pub txid: String,
+    pub raw_tx: Vec<u8>,
+    pub max_fee: u128,
+    pub priority: u128,
+    /// It only uses the nonce: the sweep does not happen.
+    pub cancels: bool,
+}
+
+#[derive(Clone, Debug)]
 pub struct EvmTxRow {
     pub evm_tx_id: i64,
     pub network_id: i64,
@@ -33,7 +52,10 @@ pub struct EvmTxRow {
     pub factory: String,
     pub cold_wallet: String,
     pub from_address: Option<String>,
+    pub nonce: Option<i64>,
     pub txid: Option<String>,
+    /// Recipient, data and gas limit of the transaction, to sign it again.
+    pub call: Option<EvmCall>,
     pub salts: i32,
     pub gas_used: Option<i64>,
     pub fee_wei: Option<String>,
@@ -70,9 +92,12 @@ pub struct EvmSweepRow {
     pub from_address: String,
     pub contract_address: Option<String>,
     pub decimals: i32,
+    pub amount: Decimal,
+    pub coingecko_id: Option<String>,
 }
 
-const TX_COLS: &str = "evm_tx_id, network_id, project_id, kind, factory, cold_wallet, from_address, txid, salts, gas_used, \
+const TX_COLS: &str = "evm_tx_id, network_id, project_id, kind, factory, cold_wallet, from_address, nonce, txid, salts, gas_used, \
+    call_to, call_data, gas_limit, \
     fee_wei::text AS fee_wei, status, last_error, created_at, updated_at";
 
 fn tx_from_row(r: &PgRow) -> EvmTxRow {
@@ -84,7 +109,12 @@ fn tx_from_row(r: &PgRow) -> EvmTxRow {
         factory: r.get("factory"),
         cold_wallet: r.get("cold_wallet"),
         from_address: r.get("from_address"),
+        nonce: r.get("nonce"),
         txid: r.get("txid"),
+        call: match (r.get("call_to"), r.get("call_data"), r.get("gas_limit")) {
+            (Some(to), Some(data), Some(gas_limit)) => Some(EvmCall { to, data, gas_limit }),
+            _ => None,
+        },
         salts: r.get("salts"),
         gas_used: r.get("gas_used"),
         fee_wei: r.get("fee_wei"),
@@ -253,15 +283,6 @@ impl PgStore {
         Ok(rows.iter().map(tx_from_row).collect())
     }
 
-    pub async fn evm_tx_by_txid(&self, network_id: i64, txid: &str) -> Result<Option<EvmTxRow>> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!("SELECT {TX_COLS} FROM evm_txs WHERE network_id = $1 AND txid = $2")))
-            .bind(network_id)
-            .bind(txid)
-            .fetch_optional(&self.pool)
-            .await?;
-        Ok(row.as_ref().map(tx_from_row))
-    }
-
     /// True when a deployment of this factory is queued or broadcast on the network. A
     /// queued deployment that failed to send stays queued and is sent again: a sweep must
     /// not deploy the factory a second time meanwhile.
@@ -346,8 +367,9 @@ impl PgStore {
     /// Open sweep rows of a flush transaction.
     pub async fn evm_sweeps_for_tx(conn: &mut PgConnection, network_id: i64, txid: &str) -> Result<Vec<EvmSweepRow>> {
         let rows = sqlx::query(
-            "SELECT s.sweep_id, s.payment_id, s.from_address, an.contract_address, an.decimals FROM sweeps s \
+            "SELECT s.sweep_id, s.payment_id, s.from_address, s.amount, an.contract_address, an.decimals, a.coingecko_id FROM sweeps s \
              JOIN asset_network an ON an.asset_network_id = s.asset_network_id \
+             JOIN asset a ON a.asset_id = an.asset_id \
              WHERE s.network_id = $1 AND s.txid = $2 AND s.status = 'broadcast' ORDER BY s.sweep_id",
         )
         .bind(network_id)
@@ -362,8 +384,101 @@ impl PgStore {
                 from_address: r.get("from_address"),
                 contract_address: r.get("contract_address"),
                 decimals: r.get("decimals"),
+                amount: r.get("amount"),
+                coingecko_id: r.get("coingecko_id"),
             })
             .collect())
+    }
+
+    /// The signed forms of a transaction, oldest first. Rows of 0.1.0 have none.
+    pub async fn evm_attempts(conn: &mut PgConnection, evm_tx_id: i64) -> Result<Vec<EvmAttempt>> {
+        let rows = sqlx::query(
+            "SELECT evm_tx_attempt_id, txid, raw_tx, max_fee::text AS max_fee, priority::text AS priority, cancels \
+             FROM evm_tx_attempts WHERE evm_tx_id = $1 ORDER BY evm_tx_attempt_id",
+        )
+        .bind(evm_tx_id)
+        .fetch_all(conn)
+        .await?;
+        let number = |r: &PgRow, k: &str| r.get::<String, _>(k).parse::<u128>().map_err(|e| Error::Internal(format!("{k}: {e}")));
+        rows.iter()
+            .map(|r| {
+                Ok(EvmAttempt {
+                    evm_tx_attempt_id: r.get("evm_tx_attempt_id"),
+                    txid: r.get("txid"),
+                    raw_tx: r.get("raw_tx"),
+                    max_fee: number(r, "max_fee")?,
+                    priority: number(r, "priority")?,
+                    cancels: r.get("cancels"),
+                })
+            })
+            .collect()
+    }
+
+    pub async fn insert_evm_attempt(
+        conn: &mut PgConnection,
+        evm_tx_id: i64,
+        txid: &str,
+        raw_tx: &[u8],
+        (max_fee, priority): (u128, u128),
+        cancels: bool,
+    ) -> Result<()> {
+        sqlx::query(
+            "INSERT INTO evm_tx_attempts (evm_tx_id, txid, raw_tx, max_fee, priority, cancels) \
+             VALUES ($1,$2,$3,$4::numeric,$5::numeric,$6)",
+        )
+        .bind(evm_tx_id)
+        .bind(txid)
+        .bind(raw_tx)
+        .bind(max_fee.to_string())
+        .bind(priority.to_string())
+        .bind(cancels)
+        .execute(&mut *conn)
+        .await?;
+        sqlx::query("UPDATE evm_txs SET updated_at = now() WHERE evm_tx_id = $1").bind(evm_tx_id).execute(conn).await?;
+        Ok(())
+    }
+
+    /// The newest attempt of an open transaction, with the row locked. None when it is final.
+    pub async fn lock_open_evm_tx(conn: &mut PgConnection, evm_tx_id: i64) -> Result<Option<i64>> {
+        let open: Option<i64> =
+            sqlx::query_scalar("SELECT evm_tx_id FROM evm_txs WHERE evm_tx_id = $1 AND status = 'broadcast' FOR UPDATE")
+                .bind(evm_tx_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if open.is_none() {
+            return Ok(None);
+        }
+        Ok(sqlx::query_scalar("SELECT MAX(evm_tx_attempt_id) FROM evm_tx_attempts WHERE evm_tx_id = $1")
+            .bind(evm_tx_id)
+            .fetch_one(conn)
+            .await?)
+    }
+
+    /// Point a transaction and its open sweeps to another signed form of it.
+    pub async fn set_evm_txid(conn: &mut PgConnection, evm_tx_id: i64, network_id: i64, old: &str, new: &str) -> Result<()> {
+        sqlx::query("UPDATE evm_txs SET txid = $2 WHERE evm_tx_id = $1").bind(evm_tx_id).bind(new).execute(&mut *conn).await?;
+        sqlx::query("UPDATE sweeps SET txid = $3 WHERE network_id = $1 AND txid = $2 AND status = 'broadcast'")
+            .bind(network_id)
+            .bind(old)
+            .bind(new)
+            .execute(conn)
+            .await?;
+        Ok(())
+    }
+
+    /// True when a payout or another sweep transaction waits behind `nonce` of a hot address.
+    pub async fn evm_nonce_blocks(&self, network_id: i64, from_address: &str, nonce: i64) -> Result<bool> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM payout_attempts a JOIN payouts p ON p.payout_id = a.payout_id \
+                WHERE a.network_id = $1 AND LOWER(a.from_address) = LOWER($2) AND a.nonce > $3 AND p.status IN ('signing', 'initiated')) \
+              OR EXISTS (SELECT 1 FROM evm_txs WHERE network_id = $1 AND LOWER(from_address) = LOWER($2) AND nonce > $3 \
+                AND status = 'broadcast')",
+        )
+        .bind(network_id)
+        .bind(from_address)
+        .bind(nonce)
+        .fetch_one(&self.pool)
+        .await?)
     }
 
     /// Record the outcome of one sweep row. A confirmed amount adds to the payment's swept total;
@@ -439,23 +554,28 @@ impl PgStore {
         nonce: i64,
         txid: &str,
         salts: i32,
+        call: &EvmCall,
     ) -> Result<i64> {
         if let Some(id) = queued_id {
             sqlx::query(
-                "UPDATE evm_txs SET status = 'broadcast', from_address = $2, nonce = $3, txid = $4, updated_at = now() \
-                 WHERE evm_tx_id = $1",
+                "UPDATE evm_txs SET status = 'broadcast', from_address = $2, nonce = $3, txid = $4, call_to = $5, call_data = $6, \
+                   gas_limit = $7, updated_at = now() WHERE evm_tx_id = $1",
             )
             .bind(id)
             .bind(from_address)
             .bind(nonce)
             .bind(txid)
+            .bind(&call.to)
+            .bind(&call.data)
+            .bind(call.gas_limit)
             .execute(conn)
             .await?;
             return Ok(id);
         }
         Ok(sqlx::query_scalar(
-            "INSERT INTO evm_txs (network_id, project_id, kind, factory, cold_wallet, from_address, nonce, txid, salts, status) \
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'broadcast') RETURNING evm_tx_id",
+            "INSERT INTO evm_txs (network_id, project_id, kind, factory, cold_wallet, from_address, nonce, txid, salts, status, \
+               call_to, call_data, gas_limit) \
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'broadcast',$10,$11,$12) RETURNING evm_tx_id",
         )
         .bind(network_id)
         .bind(project_id)
@@ -466,6 +586,9 @@ impl PgStore {
         .bind(nonce)
         .bind(txid)
         .bind(salts)
+        .bind(&call.to)
+        .bind(&call.data)
+        .bind(call.gas_limit)
         .fetch_one(conn)
         .await?)
     }

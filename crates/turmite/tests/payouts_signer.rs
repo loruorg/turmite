@@ -238,6 +238,31 @@ async fn used_nonce_without_our_transaction_needs_review() {
 }
 
 #[tokio::test]
+async fn a_payout_that_the_nodes_dropped_in_a_fee_spike_does_not_fail() {
+    let (t, node, pid, uid) = setup().await;
+    let id = new_payout(&t, pid, uid).await;
+    assert_eq!(tick(&t, id).await.status, PayoutStatus::Initiated);
+    let first = t.app.store.payout_attempts(id).await.unwrap().remove(0);
+    {
+        let mut n = node.lock().unwrap();
+        n.dropped.push(first.txid.clone());
+        n.refuse = Some("max fee per gas less than block base fee".into());
+        // Above the cap: nothing better can be signed now.
+        n.more_fee = 2_000;
+    }
+    sql(&t, "UPDATE payouts SET refused_at = now() - interval '1 hour' WHERE payout_id = $1", id).await;
+    // Another node can still have it. `failed` would make the operator pay a second time.
+    assert_eq!(tick(&t, id).await.status, PayoutStatus::Initiated);
+    {
+        let mut n = node.lock().unwrap();
+        n.more_fee = 10;
+    }
+    tick(&t, id).await;
+    let all = t.app.store.payout_attempts(id).await.unwrap();
+    assert_eq!((all.len(), all[1].nonce), (2, first.nonce), "the same nonce: only one of them can land");
+}
+
+#[tokio::test]
 async fn a_gas_price_above_the_cap_waits() {
     let (t, node, pid, uid) = setup().await;
     node.lock().unwrap().more_fee = 2_000;
