@@ -59,7 +59,6 @@
     z-index: 20;
     margin-inline: calc(-1 * var(--space-5));
     background: var(--bg);
-    border-bottom: 1px solid var(--line);
   }
   .docs-menu summary {
     display: flex;
@@ -91,7 +90,6 @@
     max-height: calc(100dvh - var(--header-h) - 48px);
     overflow-y: auto;
     padding: var(--space-3) var(--space-5) var(--space-6);
-    border-top: 1px solid var(--line);
   }
   .docs-main {
     padding-top: var(--space-6);
@@ -101,22 +99,9 @@
 /* Page head */
 .doc-head {
   margin-bottom: var(--space-7);
-  padding-bottom: var(--space-6);
-  border-bottom: 1px solid var(--line);
-}
-.eyebrow {
-  display: inline-block;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: var(--space-4);
 }
 .doc-head h1 {
   font-size: clamp(2rem, 1.6rem + 1.6vw, 2.625rem);
-  letter-spacing: -0.032em;
   line-height: 1.1;
 }
 .doc-head .lead {
@@ -129,7 +114,7 @@
 .doc-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-5);
   margin-top: var(--space-5);
 }
 .doc-actions a,
@@ -138,21 +123,18 @@
   align-items: center;
   gap: 7px;
   height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  background: var(--bg);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--muted);
-  font: 500 0.8125rem/1 var(--sans);
+  font: 500 0.875rem/1 var(--sans);
   text-decoration: none;
   cursor: pointer;
-  transition:
-    color 120ms,
-    border-color 120ms;
+  transition: color 120ms;
 }
 .doc-actions a:hover,
 .doc-actions button:hover {
   color: var(--fg);
-  border-color: var(--fg);
 }
 .doc-actions svg {
   width: 15px;
@@ -170,14 +152,12 @@
 }
 .prose h2 {
   font-size: 1.5rem;
-  letter-spacing: -0.022em;
   line-height: 1.25;
   margin-top: 2.6em;
   padding-top: 0.2em;
 }
 .prose h3 {
   font-size: 1.1875rem;
-  letter-spacing: -0.015em;
   line-height: 1.3;
   margin-top: 2em;
 }
@@ -252,7 +232,6 @@
 .prose :not(pre) > code {
   padding: 0.12em 0.36em;
   background: var(--surface-2);
-  border: 1px solid var(--line);
   color: var(--fg);
   font-size: 0.84em;
   word-break: break-word;
@@ -262,17 +241,14 @@
 }
 .prose blockquote {
   margin: 1.5em 0 0;
-  padding: 0.25em 0 0.25em 1.1em;
-  border-left: 2px solid var(--fg);
+  padding: 1em 1.2em;
+  background: var(--surface);
   color: var(--text);
 }
 .prose hr {
   border: 0;
   border-top: 1px solid var(--line);
   margin: 2.5em 0;
-}
-.prose img {
-  border: 1px solid var(--line);
 }
 
 /* Tables */
@@ -316,7 +292,6 @@
   overflow-x: auto;
   font-size: 0.8125rem;
   line-height: 1.65;
-  border: 1px solid var(--line);
   tab-size: 2;
 }
 .prose pre code {
@@ -342,7 +317,6 @@
   background: var(--surface);
   font-family: var(--mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.04em;
   color: var(--faint);
   pointer-events: none;
   opacity: 0;
@@ -383,8 +357,6 @@
 /* Docs foot */
 .docs-foot {
   margin-top: var(--space-7);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-5);
@@ -463,8 +435,7 @@
 .search .results ul {
   list-style: none;
   margin: 0 0 4px 14px;
-  padding: 0 0 0 10px;
-  border-left: 1px solid var(--line);
+  padding: 0;
 }
 .search .results a {
   display: grid;

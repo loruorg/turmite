@@ -13,7 +13,10 @@ All files are in `public/`. Run `pnpm brand` to make them again from `scripts/br
 | `favicon.svg` | The mark on a 16 px pixel grid. Black, white when the browser UI is dark. |
 | `favicon.ico` | 16, 32 and 48 px, black. |
 | `apple-touch-icon.png` | 180 x 180, white mark on black. |
-| `og.png` | 1200 x 630 social image. |
+| `icon-512.png` | 512 x 512, white mark on black, for the schema. |
+| `og.png` | 1200 x 630 social image of the home page. |
+
+The other pages get a social image with their title at build time: `src/pages/og/`. Both use the drawing in `src/lib/og.mjs`.
 
 The binary embeds a copy of `logo.svg` in `crates/turmite/assets/`.
 
@@ -37,7 +40,7 @@ The binary embeds a copy of `logo.svg` in `crates/turmite/assets/`.
 
 ## Type
 
-- Inter (variable), self-hosted. Headings 650 to 660 weight, tracking -0.03 em to -0.05 em.
+- Inter (variable), self-hosted. Headings have weight 640 and no letter spacing.
 - JetBrains Mono (variable), self-hosted, for code, labels and numbers.
 
 ## Do not

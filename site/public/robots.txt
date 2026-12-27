@@ -1,4 +1,19 @@
 User-agent: *
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: meta-externalagent
+User-agent: meta-externalfetcher
+User-agent: facebookexternalhit
 Allow: /
 
-Sitemap: https://turmite.com/sitemap-index.xml
+Sitemap: https://turmite.com/sitemap.xml
+Sitemap: https://blog.turmite.com/sitemap.xml

@@ -9,12 +9,19 @@ import Code from '../components/home/Code.astro';
 import Dashboard from '../components/home/Dashboard.astro';
 import Questions from '../components/home/Questions.astro';
 import Install from '../components/home/Install.astro';
+import { questions } from '../lib/questions';
+import { faqPage, software, webPage } from '../lib/schema';
 import '../styles/home.css';
+
+const description =
+  'Turmite is a free, open source, self-hosted crypto payment gateway. Bitcoin, Monero, Ethereum, Base, Polygon, BNB Smart Chain, Tron, Solana and TON.';
+const faqs = questions.map(({ q, a }) => ({ q, a: a.replace(/ <a .*?<\/a>$/, '').replace(/<[^>]+>/g, '') }));
 ---
 
 <Base
   title="Turmite"
-  description="Turmite is a free, open source, self-hosted crypto payment gateway. Bitcoin, Monero, Ethereum, Base, Polygon, BNB Smart Chain, Tron, Solana and TON."
+  description={description}
+  schema={[webPage('/', 'Turmite: self-hosted crypto payment gateway', description), software(), faqPage('/', faqs)]}
 >
   <main id="main">
     <Story />

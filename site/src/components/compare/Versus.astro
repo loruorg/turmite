@@ -1,0 +1,26 @@
+---
+// The facts of Turmite and one other product, side by side.
+import { rows, type Competitor } from '../../lib/site';
+
+interface Props {
+  other: Competitor;
+}
+const { other } = Astro.props;
+---
+
+<table class="facts facts-two">
+  <thead>
+    <tr><td></td><th scope="col">Turmite</th><th scope="col">{other.name}</th></tr>
+  </thead>
+  <tbody>
+    {
+      rows(other).map(([label, ours, theirs]) => (
+        <tr>
+          <th scope="row">{label}</th>
+          <td>{ours}</td>
+          <td>{theirs}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

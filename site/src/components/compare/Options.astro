@@ -1,0 +1,38 @@
+---
+// Several products in one table. The row of Turmite comes first.
+import { competitor, us } from '../../lib/site';
+
+interface Props {
+  slugs: string[];
+}
+const items = [{ name: 'Turmite', ...us }, ...Astro.props.slugs.map(competitor)];
+const columns = [
+  ['price', 'Price'],
+  ['lightning', 'Lightning'],
+  ['monero', 'Monero'],
+  ['usdt', 'USDT'],
+  ['keys', 'Keys'],
+  ['server', 'What you run'],
+] as const;
+---
+
+<table class="facts facts-many">
+  <thead>
+    <tr>
+      <th scope="col">Product</th>
+      {columns.map(([, label]) => <th scope="col">{label}</th>)}
+    </tr>
+  </thead>
+  <tbody>
+    {
+      items.map((c) => (
+        <tr>
+          <th scope="row">{c.name}</th>
+          {columns.map(([key, label]) => (
+            <td data-label={label}>{c[key]}</td>
+          ))}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

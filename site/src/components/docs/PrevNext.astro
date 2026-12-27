@@ -42,13 +42,12 @@ const { prev, next } = Astro.props;
   .pn a {
     display: grid;
     gap: 2px;
-    padding: var(--space-4) var(--space-5);
-    border: 1px solid var(--line);
     text-decoration: none;
-    transition: border-color 120ms;
   }
-  .pn a:hover {
-    border-color: var(--fg);
+  .pn a:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
   .pn span {
     font-size: 0.8125rem;
