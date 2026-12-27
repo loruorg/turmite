@@ -5,27 +5,9 @@ description: Build Turmite from source, run the tests and send a pull request.
 
 Turmite is a community project. The code, the issues and the pull requests are on [GitHub](https://github.com/loruorg/turmite). Contributions are under the MIT license.
 
+[Architecture](/docs/architecture/#where-the-code-is) shows where the code is.
+
 Report security problems in private. Do not open a public issue. See [Reporting a vulnerability](/docs/report-vulnerability/).
-
-## Repository layout
-
-| Path | Contents |
-|---|---|
-| `crates/turmite/` | The library and the `turmite` binary (Rust 2024) |
-| `crates/turmite/src/http/` | Merchant API, checkout, dashboard, assets, middleware |
-| `crates/turmite/src/chains/` | One driver per chain family, the mock driver, the network catalog, node health and failover |
-| `crates/turmite/src/worker/` | Background loops: chain watching, sweeps, the EVM sweeper, the address pool |
-| `crates/turmite/src/payouts/` | Payouts: limits, approvals, signing per chain |
-| `crates/turmite/src/exchange/` | Pay with any coin through Trocador |
-| `crates/turmite/src/db/` | Database access, one file per area |
-| `crates/turmite/templates/` | Server-rendered templates: dashboard and checkout |
-| `crates/turmite/migrations/` | Database migrations |
-| `contracts/` | Foundry project: EVM `DepositFactory` and `DepositWallet` |
-| `sdk/typescript/` | `@turmite/sdk` |
-| `plugins/woocommerce/` | The WooCommerce plugin |
-| `deploy/` | Compose file, Caddyfile, `install.sh`, Kubernetes manifests, testnet stack |
-| `site/` | This website |
-| `openapi.yaml` | OpenAPI 3.1 description of the merchant API and the webhook payloads |
 
 ## Requirements
 
@@ -65,7 +47,7 @@ Report security problems in private. Do not open a public issue. See [Reporting 
 cargo test
 ```
 
-One test runs the checkout in a browser with JavaScript off. It needs Node.js:
+One test runs the checkout in a browser. It needs Node.js:
 
 ```bash
 (cd crates/turmite/tests/browser && npm ci && npx playwright install --only-shell chromium)
@@ -124,4 +106,13 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm build` writes the static site to `site/dist/` and builds the search index.
+Before you send a change, run the checks that CI runs:
+
+```bash
+pnpm check
+pnpm build
+pnpm seo
+pnpm check:docs
+```
+
+`pnpm check:docs` fails on a broken link or anchor, and on a variable or a `turmite` command in the docs that the code does not have.

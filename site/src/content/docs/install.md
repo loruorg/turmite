@@ -4,7 +4,7 @@ description: Install Turmite on a Linux server with the install script, set up D
 sidebarTitle: Install on a server
 ---
 
-This page installs Turmite on a Linux server with Docker Compose and Caddy. Caddy gets the TLS certificate automatically. At the end you have a running server, a root user and two-factor authentication.
+Install Turmite on an empty Linux server with one command. It starts PostgreSQL, Turmite and Caddy, which gets the TLS certificate. If the server already has a hosting panel or a reverse proxy, see [Dokploy and other panels](/docs/panels/).
 
 ## Requirements
 
@@ -13,7 +13,7 @@ This page installs Turmite on a Linux server with Docker Compose and Caddy. Cadd
 - `curl` and root access through `sudo`.
 - A host name for the server, for example `pay.example.com`.
 - Ports 80 and 443 open to the internet. Caddy uses them to get the certificate.
-- For mainnet: an SMTP account. Turmite sends payout approval codes by email.
+- For payouts on mainnet: an SMTP account. Turmite sends approval codes by email.
 
 Use a server that runs nothing else. A breach of another service on the same server can reach the hot wallets.
 
@@ -175,9 +175,9 @@ If a user loses the authenticator, an operator with shell access runs `turmite u
 
 Do these steps in this order:
 
-1. [Networks and nodes](/docs/nodes/): enable networks, add RPC nodes, check confirmations.
+1. [Networks and nodes](/docs/nodes/): add a node for each network.
 2. [Wallets per chain](/docs/wallets/): set where each network sends your funds.
-3. Hot wallets: add one for each network that needs gas for sweeps or payouts. See [Payouts](/docs/payouts/).
+3. [Hot wallets](/docs/hot-wallets/): add one for the fees on EVM, Tron and Solana.
 4. [Projects and checkout domains](/docs/projects/): set the branding and the return URL.
 5. [Accept your first payment](/docs/first-payment/): create an API key and connect your shop.
 6. [Keep the dashboard private](/docs/private-dashboard/).

@@ -69,7 +69,7 @@ console.log(payment.pay_address, payment.pay_amount);
 const latest = await turmite.getPayment(payment.payment_id);
 ```
 
-The server sends `payment_id` as a string in the `createPayment()` response and as a number in `getPayment()` and `listPayments()`. See [The payment object](/docs/merchant-api/#the-payment-object).
+The server sends `payment_id` as a string in the `createPayment()` response and as a number in `getPayment()` and `listPayments()`. See [Types of the two IDs](/docs/payment-object/#types-of-the-two-ids).
 
 ## Methods
 
@@ -95,7 +95,7 @@ The server sends `payment_id` as a string in the `createPayment()` response and 
 | `validateAddress(body)` | `POST /v1/payout/validate-address` |
 | `payoutFee({ currency, amount? })` | `GET /v1/payout/fee` |
 
-The field names are the same as in the API. See [Merchant API](/docs/merchant-api/).
+The field names are the same as in the API. See [Create payments and invoices](/docs/create-payments/).
 
 ## Payouts
 
@@ -105,13 +105,13 @@ The field names are the same as in the API. See [Merchant API](/docs/merchant-ap
 await turmite.auth('ops@example.com', password);
 const batch = await turmite.createPayout({
   withdrawals: [
-    { address: 'TQrZ9wBzhXnHdAdKwRBfdMH2RiTjH6yGtW', currency: 'usdttrc20', amount: '250.00', unique_external_id: 'refund-1042' },
+    { address: 'TBMspfKq6FS8hXjXbxmFrpiN8xXmreBSmP', currency: 'usdttrc20', amount: '250.00', unique_external_id: 'refund-1042' },
   ],
 });
 await turmite.verifyPayout(batch.id, totpCode);
 ```
 
-See [Payouts](/docs/payouts/).
+See [Payouts with the API](/docs/payouts-api/).
 
 ## Verify webhooks
 

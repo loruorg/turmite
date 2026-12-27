@@ -3,14 +3,16 @@ title: Upgrades
 description: Update Turmite to a new release, with a database dump before each upgrade.
 ---
 
-Turmite releases are on [GitHub](https://github.com/loruorg/turmite/releases). The image is `loruorg/turmite` on Docker Hub, tagged with each version. When update checks are on, admins see a banner in the dashboard when a new release exists. See [Update checks](#update-checks).
+One command makes a database dump, installs the new version and starts it. Admins see a banner in the dashboard when a new release exists.
 
 ## Before you upgrade
 
 1. Read the release notes on [GitHub Releases](https://github.com/loruorg/turmite/releases). Look for steps that the release needs.
 2. If the passphrase is not stored in `secrets/`, be ready to type it after the upgrade. See [Run without a stored passphrase](/docs/install/#run-without-a-stored-passphrase).
 
-Payouts in `signing` or `initiated` need no action. The worker stores each signed transaction before it broadcasts it, and it continues after a restart.
+Payments, sweeps and payouts on their way need no action. The worker continues them after the restart.
+
+With a hosting panel, see [Upgrade](/docs/panels/#upgrade) on that page.
 
 ## Upgrade with the install script
 
@@ -33,6 +35,8 @@ The script does these steps in `/opt/turmite`:
 7. It runs `docker compose up -d --remove-orphans`. Migrations run when the services start.
 8. It waits up to 2 minutes until the `api` is healthy. If the `api` does not get healthy, it prints the last log lines of the `api` and the `worker`.
 9. It watches the `worker` container for 15 seconds. If the worker stops or restarts, the script prints its last log lines and the commands to start it, and exits with an error. Without a stored passphrase, the new worker container has no passphrase and stops. Start it with the passphrase as the script shows.
+
+The upgrade worked when the last line is `Turmite <version> is running.` The **Server → Updates** page then shows the new version.
 
 To read the worker log later:
 
@@ -120,3 +124,8 @@ Root and admin users see the results:
 When SMTP is set up, Turmite emails each critical or high advisory that affects the running version to all root and admin users, one time per advisory. Development builds (`-dev` versions) get no advisories.
 
 Checks are on by default. To turn them off, clear **Check for updates every day** on the **Updates** page. This needs a two-factor code. With checks off, Turmite shows no banners. Then watch the [releases](https://github.com/loruorg/turmite/releases) and the [advisories](https://github.com/loruorg/turmite/security/advisories) on GitHub yourself.
+
+## Next
+
+- [Backups and restore](/docs/backups/)
+- [Monitoring and logs](/docs/monitoring/)

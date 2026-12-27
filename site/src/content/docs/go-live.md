@@ -40,8 +40,9 @@ Complete each item before you send real customers to Turmite.
 
 - [ ] Cold wallets are hardware wallets or multisigs.
 - [ ] Bitcoin: the first receive addresses on the **Wallets** page match the first receive addresses in your wallet.
-- [ ] Monero: the primary address, view key and restore height are correct.
-- [ ] EVM: a factory is deployed on each EVM network you accept. A multisig cold wallet exists on each of these networks.
+- [ ] Monero: the primary address on the **Wallets** page is the address of your wallet.
+- [ ] EVM: the **Wallets** page shows **Deployed** for each network that you accept. A multisig cold wallet exists on each of these networks.
+- [ ] EVM, Tron and Solana: the project has a [hot wallet](/docs/hot-wallets/) with the native coin for fees.
 - [ ] Tron, Solana, TON: the cold wallet addresses are correct.
 - [ ] Each hot wallet holds about one week of fees and payouts, and no more.
 
@@ -60,7 +61,7 @@ Complete each item before you send real customers to Turmite.
 ## Integration
 
 - [ ] The shop keeps the API key on the server. The key is not in any browser code.
-- [ ] The webhook handler checks the signature. See [Which signature to use](/docs/webhooks/#which-signature-to-use).
+- [ ] The webhook handler checks the signature. See [Verify webhooks](/docs/verify-webhooks/).
 - [ ] The handler ships only on `finished`, and it is safe to call twice.
 - [ ] **Send test** on the Webhooks page reaches the shop.
 - [ ] The shop keeps the IPN secret and the webhook signing secrets on the server, and reads the signature header that **Settings → General** shows.
@@ -94,4 +95,5 @@ Keep the testnet install for tests of new versions.
 - [ ] One small real payment on each network went from checkout to `finished`.
 - [ ] The funds arrived in the cold wallet or your own wallet.
 - [ ] The shop received the webhook and marked the order paid.
+- [ ] A payment that you let expire cancelled its order.
 - [ ] One small payout went through approval and reached its address.

@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "check": "astro check && node scripts/check-theme.ts",
     "seo": "node scripts/check-seo.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "brand": "node scripts/brand.mjs",
     "shots": "node scripts/shots.mjs"
   },

@@ -3,7 +3,7 @@ title: Threat model
 description: The assets Turmite protects, its trust boundaries, each threat with its mitigation, and the risks that remain.
 ---
 
-This page lists what Turmite protects, where the trust boundaries are, and how each threat is handled. The last section lists the risks that remain. The [Security model](/docs/security-model/) gives the short version.
+This page is for a security review: the assets, the trust boundaries, each threat with its mitigation, and the risks that remain. For the short version, read the [Security model](/docs/security-model/).
 
 ## Assets
 
@@ -43,7 +43,7 @@ This page lists what Turmite protects, where the trust boundaries are, and how e
 | T8 | Chain reorganisation | A deposit counts only after the network's required confirmations. A Bitcoin deposit that leaves the mempool without a block stops counting |
 | T9 | Forged or replayed webhook | Every delivery has an HMAC-SHA512 signature over the key-sorted body and an HMAC-SHA256 signature over the timestamp and the raw body. Receivers can refuse old timestamps |
 | T10 | Server-side request forgery through webhook or logo URLs | On mainnet only public `https` URLs. Private and reserved IP addresses are refused at connect time, after DNS resolution. Redirects are not followed |
-| T11 | Cross-site scripting or framing of the checkout | No JavaScript on the checkout. A strict content security policy with `default-src 'none'` and `frame-ancestors 'none'`. Server-side templates escape output |
+| T11 | Cross-site scripting or framing of the checkout | A strict content security policy that allows no scripts, with `default-src 'none'` and `frame-ancestors 'none'`. Server-side templates escape output |
 | T12 | Cross-site request forgery on the dashboard | `SameSite=Strict` session cookie. Every dashboard `POST` must carry an `Origin` or `Referer` with the origin of the site URL |
 | T13 | Brute force and resource exhaustion | Login limit of 10 a minute per IP and per email. TOTP lockout. At most four password hashes at one time. 600 merchant API requests and 300 checkout requests a minute per IP. `X-Forwarded-For` is trusted only from `TURMITE_TRUSTED_PROXIES` |
 | T14 | Testnet install pointed at mainnet nodes, or the reverse | `TURMITE_MODE` seeds the networks and token contracts of one mode. EVM, Solana, Tron and TON nodes of the wrong chain are refused. A testnet install accepts a local Tron or TON chain. A Bitcoin account key must match the mode and the node's network. A mainnet install refuses Monero test-network addresses |
@@ -53,6 +53,7 @@ This page lists what Turmite protects, where the trust boundaries are, and how e
 | T18 | Trocador or an exchange reports a false status, sends less than the amount due or sends nothing | Turmite does not trust the exchange. The exchange delivers to the payment's own deposit address, and the normal watcher credits only what arrives on chain with the required confirmations. The swap status is for display only. A call from Trocador only makes Turmite fetch the swap again with the project's key. The Trocador API key is sealed with `TURMITE_SECRET`. Residual: R6 |
 | T19 | Stolen backups | Database dumps contain sealed secrets, encrypted hot keys and the encrypted deposit seed. They are useless without `TURMITE_SECRET` and the hot identity with its passphrase. Store `.env` and `secrets/` apart from the dumps |
 | T20 | Vulnerable release in use | The worker checks GitHub releases and security advisories once a day. Admins see a banner, and an email for critical and high advisories when SMTP is set |
+| T21 | A stranger opens the setup page of a new server | The page needs a code from `TURMITE_SECRET`. Only a person with the shell or the log has the link. 10 wrong codes in 15 minutes lock the IP address. After the first account, the code does nothing |
 
 ## Residual risks
 
@@ -72,3 +73,8 @@ This page lists what Turmite protects, where the trust boundaries are, and how e
 - The security of your shop and of the server that receives webhooks.
 - Attacks on the blockchains themselves.
 - A malicious operator. The operator controls the server and can change the software.
+
+## Next
+
+- [Security model](/docs/security-model/)
+- [Report a vulnerability](/docs/report-vulnerability/)

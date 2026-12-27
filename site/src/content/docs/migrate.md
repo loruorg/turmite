@@ -13,7 +13,7 @@ The Turmite merchant API uses the same paths, fields, statuses and IPN signature
 | Paths | `/v1/payment`, `/v1/invoice`, `/v1/invoice-payment`, `/v1/currencies`, `/v1/estimate`, `/v1/min-amount`, `/v1/payout` and the others in [Merchant API](/docs/merchant-api/) |
 | Authentication | The `x-api-key` header |
 | Request fields | `price_amount`, `price_currency`, `pay_currency`, `order_id`, `order_description`, `ipn_callback_url`, `success_url`, `cancel_url` |
-| Payment object | `payment_id`, `payment_status`, `pay_address`, `pay_amount`, `actually_paid`, `outcome_amount` and the other fields |
+| [Payment object](/docs/payment-object/) | `payment_id`, `payment_status`, `pay_address`, `pay_amount`, `actually_paid`, `outcome_amount` and the other fields |
 | Statuses | `waiting`, `confirming`, `confirmed`, `partially_paid`, `finished`, `refunded`, `expired`. `sending` and `failed` are in the API, but Turmite does not set them |
 | Tickers | The same codes, for example `btc`, `usdttrc20`, `usdcsol`. See [Tickers and networks](/docs/networks/) |
 | IPN body | The flat payment object, sent to `ipn_callback_url` |
@@ -51,13 +51,13 @@ Turmite is self-hosted. Before your shop can use it, you set up the parts that a
 2. Add RPC nodes for each network that you accept. See [Networks and nodes](/docs/nodes/).
 3. Set a wallet for each network. Funds go to these wallets. See [Wallets per chain](/docs/wallets/).
 4. Enable the tickers that your shop sends as `pay_currency`.
-5. For payouts, add and fund a hot wallet. See [Payouts](/docs/payouts/).
+5. Add and fund a [hot wallet](/docs/hot-wallets/) for sweeps on EVM, Tron and Solana, and for payouts.
 
 ## Checklist
 
 - [ ] A testnet install works and a test payment reached `finished`.
 - [ ] Every `pay_currency` that your shop sends is in `GET /v1/currencies`.
-- [ ] Your integration uses only the endpoints and fields in [Merchant API](/docs/merchant-api/).
+- [ ] Your integration uses only the endpoints in [Merchant API](/docs/merchant-api/#endpoints).
 - [ ] The base URL points at your server and keeps the `/v1` rule above.
 - [ ] The API key is a new `tm_` key, stored on the shop server only.
 - [ ] The IPN secret is the Turmite project secret.
@@ -79,6 +79,7 @@ Turmite is self-hosted. Before your shop can use it, you set up the parts that a
 - An endpoint that Turmite does not have returns `404` with the code `NOT_FOUND`. Turmite ignores request fields that it does not know.
 - Payouts work from hot wallets on the EVM networks, Solana, Tron and TON. Bitcoin and Monero have no hot wallet.
 - API payouts can only go to addresses in the project's address book. New API payouts wait in `pending-otp-verification` until the verify call. Payouts above the project limits also need approval in the dashboard with an emailed code. The default auto-approve amount is 0, so every payout needs an approval until you change it.
+- An invoice takes money one time. When its payment has funds, `POST /v1/invoice-payment` returns that payment, also for another ticker.
 - There is no separate sandbox host. Use an install with `TURMITE_MODE=testnet`, or `turmite serve --demo` on your computer.
 
 ## Switch in steps
@@ -90,3 +91,9 @@ Turmite is self-hosted. Before your shop can use it, you set up the parts that a
 5. Pay one small real order on each network that you accept.
 
 Payments that you created before the switch stay with the old gateway. Keep the old webhook handler and keys until those payments are final. To roll back, change the three settings back.
+
+## Next
+
+- [First payment](/docs/first-payment/)
+- [Verify webhooks](/docs/verify-webhooks/#verify-the-compatible-signature)
+- [Go-live checklist](/docs/go-live/)

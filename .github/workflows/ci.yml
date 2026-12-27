@@ -115,7 +115,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - run: pnpm check
       - run: pnpm build
+      - run: pnpm seo
+      # Links and anchors, and the variables and commands in the code blocks of the docs.
+      - run: pnpm check:docs
 
   image:
     # The release builds both architectures; this checks the Dockerfile on main.

@@ -78,7 +78,7 @@ paths:
       tags: [Reference]
       operationId: getCurrencies
       summary: List enabled tickers
-      description: With a key, the tickers enabled for the key's project. Without a key, the tickers that at least one project takes.
+      description: With a key, the tickers that the project takes now. Its network has a wallet of the project and a connected node. Without a key, the tickers that at least one project takes.
       security:
         - apiKey: []
         - {}
@@ -199,8 +199,8 @@ paths:
               example:
                 currency_from: btc
                 currency_to: btc
-                min_amount: 0.00001
-                fiat_equivalent: 1.07
+                min_amount: 0.000001
+                fiat_equivalent: 0.07
         "400": { $ref: "#/components/responses/BadRequest" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -427,7 +427,7 @@ paths:
                 cancel_url: https://shop.example.com/checkout
                 created_at: "2026-10-23T12:00:00.000Z"
                 updated_at: "2026-10-23T12:00:00.000Z"
-                expiration_estimate_date: "2026-10-23T13:00:00.000Z"
+                expiration_estimate_date: "2026-10-24T12:00:00.000Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "429": { $ref: "#/components/responses/RateLimited" }
@@ -440,8 +440,9 @@ paths:
       summary: Create a payment for an invoice
       description: |
         Use this to build your own coin selection for an invoice. The payment gets the invoice's price, order and
-        URLs. If the invoice has an open payment in `pay_currency`, Turmite returns that payment. In this response
-        `payment_id` and `purchase_id` are strings.
+        URLs. If the invoice has an open payment in `pay_currency`, Turmite returns that payment. If the payment of
+        the invoice has funds or is finished, Turmite returns it for each `pay_currency`. An expired invoice without
+        funds gets `400`. In this response `payment_id` and `purchase_id` are strings.
       requestBody:
         required: true
         content:
@@ -529,7 +530,7 @@ paths:
             schema: { $ref: "#/components/schemas/CreatePayoutRequest" }
             example:
               withdrawals:
-                - address: TQrZ9wBzhXnHdAdKwRBfdMH2RiTjH6yGtW
+                - address: TBMspfKq6FS8hXjXbxmFrpiN8xXmreBSmP
                   currency: usdttrc20
                   amount: "250.00"
                   ipn_callback_url: https://shop.example.com/turmite/payout-ipn
@@ -548,6 +549,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
     get:
       tags: [Payouts]
       operationId: listPayouts
@@ -603,9 +605,10 @@ paths:
       description: |
         Send the current TOTP code of the user who got the bearer token. That user must be a project admin. Each
         payout of the batch that waits for verification then goes through the project limits: within them it is
-        `pending`; above the auto-approve amount or the hourly or daily limit it is `pending-approval` until an
+        `pending`, and above the auto-approve amount or the hourly or daily limit it is `pending-approval` until an
         admin approves it in the dashboard. A wrong code returns `400`. After 5 wrong codes the user is locked for
-        15 minutes and gets `429`. A user without two-factor authentication gets `403`.
+        15 minutes and gets `429`. On mainnet, a user without two-factor authentication gets `403`. On testnet, that
+        user needs no code.
       security:
         - apiKey: []
           bearerAuth: []
@@ -660,7 +663,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ValidateAddressRequest" }
-            example: { address: TQrZ9wBzhXnHdAdKwRBfdMH2RiTjH6yGtW, currency: usdttrc20 }
+            example: { address: TBMspfKq6FS8hXjXbxmFrpiN8xXmreBSmP, currency: usdttrc20 }
       responses:
         "200":
           description: The address is valid. The body is the JSON string `"OK"`. An invalid address or an unknown currency returns `400`.
@@ -680,7 +683,7 @@ paths:
       summary: Estimate the network fee of a payout
       description: |
         The fee is an estimate from the chain. Turmite measures the real fee when it sends the payout. The hot
-        wallet pays the fee in the native coin of the network (`network_fee` in `fee_currency`); the recipient gets
+        wallet pays the fee in the native coin of the network (`network_fee` in `fee_currency`). The recipient gets
         the full amount. `fee` is that cost in `currency`. A Solana token payout to a wallet without a token
         account also pays the rent of that account.
       parameters:
@@ -794,7 +797,7 @@ webhooks:
         `payment.<status>` with a payment in `data`, `payout.<status>` with a payout in `data`, or `test` with a
         message in `data`.
 
-        Each endpoint has its own secret. The dashboard shows it. Turmite signs both signature headers with it.
+        Each endpoint has its own secret. The dashboard shows it one time. Turmite signs both signature headers with it.
         The headers, the signature rules and the retries are the same as for the payment webhook.
       security: []
       parameters:
@@ -961,7 +964,7 @@ components:
         payment_url: https://pay.example.com/pay/Q7mX2pK9vT4nB8cR1sW6yZ3h
         created_at: "2026-10-23T12:00:00.000Z"
         updated_at: "2026-10-23T12:00:00.000Z"
-        expiration_estimate_date: "2026-10-23T12:15:00.000Z"
+        expiration_estimate_date: "2026-10-23T13:00:00.000Z"
         parent_payment_id: null
         type: crypto2crypto
         time_limit: null
@@ -996,7 +999,7 @@ components:
         payment_url: https://pay.example.com/pay/Q7mX2pK9vT4nB8cR1sW6yZ3h
         created_at: "2026-10-23T12:00:00.000Z"
         updated_at: "2026-10-23T12:14:03.512Z"
-        expiration_estimate_date: "2026-10-23T12:15:00.000Z"
+        expiration_estimate_date: "2026-10-23T13:00:00.000Z"
         parent_payment_id: null
         type: crypto2crypto
         time_limit: null
@@ -1031,7 +1034,7 @@ components:
         payment_url: https://pay.example.com/pay/Q7mX2pK9vT4nB8cR1sW6yZ3h
         created_at: "2026-10-23T12:00:00.000Z"
         updated_at: "2026-10-23T12:14:03.512Z"
-        expiration_estimate_date: "2026-10-23T12:15:00.000Z"
+        expiration_estimate_date: "2026-10-23T13:00:00.000Z"
         parent_payment_id: null
         type: crypto2crypto
         time_limit: null
@@ -1070,7 +1073,7 @@ components:
           payment_url: https://pay.example.com/pay/Q7mX2pK9vT4nB8cR1sW6yZ3h
           created_at: "2026-10-23T12:00:00.000Z"
           updated_at: "2026-10-23T12:14:03.512Z"
-          expiration_estimate_date: "2026-10-23T12:15:00.000Z"
+          expiration_estimate_date: "2026-10-23T13:00:00.000Z"
           parent_payment_id: null
           type: crypto2crypto
           time_limit: null
@@ -1092,7 +1095,7 @@ components:
       value:
         id: "5000248325"
         batch_withdrawal_id: "5000000713"
-        address: TQrZ9wBzhXnHdAdKwRBfdMH2RiTjH6yGtW
+        address: TBMspfKq6FS8hXjXbxmFrpiN8xXmreBSmP
         extra_id: null
         currency: usdttrc20
         network: tron
@@ -1115,7 +1118,7 @@ components:
         withdrawals:
           - id: "5000248325"
             batch_withdrawal_id: "5000000713"
-            address: TQrZ9wBzhXnHdAdKwRBfdMH2RiTjH6yGtW
+            address: TBMspfKq6FS8hXjXbxmFrpiN8xXmreBSmP
             extra_id: null
             currency: usdttrc20
             network: tron
@@ -1174,9 +1177,10 @@ components:
       enum: [waiting, confirming, confirmed, sending, partially_paid, finished, failed, refunded, expired]
       description: |
         `waiting`: no deposit yet. `confirming`: a deposit is on the chain with too few confirmations.
-        `confirmed`: the deposit has enough confirmations. `sending`: Turmite moves the funds to the wallet of the
-        project. `partially_paid`: the customer sent less than `pay_amount`. `finished`: paid in full. Ship the
-        order now. `failed`, `refunded` and `expired` are final.
+        `confirmed`: the deposit has enough confirmations. `partially_paid`: the customer sent less than
+        `pay_amount`. `finished`: paid in full. Ship the order now. `refunded`: an admin recorded a refund.
+        `expired`: the payment window closed. A deposit within one day after it still counts, and then the payment
+        goes on to `finished`. Turmite does not set `sending` and `failed`. They are here for compatibility.
 
     PaymentFields:
       type: object
@@ -1222,7 +1226,7 @@ components:
         pay_address: { type: string, description: The deposit address. }
         payin_extra_id:
           type: [string, "null"]
-          description: The memo or tag the customer must add, on networks that use one.
+          description: Always null. No network needs a deposit memo.
         price_amount: { type: number, description: The price in `price_currency`. }
         price_currency: { type: string, description: Lowercase., examples: [usd] }
         pay_amount: { type: number, description: The amount to pay in `pay_currency`. }
@@ -1232,7 +1236,7 @@ components:
         order_description: { type: [string, "null"] }
         outcome_amount:
           type: [number, "null"]
-          description: The amount credited to the project after network fees.
+          description: The confirmed amount credited to the project. Null before the first credit. Sweep fees are not subtracted.
         outcome_currency: { type: string }
         network:
           type: string
@@ -1422,8 +1426,8 @@ components:
         pay_currency:
           type: string
           description: Set it to skip the coin selection on the invoice page.
-        order_id: { type: string }
-        order_description: { type: string }
+        order_id: { type: string, maxLength: 255 }
+        order_description: { type: string, maxLength: 1000 }
         ipn_callback_url:
           type: string
           format: uri
@@ -1535,7 +1539,7 @@ components:
       description: |
         `pending-otp-verification`: waits for a one-time code. An API batch waits for `verify`, or the admin who
         clicked Approve in the dashboard must enter the code that Turmite emailed. `pending-approval`: above a
-        project limit; waits for an admin in the dashboard. `pending`: cleared to send. `signing`: signed and
+        project limit. It waits for an admin in the dashboard. `pending`: cleared to send. `signing`: signed and
         stored, no node took it yet. `initiated`: a node took the transaction. `sent`: on the chain with the
         network's confirmations. `sent`, `failed`, `rejected` and `cancelled` are final. `needs-review`: Turmite
         cannot tell whether the payout went out (its nonce is used by another transaction). An admin checks the
@@ -1615,14 +1619,15 @@ components:
           description: The destination. It must be in the project's address book.
         currency: { type: string, examples: [usdttrc20] }
         amount: { $ref: "#/components/schemas/Amount" }
-        extra_id: { type: string, description: The memo or tag of the destination. }
+        extra_id: { type: string, maxLength: 120, description: "The memo of the destination, on Tron and TON only. Without it, Turmite uses the memo of the only address-book entry." }
         ipn_callback_url:
           type: string
           format: uri
           description: Turmite sends payout webhooks to this URL. Without it, the batch's `ipn_callback_url` is used.
-        payout_description: { type: string }
+        payout_description: { type: string, maxLength: 500 }
         unique_external_id:
           type: string
+          maxLength: 255
           description: |
             Your id for this payout. A second request with the same id and fields returns the existing payout.
             The same id with other fields returns `409`.
@@ -1643,12 +1648,11 @@ components:
 
     VerifyPayoutRequest:
       type: object
-      required: [verification_code]
       properties:
         verification_code:
           type: string
           pattern: "^[0-9]{6}$"
-          description: The current TOTP code of the dashboard user.
+          description: The current TOTP code of the dashboard user. Required when the user has two-factor authentication.
 
     ValidateAddressRequest:
       type: object

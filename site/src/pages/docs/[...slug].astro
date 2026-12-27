@@ -27,14 +27,6 @@ export async function getStaticPaths() {
 }
 
 const { entry, labels, prev, next } = Astro.props;
-// The docs home starts with the main paths.
-const startHere = ['quick-start', 'install', 'first-payment', 'migrate', 'api-reference', 'security-model'];
-const cards =
-  entry.id === 'index'
-    ? (await getCollection('docs'))
-        .filter((e) => startHere.includes(e.id))
-        .sort((a, b) => startHere.indexOf(a.id) - startHere.indexOf(b.id))
-    : [];
 const { Content, headings } = await render(entry);
 const isApi = entry.id === 'api-reference';
 const api = isApi ? loadApi() : null;
@@ -62,59 +54,6 @@ const allHeadings =
   markdownUrl={docsMdHref(entry.id)}
   updated={docsUpdated(entry.id)}
 >
-  {
-    cards.length > 0 && (
-      <ul class="start-cards" data-pagefind-ignore>
-        {cards.map((c) => (
-          <li>
-            <a href={`/docs/${c.id}/`}>
-              <strong>{c.data.title}</strong>
-              <span class="d">{c.data.description}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
   <Content />
   {isApi && <ApiReference api={api} />}
 </DocsLayout>
-
-<style>
-  .start-cards {
-    list-style: none;
-    margin: 0 0 var(--space-7);
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-6);
-  }
-  .start-cards li {
-    margin: 0;
-  }
-  .start-cards a {
-    display: grid;
-    gap: 4px;
-    text-decoration: none;
-  }
-  .start-cards strong {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--fg);
-  }
-  .start-cards a:hover strong {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
-  .start-cards .d {
-    font-size: 0.9375rem;
-    line-height: 1.5;
-    color: var(--muted);
-  }
-  @media (max-width: 640px) {
-    .start-cards {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-</style>

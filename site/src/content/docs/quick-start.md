@@ -3,7 +3,7 @@ title: Quick start
 description: Run Turmite on your computer in demo mode with Docker Compose and create a test payment.
 ---
 
-This page starts Turmite on your computer in demo mode. Demo mode uses mock chains. No real coins move and you need no nodes or wallets.
+Start Turmite on your computer in demo mode, create an invoice and simulate its payment. Demo mode has simulated chains. No real coins move, and you need no nodes or wallets.
 
 Do not use demo mode on a public server. To install Turmite for real payments, see [Install on a server](/docs/install/).
 
@@ -63,7 +63,7 @@ volumes:
   pgdata:
 ```
 
-The image runs the `turmite` binary, so `command` holds only the subcommand. Demo mode needs no `TURMITE_HOT_*` variables and always runs as testnet. Without `TURMITE_SECRET`, demo mode makes a random secret at each start. Then the sealed data, such as two-factor secrets and the IPN secret, is unreadable after a restart. The fixed secret in `.env` prevents this.
+The image runs the `turmite` binary, so `command` holds only the subcommand. Demo mode needs no `TURMITE_HOT_*` variables and always runs as testnet. Without `TURMITE_SECRET`, demo mode makes a random secret at each start. Then Turmite cannot read its encrypted data after a restart. The fixed secret in `.env` prevents this.
 
 ## 2. Start it
 
@@ -74,7 +74,7 @@ docker compose logs -f turmite
 
 The `turmite` service runs migrations at start. Wait for the message `demo mode: open http://localhost:8080/dashboard/setup?code=... to create the first account`. Copy the link. Then press `Ctrl+C` to stop following the log.
 
-Demo mode makes a project called "Demo shop" with a mock wallet on every network. A banner in the dashboard says that the chains are simulated.
+Demo mode makes a project called "Demo shop" with a mock wallet on every network. A banner in the dashboard says that the chains are simulated. The prices are fixed: 1 BTC is 100,000 USD. Demo mode has no payouts.
 
 Check that the server answers:
 
@@ -131,7 +131,7 @@ The response has an `invoice_url`. Open it in a browser:
 
 1. Choose a coin. Turmite creates a payment and opens the payment page.
 2. The payment page shows the amount, the deposit address, a QR code and a countdown.
-3. The status box reloads every 4 seconds. It works with JavaScript off.
+3. The status changes without a reload of the page.
 
 ## 6. Simulate a payment
 
@@ -178,5 +178,5 @@ The `-v` flag deletes the database volume.
 ## Next steps
 
 - [Install on a server](/docs/install/) for testnet or mainnet.
-- [Accept your first payment](/docs/first-payment/) to connect a shop.
-- [Merchant API](/docs/merchant-api/) for every endpoint.
+- [First payment](/docs/first-payment/) to connect a shop.
+- [Create payments and invoices](/docs/create-payments/) for all fields.
