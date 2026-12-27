@@ -43,6 +43,13 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      # The checkout in a browser with JavaScript off.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium
+        working-directory: crates/turmite/tests/browser
+      - run: cargo test --locked --test browser -- --ignored
 
   contracts:
     runs-on: ubuntu-24.04
