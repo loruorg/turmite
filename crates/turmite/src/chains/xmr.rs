@@ -177,6 +177,15 @@ impl XmrDriver {
         }
     }
 
+    /// Make the `count` subaddresses that this wallet file misses, then scan the chain again: wallet-rpc
+    /// scans when it makes a file, and that scan did not look for them. Returns the last (address, index).
+    async fn catch_up(&self, count: u64) -> Result<(String, u64)> {
+        let last = self.create_subaddresses(count).await?;
+        tracing::warn!(count, "the Monero wallet file was behind; scanning the chain again");
+        self.rpc("rescan_blockchain", json!({})).await?;
+        Ok(last)
+    }
+
     /// Index of a deposit address in the open wallet. The wallet file of another wallet-rpc (after a failover
     /// or a lost disk) has fewer subaddresses than Turmite handed out: make them, then ask again.
     async fn subaddress_index(&self, w: &WalletContext, address: &str) -> Result<Value> {
@@ -187,7 +196,7 @@ impl XmrDriver {
         let known = self.rpc("get_address", json!({ "account_index": 0 })).await?["addresses"].as_array().map_or(0, Vec::len) as u64;
         // Subaddress 0 is the primary address; payment n has subaddress n + 1.
         if known <= w.next_index {
-            self.create_subaddresses(w.next_index + 1 - known).await?;
+            self.catch_up(w.next_index + 1 - known).await?;
         }
         ask().await?.map(|v| v["index"].clone()).map_err(|e| e.into_error("get_address_index"))
     }
@@ -254,7 +263,7 @@ impl PaymentDriver for XmrDriver {
         let (mut address, mut index) = self.create_subaddresses(1).await?;
         // This wallet file is behind the addresses that Turmite handed out: skip the used ones.
         if index <= derivation_index {
-            (address, index) = self.create_subaddresses(derivation_index + 1 - index).await?;
+            (address, index) = self.catch_up(derivation_index + 1 - index).await?;
         }
         // Another process may have switched the open wallet between the calls.
         if !is_subaddress_of(k.address, k.view_key, &address) {
