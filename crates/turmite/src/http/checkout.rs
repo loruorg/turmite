@@ -26,7 +26,7 @@ use crate::{
     error::Error,
     exchange,
     http::{dashboard::render, glyphs},
-    payments,
+    payments, theme,
 };
 
 pub fn routes() -> Router<App> {
@@ -37,7 +37,7 @@ pub fn routes() -> Router<App> {
         .route("/x/{token}", get(exchange_page).post(start_swap))
         .route("/x/{token}/status", get(trade_frame))
         .route("/x/hook/{secret}", post(trade_hook))
-        .route("/branding/{project_id}/{file}", get(logo))
+        .route("/branding/{project_id}/{file}", get(branding_file))
 }
 
 /// Seconds between two status frame loads.
@@ -55,7 +55,7 @@ pub fn qr_svg(data: &str) -> String {
             code.render::<svg::Color>()
                 .min_dimensions(232, 232)
                 .quiet_zone(false)
-                .dark_color(svg::Color("#0a0a0a"))
+                .dark_color(svg::Color("currentColor"))
                 .light_color(svg::Color("#ffffff"))
                 .build()
         })
@@ -225,7 +225,7 @@ impl IntoResponse for PageError {
             ref e => e.public_message(),
         };
         let page = ErrorPage {
-            look: Look { store: String::new(), theme: "auto".into(), ..Default::default() },
+            look: Look::plain(),
             base: crate::http::BASE_PATH.get().cloned().unwrap_or_default(),
             title: match status {
                 StatusCode::NOT_FOUND => "Not found".into(),
@@ -252,14 +252,14 @@ async fn check_host(app: &App, headers: &HeaderMap, project_id: i64) -> Result<(
 
 // ---- invoice -----------------------------------------------------------------------
 
-struct CoinOption {
+pub struct CoinOption {
     ticker: String,
     symbol: String,
     name: String,
     glyph: String,
 }
 
-struct NetworkGroup {
+pub struct NetworkGroup {
     name: String,
     glyph: String,
     coins: Vec<CoinOption>,
@@ -267,18 +267,18 @@ struct NetworkGroup {
 
 #[derive(Template)]
 #[template(path = "checkout/invoice.html")]
-struct InvoicePage {
-    look: Look,
-    base: String,
-    title: String,
-    token: String,
-    amount: String,
-    description: String,
-    groups: Vec<NetworkGroup>,
-    error: String,
-    expired: bool,
-    cancel_url: String,
-    exchange: bool,
+pub struct InvoicePage {
+    pub look: Look,
+    pub base: String,
+    pub title: String,
+    pub token: String,
+    pub amount: String,
+    pub description: String,
+    pub groups: Vec<NetworkGroup>,
+    pub error: String,
+    pub expired: bool,
+    pub cancel_url: String,
+    pub exchange: bool,
 }
 
 /// The payment coin the exchange option of an invoice settles in, if any.
@@ -297,16 +297,15 @@ async fn exchange_settle_ticker(app: &App, project_id: i64, enabled: &[AssetNetw
     Ok(None)
 }
 
-async fn enabled_coins(app: &App, project_id: i64) -> Result<Vec<AssetNetwork>, Error> {
+pub async fn enabled_coins(app: &App, project_id: i64) -> Result<Vec<AssetNetwork>, Error> {
     let enabled = crate::payments::offered_asset_network_ids(app, Some(project_id)).await?;
     Ok(app.store.list_asset_networks().await?.into_iter().filter(|an| enabled.contains(&an.asset_network_id)).collect())
 }
 
-async fn invoice_view(app: &App, inv: &InvoiceRow, error: &str) -> PageResult {
-    let look = Look::load(app, inv.project_id).await?;
-    let coins = enabled_coins(app, inv.project_id).await?;
+/// The coins of an invoice by network.
+pub fn coin_groups(coins: &[AssetNetwork], only: Option<&str>) -> Vec<NetworkGroup> {
     let mut groups: Vec<NetworkGroup> = Vec::new();
-    for an in coins.iter().filter(|an| inv.pay_currency.as_ref().is_none_or(|t| *t == an.ticker)) {
+    for an in coins.iter().filter(|an| only.is_none_or(|t| t == an.ticker)) {
         let opt = CoinOption {
             ticker: an.ticker.clone(),
             symbol: an.asset.symbol.clone(),
@@ -326,6 +325,13 @@ async fn invoice_view(app: &App, inv: &InvoiceRow, error: &str) -> PageResult {
             }
         }
     }
+    groups
+}
+
+async fn invoice_view(app: &App, inv: &InvoiceRow, error: &str) -> PageResult {
+    let look = Look::load(app, inv.project_id).await?;
+    let coins = enabled_coins(app, inv.project_id).await?;
+    let groups = coin_groups(&coins, inv.pay_currency.as_deref());
     let exchange = exchange_settle_ticker(app, inv.project_id, &coins).await?.is_some();
     let page = InvoicePage {
         title: format!("Pay {}", look.store),
@@ -1193,25 +1199,41 @@ async fn trade_hook(State(app): State<App>, Path(secret): Path<String>, headers:
     (StatusCode::OK, "ok").into_response()
 }
 
-// ---- logo ----------------------------------------------------------------------------
+// ---- logo and theme ----------------------------------------------------------------------------
 
-async fn logo(State(app): State<App>, Path((project_id, file)): Path<(i64, String)>) -> Response {
-    let hash = file.strip_prefix("logo-").and_then(|f| f.strip_suffix(".png")).unwrap_or("");
-    if hash.len() != 16 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return (StatusCode::NOT_FOUND, "Not found.").into_response();
-    }
-    match app.store.logo_png(project_id, hash).await {
-        Ok(Some(png)) => {
-            let mut r = png.into_response();
+/// `logo-{hash}.png` and `theme-{hash}.css` of a project. The hash changes with the content, so
+/// browsers keep the file.
+async fn branding_file(State(app): State<App>, Path((project_id, file)): Path<(i64, String)>) -> Response {
+    match branding_content(&app, project_id, &file).await {
+        Ok((mime, cache, body)) => {
+            let mut r = body.into_response();
             let h = r.headers_mut();
-            h.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
-            h.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=31536000, immutable"));
+            h.insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
+            h.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
             h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; img-src 'self'"));
             r
         }
-        Ok(None) => (StatusCode::NOT_FOUND, "Not found.").into_response(),
+        Err(Error::NotFound) => (StatusCode::NOT_FOUND, "Not found.").into_response(),
         Err(e) => e.into_response(),
     }
+}
+
+/// The type, the cache rule and the content of a branding file.
+async fn branding_content(app: &App, project_id: i64, file: &str) -> Result<(&'static str, &'static str, Vec<u8>), Error> {
+    const KEEP: &str = "public, max-age=31536000, immutable";
+    let part = |prefix: &str, suffix: &str| {
+        file.strip_prefix(prefix).and_then(|f| f.strip_suffix(suffix)).filter(|h| h.len() == 16 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+    };
+    if let Some(hash) = part("logo-", ".png") {
+        let png = app.store.logo_png(project_id, hash).await?.ok_or(Error::NotFound)?;
+        return Ok(("image/png", KEEP, png));
+    }
+    let hash = part("theme-", ".css").ok_or(Error::NotFound)?;
+    let b = app.store.branding(project_id).await?;
+    let sheet = theme::sheet(&b.theme, &b.theme_css);
+    // A page from before a change of the theme gets the new theme, but no browser keeps it under the old name.
+    let cache = if theme::sheet_hash(&sheet) == hash { KEEP } else { "no-store" };
+    Ok(("text/css; charset=utf-8", cache, sheet.into_bytes()))
 }
 
 #[cfg(test)]

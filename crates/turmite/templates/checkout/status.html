@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en" data-theme="{{ look.theme }}"{% if !look.style.is_empty() %} style="{{ look.style }}"{% endif %}>
+<html lang="en" {{ look.attributes|safe }}>
 <head>
 <meta charset="utf-8">
-<meta name="color-scheme" content="{% if look.theme == "auto" %}light dark{% else %}{{ look.theme }}{% endif %}">
+<meta name="color-scheme" content="{{ look.schemes }}">
 {% if !refresh_url.is_empty() %}<meta http-equiv="refresh" content="4;url={{ refresh_url }}">{% endif %}
 <title>{{ title }}</title>
 <link rel="stylesheet" href="{{ base }}/assets/checkout.css?v={{ crate::http::assets::version() }}">
-</head>
+{% if !look.stylesheet.is_empty() %}<link rel="stylesheet" href="{{ look.stylesheet }}">
+{% endif %}</head>
 <body class="fb" style="{{ phase }}">
 <div class="st st-{{ kind }}{% if fresh %} fresh{% endif %}{% if arrived %} arrived{% endif %}" role="status">
   <div class="viz" aria-hidden="true">

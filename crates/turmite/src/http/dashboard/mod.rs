@@ -6,8 +6,10 @@ mod checkout_settings;
 mod hot_wallets;
 mod payments;
 mod payouts;
+mod preview;
 mod projects;
 mod sign_in;
+mod theme_settings;
 mod wallets;
 mod webhooks;
 
@@ -41,6 +43,8 @@ pub fn routes() -> Router<App> {
         .merge(account::routes())
         .merge(projects::routes())
         .merge(checkout_settings::routes())
+        .merge(theme_settings::routes())
+        .merge(preview::routes())
         .merge(payments::routes())
         .merge(payouts::routes())
         .merge(hot_wallets::routes())

@@ -37,6 +37,10 @@ fn flash(r: &Response) -> String {
         .unwrap_or_default()
 }
 
+fn location(r: &Response) -> String {
+    r.headers()["location"].to_str().unwrap().to_string()
+}
+
 async fn create_payment(t: &common::TestApp, key: &str, body: Value) -> Value {
     let mut b = json!({ "price_amount": 100, "price_currency": "usd", "pay_currency": "btc" });
     b.as_object_mut().unwrap().extend(body.as_object().unwrap().clone());
@@ -197,8 +201,6 @@ async fn branding_is_applied() {
         &cookie,
         &base,
         &[
-            ("accent", "#1D4ED8"),
-            ("theme", "dark"),
             ("message", "Orders ship on Monday."),
             ("support_email", "help@shop.example.com"),
             ("support_url", "https://shop.example.com/help"),
@@ -211,17 +213,15 @@ async fn branding_is_applied() {
     assert!(flash(&r).starts_with("ok"), "{}", flash(&r));
     let p = create_payment(&t, &key, json!({})).await;
     let (_, html, _) = page(&t, &path_of(&p["payment_url"])).await;
-    assert!(html.contains("data-theme=\"dark\"") && html.contains("--accent-l:#1d4ed8;--accent-l-fg:#ffffff"));
+    assert!(html.contains("data-theme=\"auto\"") && !html.contains("/branding/"), "the default theme needs no style sheet");
     assert!(html.contains("Orders ship on Monday.") && html.contains("mailto:help@shop.example.com"));
     assert!(html.contains("Test shop"));
-    let (_, html, _) = page(&t, &format!("{}/status", path_of(&p["payment_url"]))).await;
-    assert!(html.contains("data-theme=\"dark\""), "the frame has the same theme");
 
     // Bad values are refused.
-    let r = dash_post(&t, &cookie, &base, &[("accent", "blue"), ("theme", "auto")]).await;
+    let r = dash_post(&t, &cookie, &base, &[("support_email", "nobody")]).await;
     assert!(flash(&r).starts_with("error"));
     let long = "x".repeat(281);
-    let r = dash_post(&t, &cookie, &base, &[("accent_default", "1"), ("theme", "auto"), ("message", &long)]).await;
+    let r = dash_post(&t, &cookie, &base, &[("message", &long)]).await;
     assert!(flash(&r).starts_with("error"));
 
     // The settings page and its preview.
@@ -229,7 +229,7 @@ async fn branding_is_applied() {
     assert_eq!(r.status(), 200);
     let html = r.text().await.unwrap();
     assert!(html.contains("name=\"preview\"") && html.contains("settings/preview?state=waiting"));
-    for state in ["waiting", "confirming", "paid", "expired"] {
+    for state in ["choose", "waiting", "confirming", "paid", "expired"] {
         let r = t
             .client
             .get(t.url(&format!("/dashboard/p/{pid}/settings/preview?state={state}")))
@@ -241,7 +241,7 @@ async fn branding_is_applied() {
         assert!(r.headers()["content-security-policy"].to_str().unwrap().contains("frame-ancestors 'self'"));
         assert_eq!(r.headers()["x-frame-options"], "SAMEORIGIN");
         let html = r.text().await.unwrap();
-        assert!(!html.contains("<script") && html.contains("data-theme=\"dark\""));
+        assert!(!html.contains("<script") && html.contains("Orders ship on Monday."));
         let r = t
             .client
             .get(t.url(&format!("/dashboard/p/{pid}/settings/preview/status?state={state}")))
@@ -254,6 +254,125 @@ async fn branding_is_applied() {
 }
 
 #[tokio::test]
+async fn a_project_has_its_own_theme() {
+    let t = common::start(Default::default()).await;
+    let (pid, key) = t.project().await;
+    let cookie = admin_cookie(&t).await;
+    let base = format!("/dashboard/p/{pid}/settings/theme");
+    let get = |path: String| {
+        let (t, cookie) = (&t, cookie.clone());
+        async move {
+            let r = t.client.get(t.url(&path)).header("cookie", cookie).send().await.unwrap();
+            assert_eq!(r.status(), 200, "{path}");
+            (r.headers().clone(), r.text().await.unwrap())
+        }
+    };
+    let form = |text: &'static str| {
+        vec![
+            ("mode", "dark"),
+            ("light_page", "#fff"),
+            ("light_card", "#ffffff"),
+            ("light_text", "#111111"),
+            ("light_accent", "#1D4ED8"),
+            ("dark_page", "#101020"),
+            ("dark_card", "#181830"),
+            ("dark_text", text),
+            ("dark_accent", "#8899ff"),
+            ("radius", "4"),
+            ("button", "pill"),
+            ("card", "shadow"),
+            ("background", "dots"),
+            ("font", "serif"),
+            ("logo", "circle"),
+            ("logo_size", "large"),
+            ("align", "center"),
+            ("qr_accent", "1"),
+        ]
+    };
+
+    // The preview shows a theme that nobody saved, and says when it is not readable.
+    let query = |f: &[(&str, &str)]| url::form_urlencoded::Serializer::new(String::new()).extend_pairs(f).finish();
+    let (_, html) = get(format!("/dashboard/p/{pid}/settings/preview?{}&state=paid", query(&form("#ffffff")))).await;
+    assert!(html.contains("data-theme=\"dark\"") && html.contains("data-bg=\"dots\""));
+    let (h, css) = get(format!("/dashboard/p/{pid}/settings/preview/theme.css?{}", query(&form("#ffffff")))).await;
+    assert!(css.contains("--card:#181830;") && !h.contains_key("x-theme-problem"), "{css}");
+    let (h, css) = get(format!("/dashboard/p/{pid}/settings/preview/theme.css?{}", query(&form("#303050")))).await;
+    assert!(css.contains("--fg:#303050;") && h["x-theme-problem"].to_str().unwrap().contains("dark theme"));
+
+    // An unreadable theme is refused, and the form keeps its values.
+    let r = dash_post(&t, &cookie, &base, &form("#303050")).await;
+    assert!(flash(&r).starts_with("error"), "{}", flash(&r));
+    let (_, html) = get(location(&r)).await;
+    assert!(html.contains("value=\"#303050\"") && html.contains("These values are not saved."));
+
+    let r = dash_post(&t, &cookie, &base, &form("#ffffff")).await;
+    assert!(flash(&r).starts_with("ok"), "{}", flash(&r));
+    let p = create_payment(&t, &key, json!({})).await;
+    let pay = path_of(&p["payment_url"]);
+    for path in [pay.clone(), format!("{pay}/status")] {
+        let (_, html, _) = page(&t, &path).await;
+        for want in
+            ["data-theme=\"dark\"", "data-card=\"shadow\"", "data-font=\"serif\"", "data-logo-size=\"large\"", "data-align=\"center\""]
+        {
+            assert!(html.contains(want), "{path}: {want}");
+        }
+        assert!(!html.contains("Payments by Turmite"), "the credit line is off");
+    }
+    let (_, html, _) = page(&t, &pay).await;
+    let sheet = |html: &str| {
+        let at = html.find(&format!("/branding/{pid}/theme-")).expect("theme style sheet");
+        html[at..].split('"').next().unwrap().to_string()
+    };
+    let old = sheet(&html);
+    let r = t.client.get(t.url(&old)).send().await.unwrap();
+    assert_eq!(r.headers()["content-type"], "text/css; charset=utf-8");
+    assert!(r.headers()["cache-control"].to_str().unwrap().contains("immutable"));
+    let css = r.text().await.unwrap();
+    for want in ["--accent:#1d4ed8;", "--accent:#8899ff;", "--radius:4px;", "--r-btn:999px;", "--qr:#"] {
+        assert!(css.contains(want), "{want} in {css}");
+    }
+
+    // A ready-made theme fills the form and saves nothing.
+    let (_, html) = get(format!("{base}?preset=arcade")).await;
+    assert!(html.contains("#39ff88") && html.contains("These values are not saved."));
+    assert!(sheet(&page(&t, &pay).await.1) == old);
+
+    // JSON import, and custom CSS after the theme.
+    let r = dash_post(&t, &cookie, &format!("{base}/json"), &[("json", "{\"colour\": 1}")]).await;
+    assert!(flash(&r).starts_with("error"));
+    let r = dash_post(&t, &cookie, &format!("{base}/json"), &[("json", "{\"mode\": \"light\", \"radius\": 0}")]).await;
+    assert!(flash(&r).starts_with("ok"), "{}", flash(&r));
+    let r = dash_post(&t, &cookie, &format!("{base}/css"), &[("css", "</style><script>")]).await;
+    assert!(flash(&r).starts_with("error"));
+    let r = dash_post(&t, &cookie, &format!("{base}/css"), &[("css", ".btn{letter-spacing:1px}")]).await;
+    assert!(flash(&r).starts_with("ok"), "{}", flash(&r));
+    let (_, html, _) = page(&t, &pay).await;
+    assert!(html.contains("data-theme=\"light\"") && html.contains("Payments by Turmite"));
+    let css = t.client.get(t.url(&sheet(&html))).send().await.unwrap().text().await.unwrap();
+    assert!(css.contains("--radius:0px;") && css.ends_with(".btn{letter-spacing:1px}"));
+
+    // A page from before the change still gets a style sheet, which no browser keeps.
+    let r = t.client.get(t.url(&old)).send().await.unwrap();
+    assert_eq!((r.status().as_u16(), r.headers()["cache-control"].to_str().unwrap()), (200, "no-store"));
+}
+
+/// Custom CSS can change what a customer reads, so a stolen session is not enough to save it.
+#[tokio::test]
+async fn custom_css_needs_a_two_factor_code() {
+    let t = common::start(Default::default()).await;
+    let (pid, _) = t.project().await;
+    let cookie = admin_cookie(&t).await;
+    let user = t.app.store.user_by_email("root@shop.example.com").await.unwrap().unwrap();
+    t.app.store.set_pending_totp(user.user_id, &t.app.sealer.seal_str("totp", "secret")).await.unwrap();
+    t.app.store.enable_totp(user.user_id, 0).await.unwrap();
+    let r =
+        dash_post(&t, &cookie, &format!("/dashboard/p/{pid}/settings/theme/css"), &[("css", ".addr{display:none}"), ("totp", "000000")])
+            .await;
+    assert!(flash(&r).starts_with("error"), "{}", flash(&r));
+    assert_eq!(t.app.store.branding(pid).await.unwrap().theme_css, "");
+}
+
+#[tokio::test]
 async fn return_url_rules() {
     let t = common::start(Default::default()).await;
     let (pid, key) = t.project().await;
@@ -261,12 +380,7 @@ async fn return_url_rules() {
     let base = format!("/dashboard/p/{pid}/settings/checkout");
     let save = |ret: &'static str, hosts: &'static str| {
         let (t, cookie, base) = (&t, cookie.clone(), base.clone());
-        async move {
-            flash(
-                &dash_post(t, &cookie, &base, &[("accent_default", "1"), ("theme", "auto"), ("return_url", ret), ("return_hosts", hosts)])
-                    .await,
-            )
-        }
+        async move { flash(&dash_post(t, &cookie, &base, &[("return_url", ret), ("return_hosts", hosts)]).await) }
     };
     assert!(
         save("https://evil.example.org/", "shop.example.com").await.starts_with("error"),
@@ -384,7 +498,7 @@ async fn upload(t: &common::TestApp, cookie: &str, pid: i64, name: &str, bytes: 
         format!("\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"logo_url\"\r\n\r\n\r\n--{boundary}--\r\n").as_bytes(),
     );
     t.client
-        .post(t.url(&format!("/dashboard/p/{pid}/settings/checkout/logo")))
+        .post(t.url(&format!("/dashboard/p/{pid}/settings/theme/logo")))
         .header("cookie", cookie)
         .header("origin", &t.base)
         .header("content-type", format!("multipart/form-data; boundary={boundary}"))
@@ -433,7 +547,7 @@ async fn logo_upload_is_checked_scaled_and_served() {
 
     let r = t
         .client
-        .post(t.url(&format!("/dashboard/p/{pid}/settings/checkout/logo")))
+        .post(t.url(&format!("/dashboard/p/{pid}/settings/theme/logo")))
         .header("cookie", &cookie)
         .header("origin", &t.base)
         .header("content-type", "multipart/form-data; boundary=b")

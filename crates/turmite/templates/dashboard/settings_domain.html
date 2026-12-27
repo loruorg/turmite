@@ -11,7 +11,7 @@
     <div class="field"><label for="dm">Host name</label><input id="dm" class="mono" name="domain" value="{{ domain }}" placeholder="pay.shop.example"><span class="hint">Leave empty to use the site host, <code>{{ site_host }}</code>. Links look like <code>{{ example }}</code>.</span></div>
     <ol class="steps-plain">
       <li>Point a DNS record for the host name to this server.</li>
-      <li>Add the host name to your reverse proxy so it gets a TLS certificate. With the Caddy setup, add it next to the site host in the Caddyfile.</li>
+      <li>Add the host name to your reverse proxy so it gets a TLS certificate. With the bundled Caddy, add it to <code>TURMITE_CADDY_ADDRESS</code> in <code>.env</code> after a comma, then run <code>docker compose up -d</code>.</li>
       <li>Save the host name here.</li>
     </ol>
     <div class="field field-sm"><label for="t1">Two-factor code</label><input id="t1" class="mono" name="totp" inputmode="numeric" autocomplete="one-time-code"></div>

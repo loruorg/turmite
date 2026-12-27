@@ -1,0 +1,506 @@
+[
+  {
+    "palette": {
+      "accent": "#0a0a0a",
+      "card": "#ffffff",
+      "page": "#f5f5f4",
+      "text": "#0a0a0a"
+    },
+    "tokens": {
+      "accent": "#0a0a0a",
+      "accent-fg": "#ffffff",
+      "bad": "#c42b1c",
+      "bad-bg": "#f9eae8",
+      "bg": "#f5f5f4",
+      "card": "#ffffff",
+      "cell": "#e7e7e7",
+      "faint": "#898989",
+      "fg": "#0a0a0a",
+      "fg-2": "#3b3b3b",
+      "line": "#e9e9e9",
+      "line-2": "#dadada",
+      "mark": "#0a0a0a",
+      "muted": "#676767",
+      "ok": "#0b7a36",
+      "ok-bg": "#e7f2eb",
+      "well": "#f8f8f8",
+      "well-2": "#efefef"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#f4f4f4",
+      "card": "#111111",
+      "page": "#080808",
+      "text": "#f4f4f4"
+    },
+    "tokens": {
+      "accent": "#f4f4f4",
+      "accent-fg": "#0a0a0a",
+      "bad": "#ff6a5c",
+      "bad-bg": "#291a19",
+      "bg": "#080808",
+      "card": "#111111",
+      "cell": "#282828",
+      "faint": "#7e7e7e",
+      "fg": "#f4f4f4",
+      "fg-2": "#c7c7c7",
+      "line": "#252525",
+      "line-2": "#333333",
+      "mark": "#f4f4f4",
+      "muted": "#9e9e9e",
+      "ok": "#3fc77a",
+      "ok-bg": "#16231c",
+      "well": "#181818",
+      "well-2": "#202020"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#2457d6",
+      "card": "#ffffff",
+      "page": "#eef1f7",
+      "text": "#10131a"
+    },
+    "tokens": {
+      "accent": "#2457d6",
+      "accent-fg": "#ffffff",
+      "bad": "#c42b1c",
+      "bad-bg": "#f9eae8",
+      "bg": "#eef1f7",
+      "card": "#ffffff",
+      "cell": "#e7e7e8",
+      "faint": "#8c8e91",
+      "fg": "#10131a",
+      "fg-2": "#404248",
+      "line": "#e9eaea",
+      "line-2": "#dbdcdd",
+      "mark": "#2457d6",
+      "muted": "#6b6d71",
+      "ok": "#0b7a36",
+      "ok-bg": "#e7f2eb",
+      "well": "#f8f8f8",
+      "well-2": "#eff0f0"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#8ab4ff",
+      "card": "#141821",
+      "page": "#0b0d12",
+      "text": "#eef1f7"
+    },
+    "tokens": {
+      "accent": "#8ab4ff",
+      "accent-fg": "#0a0a0a",
+      "bad": "#ff6a5c",
+      "bad-bg": "#2c2027",
+      "bg": "#0b0d12",
+      "card": "#141821",
+      "cell": "#2a2e36",
+      "faint": "#7d8088",
+      "fg": "#eef1f7",
+      "fg-2": "#c2c6cc",
+      "line": "#282c34",
+      "line-2": "#353941",
+      "mark": "#8ab4ff",
+      "muted": "#9b9fa6",
+      "ok": "#3fc77a",
+      "ok-bg": "#182a2a",
+      "well": "#1b1f27",
+      "well-2": "#22262f"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#9a4a1c",
+      "card": "#fbf6ef",
+      "page": "#efe4d6",
+      "text": "#2b1a10"
+    },
+    "tokens": {
+      "accent": "#9a4a1c",
+      "accent-fg": "#ffffff",
+      "bad": "#c42b1c",
+      "bad-bg": "#f6e2da",
+      "bg": "#efe4d6",
+      "card": "#fbf6ef",
+      "cell": "#e6e0d9",
+      "faint": "#978c84",
+      "fg": "#2b1a10",
+      "fg-2": "#55463d",
+      "line": "#e8e2db",
+      "line-2": "#dcd5ce",
+      "mark": "#9a4a1c",
+      "muted": "#6e6158",
+      "ok": "#0b7a36",
+      "ok-bg": "#e3eadd",
+      "well": "#f5efe8",
+      "well-2": "#ede8e1"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#e79a5c",
+      "card": "#26190f",
+      "page": "#1a110b",
+      "text": "#f6e9da"
+    },
+    "tokens": {
+      "accent": "#e79a5c",
+      "accent-fg": "#0a0a0a",
+      "bad": "#ff6a5c",
+      "bad-bg": "#3c2117",
+      "bg": "#1a110b",
+      "card": "#26190f",
+      "cell": "#3b2e23",
+      "faint": "#8a7d70",
+      "fg": "#f6e9da",
+      "fg-2": "#ccbfb1",
+      "line": "#392c21",
+      "line-2": "#45382d",
+      "mark": "#e79a5c",
+      "muted": "#a79a8d",
+      "ok": "#3fc77a",
+      "ok-bg": "#292a1a",
+      "well": "#2c1f15",
+      "well-2": "#34271c"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#0a7f3f",
+      "card": "#ffffff",
+      "page": "#e9ffe9",
+      "text": "#07120b"
+    },
+    "tokens": {
+      "accent": "#0a7f3f",
+      "accent-fg": "#ffffff",
+      "bad": "#c42b1c",
+      "bad-bg": "#f9eae8",
+      "bg": "#e9ffe9",
+      "card": "#ffffff",
+      "cell": "#e6e7e7",
+      "faint": "#888d8a",
+      "fg": "#07120b",
+      "fg-2": "#39413c",
+      "line": "#e9eae9",
+      "line-2": "#dadbda",
+      "mark": "#0a7f3f",
+      "muted": "#656c68",
+      "ok": "#0b7a36",
+      "ok-bg": "#e7f2eb",
+      "well": "#f8f8f8",
+      "well-2": "#eff0ef"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#39ff88",
+      "card": "#0f0f1a",
+      "page": "#07070d",
+      "text": "#e9ffe9"
+    },
+    "tokens": {
+      "accent": "#39ff88",
+      "accent-fg": "#0a0a0a",
+      "bad": "#ff6a5c",
+      "bad-bg": "#271821",
+      "bg": "#07070d",
+      "card": "#0f0f1a",
+      "cell": "#25272f",
+      "faint": "#78827d",
+      "fg": "#e9ffe9",
+      "fg-2": "#bdcfc0",
+      "line": "#23252d",
+      "line-2": "#303339",
+      "mark": "#39ff88",
+      "muted": "#96a49a",
+      "ok": "#3fc77a",
+      "ok-bg": "#142124",
+      "well": "#161620",
+      "well-2": "#1d1f27"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#d6336c",
+      "card": "#fffafc",
+      "page": "#fde7ee",
+      "text": "#4a1530"
+    },
+    "tokens": {
+      "accent": "#d6336c",
+      "accent-fg": "#ffffff",
+      "bad": "#c42b1c",
+      "bad-bg": "#f9e5e6",
+      "bg": "#fde7ee",
+      "card": "#fffafc",
+      "cell": "#ede3e8",
+      "faint": "#a88c9a",
+      "fg": "#4a1530",
+      "fg-2": "#6e4359",
+      "line": "#efe5ea",
+      "line-2": "#e4d8dd",
+      "mark": "#d6336c",
+      "muted": "#856073",
+      "ok": "#0b7a36",
+      "ok-bg": "#e7ede8",
+      "well": "#faf3f6",
+      "well-2": "#f3ebef"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#ff8fb5",
+      "card": "#301624",
+      "page": "#23101a",
+      "text": "#ffe6ef"
+    },
+    "tokens": {
+      "accent": "#ff8fb5",
+      "accent-fg": "#0a0a0a",
+      "bad": "#ff6a5c",
+      "bad-bg": "#451e2a",
+      "bg": "#23101a",
+      "card": "#301624",
+      "cell": "#452b38",
+      "faint": "#937a85",
+      "fg": "#ffe6ef",
+      "fg-2": "#d6bcc6",
+      "line": "#432936",
+      "line-2": "#4f3542",
+      "mark": "#ff8fb5",
+      "muted": "#b097a2",
+      "ok": "#3fc77a",
+      "ok-bg": "#32282d",
+      "well": "#361c2a",
+      "well-2": "#3d2431"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#0b6e8f",
+      "card": "#ffffff",
+      "page": "#dfe9ee",
+      "text": "#0d2733"
+    },
+    "tokens": {
+      "accent": "#0b6e8f",
+      "accent-fg": "#ffffff",
+      "bad": "#c42b1c",
+      "bad-bg": "#f9eae8",
+      "bg": "#dfe9ee",
+      "card": "#ffffff",
+      "cell": "#e7e9eb",
+      "faint": "#8b979d",
+      "fg": "#0d2733",
+      "fg-2": "#3d525c",
+      "line": "#e9eced",
+      "line-2": "#dbdfe0",
+      "mark": "#0b6e8f",
+      "muted": "#576971",
+      "ok": "#0b7a36",
+      "ok-bg": "#e7f2eb",
+      "well": "#f8f9f9",
+      "well-2": "#eff1f2"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#5cc4e4",
+      "card": "#10262f",
+      "page": "#0a1a21",
+      "text": "#e3f1f6"
+    },
+    "tokens": {
+      "accent": "#5cc4e4",
+      "accent-fg": "#0a0a0a",
+      "bad": "#ff6a5c",
+      "bad-bg": "#282d34",
+      "bg": "#0a1a21",
+      "card": "#10262f",
+      "cell": "#253a43",
+      "faint": "#75878f",
+      "fg": "#e3f1f6",
+      "fg-2": "#b9c8ce",
+      "line": "#233841",
+      "line-2": "#30444d",
+      "mark": "#5cc4e4",
+      "muted": "#93a4aa",
+      "ok": "#3fc77a",
+      "ok-bg": "#153637",
+      "well": "#162c35",
+      "well-2": "#1e333c"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#3f7d20",
+      "card": "#f8fbf2",
+      "page": "#e6eddc",
+      "text": "#1c2a14"
+    },
+    "tokens": {
+      "accent": "#3f7d20",
+      "accent-fg": "#ffffff",
+      "bad": "#c42b1c",
+      "bad-bg": "#f3e6dd",
+      "bg": "#e6eddc",
+      "card": "#f8fbf2",
+      "cell": "#e2e6dc",
+      "faint": "#8e9787",
+      "fg": "#1c2a14",
+      "fg-2": "#485440",
+      "line": "#e4e8de",
+      "line-2": "#d7dcd1",
+      "mark": "#3f7d20",
+      "muted": "#606a58",
+      "ok": "#0b7a36",
+      "ok-bg": "#e0eedf",
+      "well": "#f1f5eb",
+      "well-2": "#eaede4"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#9bd770",
+      "card": "#19240f",
+      "page": "#10180b",
+      "text": "#eaf4df"
+    },
+    "tokens": {
+      "accent": "#9bd770",
+      "accent-fg": "#0a0a0a",
+      "bad": "#ff6a5c",
+      "bad-bg": "#302b17",
+      "bg": "#10180b",
+      "card": "#19240f",
+      "cell": "#2e3924",
+      "faint": "#7d8873",
+      "fg": "#eaf4df",
+      "fg-2": "#c0cab5",
+      "line": "#2c3722",
+      "line-2": "#38432e",
+      "mark": "#9bd770",
+      "muted": "#9ba590",
+      "ok": "#3fc77a",
+      "ok-bg": "#1d341a",
+      "well": "#1f2a15",
+      "well-2": "#27321d"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#0a0a0a",
+      "card": "#ffffff",
+      "page": "#ffd60a",
+      "text": "#0a0a0a"
+    },
+    "tokens": {
+      "accent": "#0a0a0a",
+      "accent-fg": "#ffffff",
+      "bad": "#c42b1c",
+      "bad-bg": "#f9eae8",
+      "bg": "#ffd60a",
+      "card": "#ffffff",
+      "cell": "#e7e7e7",
+      "faint": "#898989",
+      "fg": "#0a0a0a",
+      "fg-2": "#3b3b3b",
+      "line": "#e9e9e9",
+      "line-2": "#dadada",
+      "mark": "#0a0a0a",
+      "muted": "#5e5e5e",
+      "ok": "#0b7a36",
+      "ok-bg": "#e7f2eb",
+      "well": "#f8f8f8",
+      "well-2": "#efefef"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#ffd60a",
+      "card": "#201d00",
+      "page": "#141200",
+      "text": "#fff7c2"
+    },
+    "tokens": {
+      "accent": "#ffd60a",
+      "accent-fg": "#0a0a0a",
+      "bad": "#ff6a5c",
+      "bad-bg": "#362509",
+      "bg": "#141200",
+      "card": "#201d00",
+      "cell": "#363313",
+      "faint": "#8b865d",
+      "fg": "#fff7c2",
+      "fg-2": "#d2cb9b",
+      "line": "#343111",
+      "line-2": "#413e1d",
+      "mark": "#ffd60a",
+      "muted": "#aaa478",
+      "ok": "#3fc77a",
+      "ok-bg": "#232e0c",
+      "well": "#272406",
+      "well-2": "#2e2b0d"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#ffff66",
+      "card": "#ffffff",
+      "page": "#ffff00",
+      "text": "#5a5a5a"
+    },
+    "tokens": {
+      "accent": "#e6e664",
+      "accent-fg": "#0a0a0a",
+      "bad": "#c42b1c",
+      "bad-bg": "#f9eae8",
+      "bg": "#ffff00",
+      "card": "#ffffff",
+      "cell": "#efefef",
+      "faint": "#b0b0b0",
+      "fg": "#5a5a5a",
+      "fg-2": "#7b7b7b",
+      "line": "#f0f0f0",
+      "line-2": "#e6e6e6",
+      "mark": "#92925e",
+      "muted": "#707070",
+      "ok": "#0b7a36",
+      "ok-bg": "#e7f2eb",
+      "well": "#fafafa",
+      "well-2": "#f4f4f4"
+    }
+  },
+  {
+    "palette": {
+      "accent": "#00003c",
+      "card": "#000040",
+      "page": "#000080",
+      "text": "#c0c0c0"
+    },
+    "tokens": {
+      "accent": "#262656",
+      "accent-fg": "#ffffff",
+      "bad": "#ff6a5c",
+      "bad-bg": "#1a0b43",
+      "bg": "#000080",
+      "card": "#000040",
+      "cell": "#13134d",
+      "faint": "#5c5c7d",
+      "fg": "#c0c0c0",
+      "fg-2": "#9a9aa6",
+      "line": "#11114c",
+      "line-2": "#1d1d53",
+      "mark": "#5c5c7b",
+      "muted": "#89899a",
+      "ok": "#3fc77a",
+      "ok-bg": "#061446",
+      "well": "#060644",
+      "well-2": "#0c0c48"
+    }
+  }
+]

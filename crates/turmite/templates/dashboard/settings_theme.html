@@ -1,0 +1,98 @@
+{% extends "dashboard/base.html" %}
+{% block content %}
+<header class="page-head"><div><h1>Settings</h1><p>How the payment pages look.</p></div></header>
+{% include "dashboard/settings_tabs.html" %}
+
+<div class="split">
+<div class="split-main">
+<section class="card">
+  <div class="card-head"><div><h2>Start from a theme</h2><p>Your customers see a change only after you save.</p></div></div>
+  <div class="card-pad presets">
+    {% for p in presets %}<a class="preset" href="{{ shell.base }}/dashboard/p/{{ pid }}/settings/theme?preset={{ p.id }}">
+      {% let c = p.palette() %}<span class="preset-art" style="background:{{ c.page }}" aria-hidden="true"><span style="background:{{ c.card }};border-radius:{{ p.theme.radius / 3 }}px"><i style="background:{{ c.text }}"></i><i style="background:{{ c.text }}"></i><b style="background:{{ c.accent }};border-radius:{{ p.theme.radius / 4 }}px"></b></span></span>
+      {{ p.name }}
+    </a>{% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h2>Theme</h2>{% if unsaved %}<p>These values are not saved.</p>{% endif %}</div></div>
+  <form id="theme" class="card-pad form form-wide" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/settings/theme" data-preview="{{ preview }}">
+    {% let c = mode %}{% include "dashboard/choice.html" %}
+    <table class="swatches">
+      <thead><tr><th scope="col">Colours</th><th scope="col">Light</th><th scope="col">Dark</th></tr></thead>
+      <tbody>
+      {% for s in swatches %}<tr>
+        <th scope="row">{{ s.label }}<span class="hint">{{ s.hint }}</span></th>
+        {% for (name, value) in s.fields %}<td><span class="swatch"><input type="color" value="{{ value }}" data-for="{{ name }}" aria-label="{{ s.label }}, {% if loop.first %}light{% else %}dark{% endif %}: colour picker" hidden><input class="mono" id="{{ name }}" name="{{ name }}" value="{{ value }}" pattern="#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})" title="A hex colour such as #1d4ed8" aria-label="{{ s.label }}, {% if loop.first %}light{% else %}dark{% endif %}" spellcheck="false" autocomplete="off" required></span></td>{% endfor %}
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+    <p id="theme-problem" class="problem" role="status" hidden></p>
+    <div class="field">
+      <label for="radius">Corners</label>
+      <div class="row row-tight"><input id="radius" name="radius" type="range" min="0" max="{{ crate::theme::MAX_RADIUS }}" value="{{ theme.radius }}"><output for="radius">{{ theme.radius }} px</output></div>
+    </div>
+    <div class="choices">{% for c in choices %}{% include "dashboard/choice.html" %}{% endfor %}</div>
+    <label class="check"><input type="checkbox" name="qr_accent" value="1"{% if theme.qr_accent %} checked{% endif %}> QR code in the accent colour</label>
+    <label class="check"><input type="checkbox" name="credit" value="1"{% if theme.credit %} checked{% endif %}> Show "Payments by Turmite"</label>
+    <div class="row form-end">
+      {% if can_edit %}<button class="btn" type="submit">Save theme</button>{% endif %}
+      <button class="btn btn-2" type="submit" formmethod="get" formaction="{{ preview }}" formtarget="preview" data-no-script>Preview</button>
+      {% if unsaved %}<a class="btn btn-ghost" href="{{ shell.base }}/dashboard/p/{{ pid }}/settings/theme">Discard</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h2>Logo</h2><p>PNG, JPEG or WebP, at most 2 MB. It is scaled to fit 512 x 512 pixels.</p></div></div>
+  <form class="card-pad form" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/settings/theme/logo" enctype="multipart/form-data">
+    <fieldset {% if !can_edit %}disabled{% endif %} class="form">
+    <div class="logo-row">
+      <span class="logo-box">{% if !logo.is_empty() %}<img src="{{ logo }}" alt="Current logo">{% else %}<span class="dim small">No logo</span>{% endif %}</span>
+      <div class="field"><label for="lf">Image file</label><input id="lf" name="logo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+    </div>
+    <div class="field"><label for="lu">Or an image URL</label><input id="lu" name="logo_url" type="url" placeholder="https://shop.example/logo.png" value="{{ logo_url }}"><span class="hint">The server downloads the image once. Customers' browsers never load it from your site.</span></div>
+    {% if can_edit %}<div class="row"><button class="btn" type="submit">Save logo</button>{% if !logo.is_empty() %}<button class="btn btn-ghost" type="submit" name="remove" value="1">Remove logo</button>{% endif %}</div>{% endif %}
+    </fieldset>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h2>Theme as JSON</h2><p>Copy the saved theme to another project, or paste one from <a href="https://turmite.com/#checkout">turmite.com</a>.</p></div><button class="btn btn-sm btn-2 copy" type="button" data-copy="{{ saved_json }}" hidden>Copy</button></div>
+  <form class="card-pad form form-wide" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/settings/theme/json">
+    <textarea class="mono" name="json" rows="9" aria-label="Theme as JSON" spellcheck="false"{% if !can_edit %} readonly{% endif %}>{{ saved_json }}</textarea>
+    {% if can_edit %}<div><button class="btn btn-2" type="submit">Save JSON</button></div>{% endif %}
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h2>Custom CSS</h2><p>Your rules load after the theme. <a href="https://turmite.com/docs/checkout-theme/#custom-css">Variables and classes</a></p></div></div>
+  <form class="card-pad form form-wide" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/settings/theme/css">
+    <textarea class="mono" name="css" rows="8" maxlength="{{ crate::theme::MAX_CSS }}" aria-label="Custom CSS" spellcheck="false" placeholder=".btn { text-transform: uppercase }"{% if !can_edit %} readonly{% endif %}>{{ css }}</textarea>
+    <p class="hint">Fonts and images from other servers do not load. Use a <code>data:</code> URL for a small image.</p>
+    {% if can_edit %}<div class="row">
+      <div class="field field-sm"><label for="ct">Two-factor code</label><input id="ct" class="mono" name="totp" inputmode="numeric" autocomplete="one-time-code"></div>
+      <button class="btn btn-2" type="submit">Save CSS</button>
+    </div>{% endif %}
+  </form>
+</section>
+</div>
+
+<aside class="split-side" aria-label="Preview">
+  <div class="preview">
+    <div class="preview-head">
+      <h2>Preview</h2>
+      <div class="seg" role="radiogroup" aria-label="Palette in the preview">
+        {% for (value, label) in [("auto", "System"), ("light", "Light"), ("dark", "Dark")] %}<label><input form="theme" type="radio" name="show" value="{{ value }}"{% if *value == "auto" %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+      </div>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Page in the preview">
+      {% for (value, label) in [("choose", "Coins"), ("waiting", "Waiting"), ("confirming", "Confirming"), ("paid", "Paid"), ("expired", "Expired")] %}<label><input form="theme" type="radio" name="state" value="{{ value }}"{% if *value == "waiting" %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+    </div>
+    <iframe class="preview-frame" name="preview" src="{{ preview }}?{{ preview_query }}&amp;state=waiting" title="Checkout preview"></iframe>
+    <p class="hint">Sample data. Light and Dark in the preview work when the scheme is Auto.</p>
+  </div>
+</aside>
+</div>
+{% endblock %}

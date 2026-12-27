@@ -363,11 +363,7 @@ pub async fn check_user_totp(app: &App, user: &UserRow, code: &str) -> Result<()
         }
         return Ok(());
     }
-    crate::auth::check_totp(app, user, code).await.map_err(|e| match e {
-        // The API answers 429 while the check is locked.
-        Error::Forbidden(_) => Error::TooManyRequests,
-        e => e,
-    })
+    crate::auth::check_totp(app, user, code).await
 }
 
 async fn project_payout(app: &App, project_id: i64, payout_id: i64) -> Result<PayoutRow> {

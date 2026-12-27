@@ -84,7 +84,7 @@ pub async fn check_totp(app: &App, user: &UserRow, code: &str) -> Result<()> {
     let key = format!("totp:{}", user.user_id);
     // Counted before the check: parallel requests cannot all pass an old count.
     if !app.limits.totp.hit(&key) {
-        return Err(Error::Forbidden("Too many wrong codes. Wait 15 minutes.".into()));
+        return Err(Error::Locked("Too many wrong codes. Wait 15 minutes, then try again.".into()));
     }
     let now = chrono::Utc::now().timestamp().max(0) as u64;
     match totp::verify(&secret, code, now, user.totp_last_step.max(0) as u64) {

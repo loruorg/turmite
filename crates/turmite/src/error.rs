@@ -21,6 +21,9 @@ pub enum Error {
     Conflict(String),
     #[error("Too many requests. Wait a minute, then try again.")]
     TooManyRequests,
+    /// A lock after wrong codes. The text says how long it is.
+    #[error("{0}")]
+    Locked(String),
     #[error("{0}")]
     Unavailable(String),
     #[error("database error: {0}")]
@@ -44,7 +47,7 @@ impl Error {
             Error::Forbidden(_) => StatusCode::FORBIDDEN,
             Error::BadRequest(_) => StatusCode::BAD_REQUEST,
             Error::Conflict(_) => StatusCode::CONFLICT,
-            Error::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
+            Error::TooManyRequests | Error::Locked(_) => StatusCode::TOO_MANY_REQUESTS,
             Error::Unavailable(_) | Error::Rate(_) => StatusCode::SERVICE_UNAVAILABLE,
             Error::Db(_) | Error::Driver(_) | Error::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -58,7 +61,7 @@ impl Error {
             Error::Forbidden(_) => "FORBIDDEN",
             Error::BadRequest(_) => "INVALID_REQUEST_PARAMS",
             Error::Conflict(_) => "CONFLICT",
-            Error::TooManyRequests => "TOO_MANY_REQUESTS",
+            Error::TooManyRequests | Error::Locked(_) => "TOO_MANY_REQUESTS",
             Error::Unavailable(_) | Error::Rate(_) => "UNAVAILABLE",
             Error::Db(_) | Error::Driver(_) | Error::Internal(_) => "INTERNAL_ERROR",
         }

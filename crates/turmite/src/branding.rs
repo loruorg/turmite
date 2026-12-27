@@ -1,4 +1,4 @@
-//! Project branding on the checkout: logo processing, accent colours, return URL rules.
+//! Project branding on the checkout: logo processing, what the pages show, return URL rules.
 
 use std::io::Cursor;
 
@@ -8,6 +8,7 @@ use crate::{
     app::App,
     db::BrandingRow,
     error::{Error, Result},
+    theme::{self, Theme},
 };
 
 /// Largest logo file accepted.
@@ -17,7 +18,6 @@ pub const LOGO_SIDE: u32 = 512;
 const MAX_SOURCE_SIDE: u32 = 8192;
 const MAX_SOURCE_PIXELS: u64 = 40_000_000;
 
-pub const THEMES: [&str; 3] = ["auto", "light", "dark"];
 pub const MAX_MESSAGE: usize = 280;
 
 /// Check, scale to fit 512x512 and re-encode a PNG, JPEG or WebP logo as PNG.
@@ -73,76 +73,21 @@ pub async fn fetch_logo(app: &App, url: &str) -> Result<Vec<u8>> {
     Ok(body)
 }
 
-/// `#abc` or `#aabbcc` as lowercase `#aabbcc`.
-pub fn parse_hex_color(s: &str) -> Option<String> {
-    let h = s.trim().trim_start_matches('#').to_ascii_lowercase();
-    if !h.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    match h.len() {
-        6 => Some(format!("#{h}")),
-        3 => Some(format!("#{}", h.chars().flat_map(|c| [c, c]).collect::<String>())),
-        _ => None,
-    }
-}
-
-fn rgb(hex: &str) -> (f64, f64, f64) {
-    let v = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).unwrap_or(0) as f64 / 255.0;
-    (v(1), v(3), v(5))
-}
-
-fn to_hex((r, g, b): (f64, f64, f64)) -> String {
-    let c = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
-    format!("#{:02x}{:02x}{:02x}", c(r), c(g), c(b))
-}
-
-/// WCAG relative luminance.
-pub fn luminance(hex: &str) -> f64 {
-    let lin = |c: f64| if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) };
-    let (r, g, b) = rgb(hex);
-    0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-}
-
-fn mix(hex: &str, toward: (f64, f64, f64), t: f64) -> String {
-    let (r, g, b) = rgb(hex);
-    to_hex((r + (toward.0 - r) * t, g + (toward.1 - g) * t, b + (toward.2 - b) * t))
-}
-
-/// Text colour on an accent background.
-fn on(hex: &str) -> &'static str {
-    if luminance(hex) > 0.36 { "#0a0a0a" } else { "#ffffff" }
-}
-
-/// CSS custom properties for an accent colour: one variant for light and one for dark
-/// surfaces, each readable on its background.
-pub fn accent_style(accent: Option<&str>) -> String {
-    let Some(a) = accent.and_then(parse_hex_color) else { return String::new() };
-    let mut light = a.clone();
-    let mut i = 0;
-    while luminance(&light) > 0.45 && i < 20 {
-        light = mix(&a, (0.0, 0.0, 0.0), 0.05 * f64::from(i + 1));
-        i += 1;
-    }
-    let mut dark = a.clone();
-    let mut i = 0;
-    while luminance(&dark) < 0.2 && i < 20 {
-        dark = mix(&a, (1.0, 1.0, 1.0), 0.05 * f64::from(i + 1));
-        i += 1;
-    }
-    format!("--accent-l:{light};--accent-l-fg:{};--accent-d:{dark};--accent-d-fg:{}", on(&light), on(&dark))
-}
-
 /// What every customer page needs from the branding.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Look {
     pub store: String,
-    /// `light`, `dark` or `auto`.
-    pub theme: String,
-    /// Inline custom properties for the `<html>` element.
-    pub style: String,
+    /// Attributes of the `<html>` element, as HTML.
+    pub attributes: String,
+    /// Value of the `color-scheme` meta element.
+    pub schemes: &'static str,
+    /// Path of the style sheet with the project's theme, or empty.
+    pub stylesheet: String,
     /// Path of the logo, or empty.
     pub logo: String,
     pub initial: String,
+    /// The line "Payments by Turmite".
+    pub credit: bool,
     pub message: String,
     pub support_email: String,
     pub support_url: String,
@@ -156,13 +101,35 @@ impl Look {
         };
         Look {
             store: b.name.clone(),
-            theme: if THEMES.contains(&b.theme.as_str()) { b.theme.clone() } else { "auto".into() },
-            style: accent_style(b.accent_color.as_deref()),
+            attributes: b.theme.attributes(),
+            schemes: b.theme.schemes(),
+            stylesheet: match theme::sheet(&b.theme, &b.theme_css) {
+                s if s.is_empty() => String::new(),
+                s => app.path(&format!("/branding/{}/theme-{}.css", b.project_id, theme::sheet_hash(&s))),
+            },
             logo,
+            credit: b.theme.credit,
             initial: b.name.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default(),
             message: b.message.clone().unwrap_or_default(),
             support_email: b.support_email.clone().unwrap_or_default(),
             support_url: b.support_url.clone().unwrap_or_default(),
+        }
+    }
+
+    /// The look of a page without a project.
+    pub fn plain() -> Self {
+        let t = Theme::default();
+        Look {
+            store: String::new(),
+            attributes: t.attributes(),
+            schemes: t.schemes(),
+            stylesheet: String::new(),
+            logo: String::new(),
+            initial: String::new(),
+            credit: true,
+            message: String::new(),
+            support_email: String::new(),
+            support_url: String::new(),
         }
     }
 
@@ -244,17 +211,6 @@ pub async fn check_return_hosts(app: &App, project_id: i64, urls: &[(&str, &Opti
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn colors() {
-        assert_eq!(parse_hex_color("#ABC").as_deref(), Some("#aabbcc"));
-        assert_eq!(parse_hex_color("12ab34").as_deref(), Some("#12ab34"));
-        assert_eq!(parse_hex_color("#12ab3"), None);
-        assert_eq!(parse_hex_color("red"), None);
-        let s = accent_style(Some("#000080"));
-        assert!(s.starts_with("--accent-l:#000080;--accent-l-fg:#ffffff;--accent-d:#"), "{s}");
-        assert!(accent_style(Some("#ffff00")).contains("--accent-l-fg:#0a0a0a") || luminance("#ffff00") > 0.45);
-    }
 
     #[test]
     fn hosts() {

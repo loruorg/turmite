@@ -5,7 +5,10 @@ use rust_decimal::Decimal;
 use sqlx::{Row, postgres::PgRow};
 
 use super::PgStore;
-use crate::error::{Error, Result};
+use crate::{
+    error::{Error, Result},
+    theme::Theme,
+};
 
 /// How a project's checkout looks.
 #[derive(Clone, Debug, Default)]
@@ -14,8 +17,9 @@ pub struct BrandingRow {
     pub name: String,
     pub logo_hash: Option<String>,
     pub logo_url: Option<String>,
-    pub accent_color: Option<String>,
-    pub theme: String,
+    pub theme: Theme,
+    /// The project's own CSS, after the theme.
+    pub theme_css: String,
     pub message: Option<String>,
     pub support_email: Option<String>,
     pub support_url: Option<String>,
@@ -24,11 +28,9 @@ pub struct BrandingRow {
     pub checkout_domain: Option<String>,
 }
 
-/// Branding fields edited on the settings page.
+/// Fields of the checkout settings page.
 #[derive(Clone, Debug, Default)]
 pub struct BrandingUpdate {
-    pub accent_color: Option<String>,
-    pub theme: String,
     pub message: Option<String>,
     pub support_email: Option<String>,
     pub support_url: Option<String>,
@@ -110,12 +112,21 @@ pub struct NewTrade<'a> {
     pub expires_at: Option<DateTime<Utc>>,
 }
 
-const BRANDING_COLS: &str = "project_id, name, logo_hash, logo_url, accent_color, checkout_theme, checkout_message, \
+const BRANDING_COLS: &str = "project_id, name, logo_hash, logo_url, theme, theme_css, checkout_message, \
     support_email, support_url, return_url, return_hosts, checkout_domain";
 
 const TRADE_COLS: &str = "exchange_trade_id, payment_id, project_id, token, hook_secret, webhook_key, trade_id, provider, \
     kyc_rating, coin_from, ticker_from, network_from, ticker_to, network_to, amount_from, amount_to, address_provider, \
     address_provider_memo, refund_address, refund_memo, status, hashout, expires_at, status_changed_at, created_at";
+
+/// The saved theme. One that this version cannot read must not close the checkout: it gets the default.
+fn theme_from_row(r: &PgRow) -> Theme {
+    let Some(json) = r.get::<Option<serde_json::Value>, _>("theme") else { return Theme::default() };
+    serde_json::from_value(json).unwrap_or_else(|e| {
+        tracing::warn!(project = r.get::<i64, _>("project_id"), error = %e, "the saved checkout theme is not valid");
+        Theme::default()
+    })
+}
 
 fn branding_from_row(r: &PgRow) -> BrandingRow {
     BrandingRow {
@@ -123,8 +134,8 @@ fn branding_from_row(r: &PgRow) -> BrandingRow {
         name: r.get("name"),
         logo_hash: r.get("logo_hash"),
         logo_url: r.get("logo_url"),
-        accent_color: r.get("accent_color"),
-        theme: r.get("checkout_theme"),
+        theme: theme_from_row(r),
+        theme_css: r.get("theme_css"),
         message: r.get("checkout_message"),
         support_email: r.get("support_email"),
         support_url: r.get("support_url"),
@@ -189,11 +200,9 @@ impl PgStore {
 
     pub async fn save_branding(&self, project_id: i64, b: &BrandingUpdate) -> Result<()> {
         sqlx::query(
-            "UPDATE projects SET accent_color = $1, checkout_theme = $2, checkout_message = $3, support_email = $4, \
-               support_url = $5, return_url = $6, return_hosts = $7, updated_at = now() WHERE project_id = $8",
+            "UPDATE projects SET checkout_message = $1, support_email = $2, support_url = $3, return_url = $4, \
+               return_hosts = $5, updated_at = now() WHERE project_id = $6",
         )
-        .bind(&b.accent_color)
-        .bind(&b.theme)
         .bind(&b.message)
         .bind(&b.support_email)
         .bind(&b.support_url)
@@ -202,6 +211,25 @@ impl PgStore {
         .bind(project_id)
         .execute(&self.pool)
         .await?;
+        Ok(())
+    }
+
+    pub async fn save_theme(&self, project_id: i64, theme: &Theme) -> Result<()> {
+        let json = serde_json::to_value(theme).map_err(|e| Error::Internal(format!("theme: {e}")))?;
+        sqlx::query("UPDATE projects SET theme = $1, updated_at = now() WHERE project_id = $2")
+            .bind(json)
+            .bind(project_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn save_theme_css(&self, project_id: i64, css: &str) -> Result<()> {
+        sqlx::query("UPDATE projects SET theme_css = $1, updated_at = now() WHERE project_id = $2")
+            .bind(css)
+            .bind(project_id)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 

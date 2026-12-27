@@ -1,0 +1,7 @@
+<div class="field">
+  <span class="label" id="l-{{ c.name }}">{{ c.label }}</span>
+  <div class="seg" role="radiogroup" aria-labelledby="l-{{ c.name }}"{% if !c.attr.is_empty() %} data-attr="{{ c.attr }}"{% endif %}>
+    {% for (value, label, on) in c.options %}<label><input type="radio" name="{{ c.name }}" value="{{ value }}"{% if *on %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+  </div>
+  {% if !c.hint.is_empty() %}<span class="hint">{{ c.hint }}</span>{% endif %}
+</div>

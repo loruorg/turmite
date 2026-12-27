@@ -24,6 +24,7 @@ pub mod payments;
 pub mod payouts;
 pub mod rates;
 pub mod reducer;
+pub mod theme;
 pub mod updates;
 pub mod webhooks;
 pub mod worker;

@@ -223,12 +223,7 @@ async fn hostile_text_stays_text() {
     let (pid, key) = t.project().await;
     let evil = "\"'><script>alert(1)</script><img src=x onerror=alert(1)>{{7*7}}";
     t.app.store.rename_project(pid, evil).await.unwrap();
-    let update = turmite::db::BrandingUpdate {
-        theme: "auto".into(),
-        message: Some(evil.into()),
-        support_email: Some(evil.into()),
-        ..Default::default()
-    };
+    let update = turmite::db::BrandingUpdate { message: Some(evil.into()), support_email: Some(evil.into()), ..Default::default() };
     t.app.store.save_branding(pid, &update).await.unwrap();
     let body = json!({ "price_amount": 9, "price_currency": "usd", "order_id": evil, "order_description": evil,
         "success_url": "https://shop.example/?a=\"><script>", "cancel_url": "https://shop.example/?a='><script>" });
