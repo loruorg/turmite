@@ -39,7 +39,7 @@ API keys:
 
 Bitcoin: Turmite makes one watch-only wallet per project on bitcoind, named `turmite-p<project id>`. Use one bitcoind per Turmite install, because two installs use the same wallet names. A bitcoind that you add later scans the chain from the day you saved the account key, so it finds earlier deposits. The scan can take some minutes, and a pruned node must still have these blocks.
 
-Monero: Turmite makes one view-only wallet file per project in the wallet directory. A wallet RPC has one open wallet at a time, and Turmite opens each project's file in turn. Give Turmite its own wallet RPC. A second wallet RPC makes the files and the subaddresses again when Turmite uses it. The wallet files have no password, so keep the wallet RPC on a private network.
+Monero: Turmite makes one view-only wallet file per project in the wallet directory. A wallet RPC has one open wallet at a time, and Turmite opens each project's file in turn. Give Turmite its own wallet RPC. A second wallet RPC makes the files and the subaddresses again when Turmite uses it, and scans the chain from the restore height. Payments wait during that scan. The wallet files have no password, so keep the wallet RPC on a private network.
 
 Tron: a node with the `/v1/accounts` history API, such as TronGrid, lists each transfer. A plain full node gives only balances. Then Turmite does not see a top-up that arrives after a sweep. With the history API, TRX that a smart contract sends does not count. TRX from a wallet or an exchange does.
 
