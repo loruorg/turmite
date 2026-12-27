@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Fonts from '../components/Fonts.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import { graph, ogPath, software, webPage, type Node } from '../lib/schema';
 
 interface Props {
   title: string;
@@ -17,6 +18,11 @@ interface Props {
   markdownUrl?: string;
   /** The first view has JetBrains Mono text (code, labels): preload it. */
   mono?: boolean;
+  /** JSON-LD nodes of this page. Organization and WebSite are on every page. */
+  schema?: Node[];
+  /** The page has its own social image from src/pages/og. */
+  ownImage?: boolean;
+  noindex?: boolean;
 }
 const {
   title,
@@ -28,11 +34,15 @@ const {
   footer = true,
   markdownUrl,
   mono = true,
+  schema,
+  ownImage = false,
+  noindex = false,
 } = Astro.props;
 const site = Astro.site ?? new URL('https://turmite.com');
 const canonical = new URL(Astro.url.pathname, site).href;
 const fullTitle = title === 'Turmite' ? 'Turmite: self-hosted crypto payment gateway' : `${title} | Turmite`;
-const og = new URL('/og.png', site).href;
+const og = new URL(ownImage ? ogPath(Astro.url.pathname) : '/og.png', site).href;
+const nodes = schema ?? [webPage(Astro.url.pathname, fullTitle, description), software()];
 ---
 
 <!doctype html>
@@ -43,13 +53,13 @@ const og = new URL('/og.png', site).href;
     {themed && <script is:inline src="/theme-init.js" />}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="alternate" type="application/rss+xml" title="Turmite blog" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="Turmite blog" href="https://blog.turmite.com/rss.xml" />
     {markdownUrl && <link rel="alternate" type="text/markdown" href={markdownUrl} />}
-    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
     <meta name="theme-color" content="#ffffff" media={themed ? '(prefers-color-scheme: light)' : undefined} />
     {themed && <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />}
     <meta property="og:type" content={type} />
@@ -60,9 +70,11 @@ const og = new URL('/og.png', site).href;
     <meta property="og:image" content={og} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Turmite: self-hosted crypto payment gateway" />
+    <meta property="og:image:alt" content={ownImage ? title : 'Turmite: self-hosted crypto payment gateway'} />
     <meta name="twitter:card" content="summary_large_image" />
     <Fonts jetbrainsMonoPreload={mono} />
+    <script is:inline type="application/ld+json" set:html={graph(nodes)} />
+    <script is:inline defer data-site="57" src="https://api.micaforge.com/mf.js"></script>
     <slot name="head" />
   </head>
   <body>
