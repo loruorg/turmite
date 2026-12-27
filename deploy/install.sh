@@ -80,6 +80,9 @@ command -v curl >/dev/null 2>&1 || die "curl is missing: apt-get install -y curl
 
 # ---- Docker --------------------------------------------------------------------
 
+# GitHub and Docker sometimes answer with an error for a moment: try again for about 30 seconds.
+download() { curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors --connect-timeout 15 "$@"; }
+
 install_docker() {
 	[ -r /etc/os-release ] || die "cannot read /etc/os-release; install Docker yourself"
 	# shellcheck disable=SC1091
@@ -95,7 +98,7 @@ install_docker() {
 	apt-get update -q
 	apt-get install -y -q ca-certificates curl
 	install -m 0755 -d /etc/apt/keyrings
-	curl -fsSL "https://download.docker.com/linux/$distro/gpg" -o /etc/apt/keyrings/docker.asc
+	download "https://download.docker.com/linux/$distro/gpg" -o /etc/apt/keyrings/docker.asc
 	chmod a+r /etc/apt/keyrings/docker.asc
 	cat >/etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
@@ -121,7 +124,7 @@ docker info >/dev/null 2>&1 || die "the Docker daemon does not answer (systemctl
 # ---- Version and files ---------------------------------------------------------
 
 latest_release() {
-	curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/releases/latest" |
+	download -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/releases/latest" |
 		sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1
 }
 
@@ -139,7 +142,8 @@ fetch() {
 	if [ -n "$local_dir" ]; then
 		cp "$local_dir/$1" "$2"
 	else
-		curl -fsSL "https://raw.githubusercontent.com/$REPO/v$version/$1" -o "$2"
+		download "https://raw.githubusercontent.com/$REPO/v$version/$1" -o "$2" ||
+			die "cannot download $1 of version $version from GitHub. Run the script again."
 	fi
 }
 
@@ -154,7 +158,8 @@ compose() { (cd "$dir" && docker compose "$@"); }
 
 pull_image() {
 	if ! docker image inspect "$IMAGE:$version" >/dev/null 2>&1; then
-		docker pull "$IMAGE:$version"
+		docker pull "$IMAGE:$version" || { sleep 5; docker pull "$IMAGE:$version"; } ||
+			die "cannot pull $IMAGE:$version from Docker Hub. Run the script again."
 	fi
 }
 
