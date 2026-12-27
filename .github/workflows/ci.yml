@@ -119,7 +119,7 @@ jobs:
       - run: pnpm build
       - run: pnpm seo
       # Links and anchors, and the variables and commands in the code blocks of the docs.
-      - run: node scripts/check-docs.mjs
+      - run: pnpm check:docs
 
   image:
     # The release builds both architectures; this checks the Dockerfile on main.

@@ -157,8 +157,9 @@ for (const file of files) {
   }
 }
 
-if (failures.length) {
-  console.error(`${failures.length} problems:\n  ${[...new Set(failures)].join('\n  ')}`);
+const problems = [...new Set(failures)];
+if (problems.length) {
+  console.error(`${problems.length} problems:\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
 console.log(`Docs check passed: ${links} links, ${commands} commands, ${known.size} known variables.`);

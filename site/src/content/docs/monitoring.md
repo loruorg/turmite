@@ -43,7 +43,7 @@ To show only errors, use `jq`:
 sudo docker compose logs --no-log-prefix --since 24h worker | jq -cR 'fromjson? | select(.level == "ERROR")'
 ```
 
-Logs do not contain API keys, passwords, TOTP secrets or private keys. Node errors show the node URL without the user name, the password, the query and a long path, because providers often put the API key there.
+Logs do not contain API keys, passwords, TOTP secrets or private keys. Until the first account exists, the log of `api` has the setup link. Keep it private. Node errors show the node URL without the user name, the password, the query and a long path, because providers often put the API key there.
 
 On testnet without SMTP, Turmite writes each email to the log, at level `WARN`, with the message `smtp not set up; email written to the log`.
 
@@ -58,7 +58,7 @@ The compose file limits the logs of each service to 5 files of 10 MB.
 | **No new block** or **Not connected** on a network | Server → Networks | Check the nodes. Add or replace a node. See [Networks and nodes](/docs/nodes/#when-a-network-falls-behind) |
 | `network moved to another node` (`WARN`), `node.failover` in the audit log | Logs, Server → Audit log | A node failed. Check it |
 | Hot wallet balance is low | Server → Hot wallets | Send funds from your cold wallet. Without gas, sweeps and payouts wait. See [Hot wallets](/docs/hot-wallets/#keep-a-small-balance) |
-| **Funds wait at deposit addresses** | Project overview, payment page under **Sweeps to your wallet** | A sweep is not final after 30 minutes, or confirmed funds are not swept after 60 minutes. See [When funds wait](/docs/sweeps/#when-funds-wait) |
+| **Funds wait at** ... deposit addresses | Project overview, payment page under **Sweeps to your wallet** | A sweep is not final after 30 minutes, or confirmed funds are not swept after 60 minutes. See [When funds wait](/docs/sweeps/#when-funds-wait) |
 | Webhook deliveries in **Dead** | Webhooks → Deliveries | Fix the endpoint, then click **Retry** |
 | Payouts in `needs-review` | Payouts, and the `payout.needs-review` event | Check the transaction on a block explorer. See [Needs review](/docs/payouts/#needs-review) |
 | Update or advisory banner | Dashboard | Plan an upgrade. See [Upgrades](/docs/upgrades/) |

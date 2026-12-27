@@ -112,7 +112,7 @@ Before you send a change, run the checks that CI runs:
 pnpm check
 pnpm build
 pnpm seo
-pnpm run docs
+pnpm check:docs
 ```
 
-`pnpm run docs` fails on a broken link or anchor, and on a variable or a `turmite` command in the docs that the code does not have.
+`pnpm check:docs` fails on a broken link or anchor, and on a variable or a `turmite` command in the docs that the code does not have.
