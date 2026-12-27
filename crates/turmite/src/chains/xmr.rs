@@ -157,10 +157,50 @@ impl XmrDriver {
         Ok(k)
     }
 
-    /// Confirmations of a pool or chain transfer to `address`, or `DROPPED`.
+    /// Make `count` subaddresses of account 0. Returns the last (address, index).
+    async fn create_subaddresses(&self, count: u64) -> Result<(String, u64)> {
+        let mut left = count.max(1);
+        loop {
+            // wallet-rpc makes at most 64 in one call.
+            let n = left.min(64);
+            let res = self.rpc("create_address", json!({ "account_index": 0, "label": "turmite", "count": n })).await?;
+            left -= n;
+            if left == 0 {
+                let last = |list: &str| res[list].as_array().and_then(|a| a.last()).cloned();
+                let address = last("addresses").unwrap_or_else(|| res["address"].clone());
+                let index = last("address_indices").unwrap_or_else(|| res["address_index"].clone());
+                return match (address.as_str(), index.as_u64()) {
+                    (Some(a), Some(i)) => Ok((a.to_string(), i)),
+                    _ => Err(Error::Driver("create_address: no address".into())),
+                };
+            }
+        }
+    }
+
+    /// Index of a deposit address in the open wallet. The wallet file of another wallet-rpc (after a failover
+    /// or a lost disk) has fewer subaddresses than Turmite handed out: make them, then ask again.
+    async fn subaddress_index(&self, w: &WalletContext, address: &str) -> Result<Value> {
+        let ask = || self.call("get_address_index", json!({ "address": address }));
+        if let Ok(v) = ask().await? {
+            return Ok(v["index"].clone());
+        }
+        let known = self.rpc("get_address", json!({ "account_index": 0 })).await?["addresses"].as_array().map_or(0, Vec::len) as u64;
+        // Subaddress 0 is the primary address; payment n has subaddress n + 1.
+        if known <= w.next_index {
+            self.create_subaddresses(w.next_index + 1 - known).await?;
+        }
+        ask().await?.map(|v| v["index"].clone()).map_err(|e| e.into_error("get_address_index"))
+    }
+
+    /// Confirmations of a pool or chain transfer to `address`, or `DROPPED`. A sender can lock the outputs
+    /// for years (`unlock_time`): such a transfer does not count until the merchant can spend it.
     fn transfer_confirmations(t: &Value) -> i32 {
+        let locked_by_sender = t["unlock_time"].as_u64().unwrap_or(0) > 0 && t["locked"].as_bool().unwrap_or(true);
         if t["type"].as_str() == Some("pool") {
             return if t["double_spend_seen"].as_bool().unwrap_or(false) { DROPPED } else { 0 };
+        }
+        if locked_by_sender {
+            return 0;
         }
         t["confirmations"].as_i64().unwrap_or(0).clamp(0, i32::MAX as i64) as i32
     }
@@ -208,12 +248,14 @@ impl PaymentDriver for XmrDriver {
     }
 
     /// A new subaddress of account 0. Its index comes from the wallet.
-    async fn derive_deposit(&self, w: &WalletContext, _derivation_index: u64) -> Result<DerivedAddress> {
+    async fn derive_deposit(&self, w: &WalletContext, derivation_index: u64) -> Result<DerivedAddress> {
         let mut open = self.open.lock().await;
         let k = self.open_wallet(&mut open, w).await?;
-        let res = self.rpc("create_address", json!({ "account_index": 0, "label": "turmite" })).await?;
-        let address = res["address"].as_str().ok_or_else(|| Error::Driver("create_address: no address".into()))?.to_string();
-        let index = res["address_index"].as_u64().ok_or_else(|| Error::Driver("create_address: no index".into()))?;
+        let (mut address, mut index) = self.create_subaddresses(1).await?;
+        // This wallet file is behind the addresses that Turmite handed out: skip the used ones.
+        if index <= derivation_index {
+            (address, index) = self.create_subaddresses(derivation_index + 1 - index).await?;
+        }
         // Another process may have switched the open wallet between the calls.
         if !is_subaddress_of(k.address, k.view_key, &address) {
             *open = None;
@@ -234,15 +276,16 @@ impl PaymentDriver for XmrDriver {
         }
         let mut open = self.open.lock().await;
         let k = self.open_wallet(&mut open, w).await?;
-        // Scan new blocks and the pool now instead of waiting for the auto-refresh.
-        self.rpc("refresh", json!({})).await?;
-        let index = match self.call("get_address_index", json!({ "address": address })).await? {
-            Ok(v) => v["index"].clone(),
+        // Before the scan: it finds only deposits to subaddresses that the wallet has.
+        let index = match self.subaddress_index(w, address).await {
+            Ok(i) => i,
             Err(e) => {
                 *open = None;
-                return Err(e.into_error("get_address_index"));
+                return Err(e);
             }
         };
+        // Scan new blocks and the pool now instead of waiting for the auto-refresh.
+        self.rpc("refresh", json!({})).await?;
         let (major, minor) = (index["major"].as_u64().unwrap_or(0), index["minor"].as_u64().unwrap_or(0));
         let res =
             self.rpc("get_transfers", json!({ "in": true, "pool": true, "account_index": major, "subaddr_indices": [minor] })).await?;
@@ -437,6 +480,16 @@ mod tests {
     fn piconero() {
         assert_eq!(piconero_to_xmr(1_500_000_000_000), Decimal::new(15, 1));
         assert_eq!(piconero_to_xmr(1), Decimal::new(1, 12));
+    }
+
+    #[test]
+    fn outputs_that_the_sender_locked_do_not_count() {
+        let t = |unlock: u64, locked: bool| json!({ "type": "in", "confirmations": 25, "unlock_time": unlock, "locked": locked });
+        assert_eq!(XmrDriver::transfer_confirmations(&t(0, false)), 25);
+        assert_eq!(XmrDriver::transfer_confirmations(&t(0, true)), 25, "the normal 10-block lock is in the count");
+        assert_eq!(XmrDriver::transfer_confirmations(&t(9_000_000, true)), 0);
+        assert_eq!(XmrDriver::transfer_confirmations(&t(100, false)), 25, "the lock is over");
+        assert_eq!(XmrDriver::transfer_confirmations(&json!({ "type": "in", "confirmations": 25, "unlock_time": 5 })), 0);
     }
 
     #[test]

@@ -112,7 +112,7 @@ A deposit counts when it has the confirmation count of its network. A global adm
 ## Network notes
 
 - Bitcoin: deposit addresses come from a BIP84 account key (`xpub` or `zpub` on mainnet, `tpub` or `vpub` on the test networks). Check the first addresses against your wallet. See [Wallets per chain](/docs/wallets/#bitcoin).
-- Monero: each payment gets a subaddress of your wallet. Outputs unlock after 10 blocks.
+- Monero: each payment gets a subaddress of your wallet. Outputs unlock after 10 blocks. An output that the sender locked for longer does not count until the lock ends.
 - EVM: the deposit contract does not exist on the chain until the first sweep deploys it. The address can receive funds before that.
 - Tron: a deposit counts only when its block is solidified.
 - Solana: a `finalized` transaction counts as 32 confirmations. A `confirmed` transaction counts as 1 to 31.
