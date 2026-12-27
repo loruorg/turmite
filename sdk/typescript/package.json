@@ -10,7 +10,9 @@
     "webhooks"
   ],
   "homepage": "https://turmite.com",
-  "bugs": "https://github.com/loruorg/turmite/issues",
+  "bugs": {
+    "url": "https://github.com/loruorg/turmite/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/loruorg/turmite.git",
@@ -40,9 +42,10 @@
     "prepublishOnly": "npm test"
   },
   "devDependencies": {
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }
