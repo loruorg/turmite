@@ -347,9 +347,11 @@ impl PgStore {
         row.as_ref().map(payment_from_row).transpose()
     }
 
+    /// The payment to show for an invoice: the one that got funds, else the newest.
     pub async fn latest_payment_for_invoice(&self, invoice_id: i64) -> Result<Option<PaymentRow>> {
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "SELECT {PAYMENT_COLS} FROM payments WHERE invoice_id = $1 ORDER BY created_at DESC LIMIT 1"
+            "SELECT {PAYMENT_COLS} FROM payments WHERE invoice_id = $1 \
+             ORDER BY status IN ('finished','sending','confirmed','confirming','partially_paid') DESC, created_at DESC LIMIT 1"
         )))
         .bind(invoice_id)
         .fetch_optional(&self.pool)
