@@ -21,6 +21,7 @@ pnpm install --frozen-lockfile
 pnpm check
 pnpm build
 pnpm seo
+pnpm check:docs
 acct cloudflare npx --yes wrangler@4.177.0 deploy
 
 if [ "${1:-}" != "--no-index" ]; then
