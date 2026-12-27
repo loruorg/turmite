@@ -1,4 +1,4 @@
-// Three pictures of what the server does, in the same cube world as the story. Each scene is a function
+// Pictures of what the server does, in the same cube world as the story. Each scene is a function
 // of time that returns boxes. The page plays them with WebGL, and the build draws one moment as SVG.
 
 export interface Box {
@@ -161,7 +161,43 @@ const swap: Scene = {
   },
 };
 
-export const scenes = { nodes, payouts, swap };
+// Shops: three shops share one server, and the coins of each go to its own wallet.
+const shops: Scene = {
+  loop: 12,
+  still: 7.4,
+  span: 56,
+  centre: [0, 1.5, 0],
+  at(t) {
+    const out: Box[] = [];
+    const tones = [0, 0.5, 1];
+    LANES.forEach((z, lane) => {
+      const tone = tones[lane];
+      // The shop: a house with a roof slab.
+      out.push({ x: -21, y: 0, z, w: 4.4, h: 3.4, d: 4.4, tone });
+      out.push({ x: -21, y: 3.6, z, w: 5.4, h: 0.9, d: 5.4, tone });
+      const every = [0.8, 1.2, 1.6][lane];
+      const count = [12, 8, 6][lane];
+      for (let i = 0; i < count; i++) {
+        const age = t - i * every;
+        if (age <= 0) continue;
+        const p = clamp(age / 2.6);
+        const slot: [number, number, number] = [18 + (i % 2) * 2.1, Math.floor(i / 4) * 2.1, z - 1 + (Math.floor(i / 2) % 2) * 2.1];
+        const gone = 1 - span(t, 11.3, 11.9);
+        const size = 1.9 * gone;
+        if (size < 0.05) continue;
+        // Straight through the server, then to the place in the stack.
+        const x = lerp(-18, 14, p);
+        const settle = span(age, 2.6, 3.2);
+        const hop = Math.sin(Math.PI * settle) * 1.6;
+        out.push({ x: lerp(x, slot[0], settle), y: lerp(0, slot[1], span(age, 2.6, 2.95)) + hop, z: lerp(z, slot[2], settle), w: size, h: size, d: size, tone });
+      }
+    });
+    out.push({ x: -2, y: 0, z: 0, w: 4, h: 7, d: 22, tone: 0 });
+    return out;
+  },
+};
+
+export const scenes = { nodes, payouts, swap, shops };
 export type SceneName = keyof typeof scenes;
 
 /** Shades of the faces: top, +x, +z. Black, then pale. */

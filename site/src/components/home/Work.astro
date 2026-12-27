@@ -1,5 +1,5 @@
 ---
-// Three things that the server does, each with a moving picture.
+// Four things that the server does, each with a moving picture.
 import { WALLS, paths, project, scenes, type SceneName } from '../../lib/scenes';
 
 const items: { scene: SceneName; title: string; text: string; link: [string, string]; label: string; marks?: { text: string; at: [number, number] }[] }[] = [
@@ -27,6 +27,13 @@ const items: { scene: SceneName; title: string; text: string; link: [string, str
     text: 'Connect your own Trocador key. A customer pays with Litecoin, Dogecoin or another coin from its list, and the exchange sends a coin that you accept. You choose which exchanges it can use.',
     link: ['/docs/exchange/', 'Pay with another coin'],
     label: 'Coins with different patterns go into an exchange. One kind of coin comes out and fills the wallet.',
+  },
+  {
+    scene: 'shops',
+    title: 'One server runs all your shops',
+    text: 'Make a project for each shop. Each one has its own wallets, API keys, webhooks, team, branding and checkout domain, and its money never mixes with another shop.',
+    link: ['/docs/projects/', 'Projects'],
+    label: 'Three shops send coins through one server. The coins of each shop go to its own wallet.',
   },
 ];
 ---
