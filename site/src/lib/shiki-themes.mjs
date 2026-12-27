@@ -31,7 +31,7 @@ export const monoLight = theme('turmite-light', 'light', {
   fg: '#1a1a1a',
   strong: '#000000',
   string: '#4d4d4d',
-  muted: '#767676',
+  muted: '#666666',
   punct: '#6b6b6b',
 });
 

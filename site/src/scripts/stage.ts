@@ -159,7 +159,9 @@ export function createStage(canvas: HTMLCanvasElement, onFrame: (position: numbe
     gl.uniform3f(at.right, ca, 0, -sa);
     gl.uniform3f(at.up, -ct * sa, st, -ct * ca);
     gl.uniform3f(at.toCamera, st * sa, ct, st * ca);
-    gl.uniform4f(at.frame, unit / width, unit / height, view.shift[0], view.shift[1]);
+    // On a low stage the webhook text needs more room below the blocks.
+    const lift = height < 500 ? view.shift[1] * 0.55 : 0;
+    gl.uniform4f(at.frame, unit / width, unit / height, view.shift[0], view.shift[1] + lift);
     gl.uniform1f(at.centre, view.centre);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, CUBE_VERTICES, COUNT);

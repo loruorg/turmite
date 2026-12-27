@@ -36,6 +36,14 @@ export function startCheckout(section: HTMLElement) {
     }
   };
 
+  // The real page counts down in CSS. Safari does not run that in a shadow root, so a script counts here.
+  const clock = root.querySelector('[data-clock]')!;
+  let left = 3599;
+  setInterval(() => {
+    left = left > 0 ? left - 1 : 3599;
+    clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  }, 1000);
+
   root.addEventListener('click', (e) => {
     const target = (e.target as Element).closest<HTMLElement>('[data-pick], [data-go]');
     if (!target) return;

@@ -6,7 +6,6 @@ import { networks } from '../../lib/coins';
 import { coinMarks, netMarks } from '../../lib/checkout-marks';
 import { QR_SIZE, makeCells } from '../../lib/cells';
 
-const properties = css.match(/@property[^}]+}/g)?.join('') ?? '';
 // The column is narrow on every screen, so the rules for wide screens do not apply.
 const narrow = css.replace(/@media \(min-width:[^{]+{(?:[^{}]*{[^{}]*})*[^{}]*}/g, '');
 const styles = narrow
@@ -27,6 +26,8 @@ const own = `
   .frame .st{min-height:136px}
   button.btn{width:100%}
   .chip{font:inherit}
+  .cd-t{animation:none}
+  .cd-t::after{content:none}
 `;
 
 const mark = (path: string) =>
@@ -48,7 +49,7 @@ const store =
 const status = (kind: string, title: string, detail: string, extra = '') =>
   `<div class="frame"><div class="st st-${kind} fresh" role="status"><div class="viz" aria-hidden="true"><div class="cells">${grid}</div>${seal}</div><div class="txt"><p class="ttl">${title}</p><p class="dtl">${detail}</p>${extra}</div>${
     kind === 'waiting'
-      ? '<div class="cd" role="timer" aria-label="Time left to pay"><svg class="cd-ring" viewBox="0 0 24 24"><circle class="cd-track" cx="12" cy="12" r="9"/><circle class="cd-bar" cx="12" cy="12" r="9" style="--f:1;animation-duration:3599s"/></svg><span class="cd-t" style="--r:3599;animation-duration:3599s"></span></div>'
+      ? '<div class="cd" role="timer" aria-label="Time left to pay"><svg class="cd-ring" viewBox="0 0 24 24"><circle class="cd-track" cx="12" cy="12" r="9"/><circle class="cd-bar" cx="12" cy="12" r="9" style="--f:1;animation-duration:3599s"/></svg><span class="cd-t" data-clock>59:59</span></div>'
       : ''
   }</div></div>`;
 const amount = (label: string) =>
@@ -93,5 +94,4 @@ const html = `<style>${styles}${own}</style>
 </div></div>`;
 ---
 
-<style is:inline is:global set:html={properties}></style>
 <div data-checkout-demo data-theme="light" set:html={`<template shadowrootmode="open">${html}</template>`} />
