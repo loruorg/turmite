@@ -1,0 +1,95 @@
+---
+import Page from '../layouts/Page.astro';
+import { longDate, pageDates, product, type Faq } from '../lib/site';
+
+const path = '/about/';
+const faqs: Faq[] = [
+  {
+    q: 'Is there a hosted version of Turmite?',
+    a: 'No. You run Turmite on your own server. There is no service to sign up for.',
+  },
+  {
+    q: 'What does Turmite cost?',
+    a: 'Nothing. There is no fee per payment and no paid edition. You pay for your server, your nodes and the network fees.',
+  },
+  {
+    q: 'Does the project see my payments?',
+    a: 'No. A Turmite server sends us nothing. Once a day it asks GitHub for the latest release and the security advisories, and you can turn that off.',
+  },
+  {
+    q: 'What does the name mean?',
+    a: 'A turmite is a Turing machine that walks on a grid and changes the colour of its cells. The logo is a T on such a grid.',
+  },
+  {
+    q: 'How do I get help?',
+    a: 'Read the docs, open an issue on GitHub, or write to contact@turmite.com.',
+  },
+];
+---
+
+<Page
+  title="About Turmite: key facts, license and contact"
+  h1="About Turmite"
+  description="Turmite is a free, MIT-licensed, self-hosted crypto payment gateway for shops and developers. Key facts, networks, limits, and how to contact the project."
+  answer={product.oneLiner}
+  dates={pageDates(path)}
+  trail={[{ name: 'About', path }]}
+  faqs={faqs}
+  type="AboutPage"
+>
+  <section>
+    <p>{product.description}</p>
+  </section>
+  <section aria-labelledby="facts">
+    <h2 id="facts">Key facts</h2>
+    <table class="facts facts-key">
+      <tbody>
+        <tr><th scope="row">Product</th><td>{product.category}</td></tr>
+        <tr><th scope="row">Price</th><td>Free. No fee per payment, no account, no paid edition</td></tr>
+        <tr><th scope="row">License</th><td><a href={product.licenseUrl}>{product.license}</a></td></tr>
+        <tr><th scope="row">First release</th><td>{product.version}, {longDate(product.firstRelease)}</td></tr>
+        <tr><th scope="row">Source code</th><td><a href={product.repo}>github.com/loruorg/turmite</a></td></tr>
+        <tr><th scope="row">Image</th><td><a href={product.imageUrl}>{product.image}</a> on Docker Hub, for amd64 and arm64</td></tr>
+        <tr><th scope="row">Runs on</th><td>Linux, with Docker Compose or Kubernetes</td></tr>
+        <tr><th scope="row">Made with</th><td>Rust and PostgreSQL</td></tr>
+        <tr><th scope="row">Published by</th><td>{product.company}</td></tr>
+        <tr><th scope="row">Contact</th><td><a href={`mailto:${product.email}`}>{product.email}</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section class="wide" aria-labelledby="networks">
+    <h2 id="networks">Networks and keys</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Networks and keys">
+      <table class="facts networks">
+        <thead>
+          <tr>
+            <th scope="col">Network</th><th scope="col">Coin</th><th scope="col">USDC</th><th scope="col">USDT</th><th scope="col">Key on your server</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            product.networks.map((n) => (
+              <tr>
+                <th scope="row">{n.name}</th>
+                <td>{n.native}</td>
+                <td>{n.usdc ? 'Yes' : 'No'}</td>
+                <td>{n.usdt ? 'Yes' : 'No'}</td>
+                <td>{n.key}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section aria-labelledby="limits">
+    <h2 id="limits">Limits</h2>
+    <ul>{product.limits.map((t) => <li>{t}</li>)}</ul>
+  </section>
+</Page>
+
+<style>
+  .scroll .networks {
+    min-width: 640px;
+  }
+</style>
