@@ -230,7 +230,7 @@ async fn deliver_one(app: &App, d: &DueDelivery) -> Result<()> {
             .body(body.clone())
             .send()
             .await
-            .map_err(|e| crate::error::Error::Driver(e.without_url().to_string()))
+            .map_err(|e| crate::error::Error::Unavailable(send_error(e)))
     };
     match attempt.await {
         Ok(r) if r.status().is_success() => app.store.mark_delivery_delivered(d.webhook_delivery_id, r.status().as_u16() as i32).await,
@@ -246,9 +246,32 @@ async fn deliver_one(app: &App, d: &DueDelivery) -> Result<()> {
     }
 }
 
+/// Why a delivery got no answer, for the deliveries table. The first cause names the DNS or TLS problem.
+fn send_error(e: reqwest::Error) -> String {
+    if e.is_timeout() {
+        return "The shop did not answer in time.".into();
+    }
+    let connect = e.is_connect();
+    let e = e.without_url();
+    let mut cause: &dyn std::error::Error = &e;
+    while let Some(source) = cause.source() {
+        cause = source;
+    }
+    if connect { format!("Could not connect: {cause}") } else { format!("The request failed: {cause}") }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_delivery_error_names_the_cause() {
+        // Port 1 of the local host has no listener.
+        let e = reqwest::Client::new().post("http://127.0.0.1:1/hook?key=secret").send().await.unwrap_err();
+        let text = send_error(e);
+        assert!(text.starts_with("Could not connect: "), "{text}");
+        assert!(!text.contains("secret") && !text.contains("chain"), "{text}");
+    }
 
     #[test]
     fn sorted_json_is_canonical() {
