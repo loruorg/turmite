@@ -236,6 +236,11 @@ impl TronDriver {
     }
 
     async fn trc20_balance(&self, contract: &[u8; 21], owner: &[u8; 21], solid: bool) -> Result<u128> {
+        self.trc20_number(contract, owner, "balanceOf(address)", &hex::encode(abi_address(owner)), solid).await
+    }
+
+    /// The number that a read-only call of a token answers.
+    async fn trc20_number(&self, contract: &[u8; 21], owner: &[u8; 21], selector: &str, parameter: &str, solid: bool) -> Result<u128> {
         let path = if solid { "/walletsolidity/triggerconstantcontract" } else { "/wallet/triggerconstantcontract" };
         let v = self
             .rpc(
@@ -243,8 +248,8 @@ impl TronDriver {
                 json!({
                     "owner_address": to_b58(owner),
                     "contract_address": to_b58(contract),
-                    "function_selector": "balanceOf(address)",
-                    "parameter": hex::encode(abi_address(owner)),
+                    "function_selector": selector,
+                    "parameter": parameter,
                     "visible": true,
                 }),
             )
@@ -254,9 +259,9 @@ impl TronDriver {
             .and_then(Value::as_str)
             .and_then(|s| hex::decode(s).ok())
             .filter(|b| b.len() == 32)
-            .ok_or_else(|| Error::Driver(format!("tron balanceOf: {v}")))?;
+            .ok_or_else(|| Error::Driver(format!("tron {selector}: {v}")))?;
         if word[..16].iter().any(|b| *b != 0) {
-            return Err(Error::Driver("tron balanceOf: balance does not fit in 128 bits".into()));
+            return Err(Error::Driver(format!("tron {selector}: the number does not fit in 128 bits")));
         }
         Ok(u128::from_be_bytes(word[16..].try_into().expect("16 bytes")))
     }
@@ -929,6 +934,12 @@ impl PaymentDriver for TronDriver {
             TxState::Pending if sweep.expired() => SweepState::Failed("the transaction is in no block and has expired".into()),
             TxState::Pending => SweepState::Pending,
         })
+    }
+
+    async fn token_decimals(&self, contract: &str) -> Result<u32> {
+        let c = parse_address(contract)?;
+        let d = self.trc20_number(&c, &c, "decimals()", "", false).await?;
+        u32::try_from(d).map_err(|_| Error::Driver(format!("tron decimals: {d} is not possible")))
     }
 
     async fn deposit_balance(&self, address: &str, asset: &AssetContext) -> Result<Decimal> {

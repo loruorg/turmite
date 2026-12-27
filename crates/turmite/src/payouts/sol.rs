@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
 
 use crate::{
+    chains::sol_fee::{COMPUTE_BUDGET_PROGRAM, PriorityFee, TOKEN_UNITS, TRANSFER_UNITS},
     db::{AttemptRow, NewAttempt},
     domain::AssetNetwork,
     error::{Error, Result},
@@ -268,6 +269,17 @@ async fn token_balance(nodes: &Nodes, token_account: &str) -> Result<u64> {
     }
 }
 
+/// Priority fee for a transaction that uses `accounts`. Without an answer it is the lowest one.
+async fn priority_fee(nodes: &Nodes, accounts: &[String], units: u32) -> PriorityFee {
+    let recent = nodes.rpc("getRecentPrioritizationFees", json!([accounts])).await.unwrap_or_default();
+    PriorityFee::from_recent(&recent, units)
+}
+
+fn compute_budget(fee: &PriorityFee) -> Vec<Instruction> {
+    let program_id = program(COMPUTE_BUDGET_PROGRAM);
+    fee.instructions().into_iter().map(|data| Instruction { program_id, accounts: vec![], data }).collect()
+}
+
 fn is_token_program(owner: &str) -> bool {
     owner == TOKEN_PROGRAM || owner == TOKEN_2022_PROGRAM
 }
@@ -295,11 +307,17 @@ impl PayoutChain for Sol {
         }
         let raw = to_base_units(ctx.payout.amount, ctx.an.decimals as u32)?;
         let amount = u64::try_from(raw).map_err(|_| Error::BadRequest("The amount is too large.".into()))?;
-        let fee = 5_000u64;
+        let mut accounts = vec![from_b58.clone(), to_b58.clone()];
+        let units = if ctx.an.contract_address.is_some() { TOKEN_UNITS } else { TRANSFER_UNITS };
+        if let Some(mint) = &ctx.an.contract_address {
+            accounts.push(mint.clone());
+        }
+        let priority = priority_fee(nodes, &accounts, units).await;
+        let fee = priority.total(1);
         let hot_rent = rent_minimum(nodes, 0).await?;
         let hot_balance = balance(nodes, &from_b58).await?;
 
-        let instructions = match &ctx.an.contract_address {
+        let transfer = match &ctx.an.contract_address {
             None => {
                 let new_account = recipient.as_ref().is_none_or(|(_, lamports)| *lamports == 0);
                 if new_account && amount < hot_rent {
@@ -359,6 +377,8 @@ impl PayoutChain for Sol {
             }
         };
 
+        let mut instructions = compute_budget(&priority);
+        instructions.extend(transfer);
         let bh = nodes.rpc("getLatestBlockhash", json!([{ "commitment": "confirmed" }])).await?;
         let blockhash_b58 = bh.pointer("/value/blockhash").and_then(Value::as_str).ok_or_else(|| Error::Driver("no blockhash".into()))?;
         let last_valid =
@@ -426,7 +446,7 @@ impl PayoutChain for Sol {
                 &nodes.http,
                 url,
                 "getTransaction",
-                json!([a.txid, { "encoding": "json", "commitment": "confirmed", "maxSupportedTransactionVersion": 0 }]),
+                json!([a.txid, { "encoding": "json", "commitment": "confirmed", "maxSupportedTransactionVersion": crate::chains::sol::MAX_TRANSACTION_VERSION }]),
             )
             .await
             .ok()
@@ -463,25 +483,11 @@ impl PayoutChain for Sol {
         Ok(Landing::CanLand)
     }
 
-    async fn estimate_fee(&self, nodes: &Nodes, _an: &AssetNetwork, from: Option<&str>) -> Result<Decimal> {
-        // The fee of a one-signature message, from the chain.
-        let payer = match from {
-            Some(f) => decode_pubkey(f)?,
-            None => [1u8; 32],
-        };
-        let bh = nodes.rpc("getLatestBlockhash", json!([{ "commitment": "confirmed" }])).await?;
-        let blockhash: [u8; 32] = bh
-            .pointer("/value/blockhash")
-            .and_then(Value::as_str)
-            .and_then(|s| bs58::decode(s).into_vec().ok())
-            .and_then(|v| v.try_into().ok())
-            .ok_or_else(|| Error::Driver("no blockhash".into()))?;
-        let (message, _) = compile_message(&payer, &[system_transfer(&payer, &[2u8; 32], 1)], &blockhash);
-        let v = nodes
-            .rpc("getFeeForMessage", json!([base64::engine::general_purpose::STANDARD.encode(message), { "commitment": "confirmed" }]))
-            .await?;
-        let lamports = as_u64(v.get("value")).unwrap_or(5_000);
-        Ok(from_base_units(lamports as u128, DECIMALS))
+    async fn estimate_fee(&self, nodes: &Nodes, an: &AssetNetwork, from: Option<&str>) -> Result<Decimal> {
+        let units = if an.is_native() { TRANSFER_UNITS } else { TOKEN_UNITS };
+        let accounts: Vec<String> = from.map(str::to_string).into_iter().chain(an.contract_address.clone()).collect();
+        let priority = priority_fee(nodes, &accounts, units).await;
+        Ok(from_base_units(priority.total(1) as u128, DECIMALS))
     }
 
     async fn native_balance(&self, nodes: &Nodes, address: &str) -> Result<Decimal> {

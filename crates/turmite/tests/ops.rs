@@ -57,7 +57,11 @@ async fn networks_page_and_assets() {
     let (status, flash) = post(&t, &cookie, &path, &format!("symbol=USDT&ticker=usdtbase&decimals=6&contract={contract}&totp=")).await;
     assert_eq!(status, 303);
     assert!(flash.contains("usdtbase added"), "{flash}");
+    // The contract says 6 decimals. Another number would credit a wrong amount for every payment.
+    let (_, flash) = post(&t, &cookie, &path, &format!("symbol=USDT&ticker=usdtwrong&decimals=18&contract={contract}&totp=")).await;
+    assert!(flash.contains("6 decimals, not 18"), "{flash}");
     let ans = t.app.store.list_asset_networks().await.unwrap();
+    assert!(ans.iter().all(|a| a.ticker != "usdtwrong"));
     let added = ans.iter().find(|a| a.ticker == "usdtbase").expect("token row");
     assert_eq!(added.contract_address.as_deref(), Some(contract.as_str()));
 

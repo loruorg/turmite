@@ -10,6 +10,8 @@ pub mod evm_factory;
 pub mod registry;
 #[cfg(feature = "sol")]
 pub mod sol;
+#[cfg(feature = "sol")]
+pub mod sol_fee;
 #[cfg(feature = "ton")]
 pub mod ton;
 #[cfg(feature = "tron")]

@@ -7,7 +7,7 @@
 //! and the balance change in each transaction. The `confirmed` and `finalized`
 //! commitments map to confirmations.
 //!
-//! SOL sweep: the deposit pays its own fee and keeps nothing. SPL sweep: the
+//! Each sweep carries a priority fee (see `sol_fee`). SOL sweep: the deposit pays its own fee and keeps nothing. SPL sweep: the
 //! project's hot wallet pays the fee and creates the settlement ATA when it is
 //! missing; the deposit ATA is then closed and its rent goes to the hot wallet.
 
@@ -23,18 +23,25 @@ use sha2::{Digest, Sha256, Sha512};
 use zeroize::Zeroizing;
 
 use crate::{
-    chains::driver::{
-        AssetContext, DerivedAddress, Observation, PaymentDriver, SweepCheck, SweepRequest, SweepResult, SweepState, WalletContext,
+    chains::{
+        driver::{
+            AssetContext, DerivedAddress, Observation, PaymentDriver, SweepCheck, SweepRequest, SweepResult, SweepState, WalletContext,
+        },
+        sol_fee::{self, COMPUTE_BUDGET_PROGRAM, PriorityFee},
     },
     error::{Error, Result},
 };
 
 const LAMPORTS_PER_SOL: u64 = 1_000_000_000;
-const FEE_PER_SIGNATURE: u64 = 5_000;
+pub const FEE_PER_SIGNATURE: u64 = 5_000;
 /// Rent-exempt minimum of an account without data.
 const RENT_EXEMPT_EMPTY: u64 = 890_880;
 /// Confirmations reported for a finalized transaction.
 const FINAL_CONFIRMATIONS: i32 = 32;
+/// A transaction that is not confirmed goes out again after this many seconds.
+const RESEND_SECS: u64 = 5;
+/// Newest transaction format to ask for. A node refuses to show a newer one, and customers pay with each format.
+pub const MAX_TRANSACTION_VERSION: u8 = 1;
 /// The most signatures that a node gives in one answer.
 const SIGNATURE_PAGE: usize = 1000;
 /// Size of an SPL mint account.
@@ -192,11 +199,14 @@ impl SolDriver {
         let tx = self
             .rpc(
                 "getTransaction",
-                json!([signature, { "encoding": "json", "commitment": "confirmed", "maxSupportedTransactionVersion": 0 }]),
+                json!([signature, { "encoding": "json", "commitment": "confirmed", "maxSupportedTransactionVersion": MAX_TRANSACTION_VERSION }]),
             )
             .await?;
         if tx.is_null() {
             return Ok(None);
+        }
+        if tx.pointer("/transaction/message/accountKeys").is_none() || tx.pointer("/meta/postBalances").is_none() {
+            return Err(Error::Driver(format!("solana: transaction {signature} has a format that this version does not read")));
         }
         let account_b58 = b58(account);
         let mut keys: Vec<&str> = Vec::new();
@@ -237,6 +247,14 @@ impl SolDriver {
         Ok(Some(delta))
     }
 
+    /// Priority fee for a transaction that writes to `accounts`.
+    async fn priority_fee(&self, accounts: &[Pubkey], units: u32) -> PriorityFee {
+        let accounts: Vec<String> = accounts.iter().map(b58).collect();
+        // Without an answer the fee is the lowest one: that must not stop a sweep.
+        let recent = self.rpc("getRecentPrioritizationFees", json!([accounts])).await.unwrap_or_default();
+        PriorityFee::from_recent(&recent, units)
+    }
+
     /// Sign with `signers` and send; wait until the transaction is confirmed, fails, or
     /// its blockhash expires. Returns the signature.
     async fn send(&self, payer: &Pubkey, signers: &[&SigningKey], instructions: &[Instruction]) -> Result<String> {
@@ -261,8 +279,13 @@ impl SolDriver {
         let encoded = base64::engine::general_purpose::STANDARD.encode(&tx);
         let sig = self.rpc("sendTransaction", json!([encoded, { "encoding": "base64", "preflightCommitment": "confirmed" }])).await?;
         let sig = sig.as_str().unwrap_or_default().to_string();
-        for _ in 0..90 {
+        for second in 1..=90 {
             tokio::time::sleep(Duration::from_secs(1)).await;
+            // Leaders drop transactions under load. The same bytes can run only once.
+            if second % RESEND_SECS == 0 {
+                let again = json!([encoded, { "encoding": "base64", "skipPreflight": true }]);
+                let _ = self.rpc("sendTransaction", again).await;
+            }
             let Ok(height) = self.rpc("getBlockHeight", json!([{ "commitment": "confirmed" }])).await else { continue };
             let Ok(st) = self.rpc("getSignatureStatuses", json!([[sig]])).await else { continue };
             match st.pointer("/value/0").filter(|s| !s.is_null()) {
@@ -287,20 +310,24 @@ impl SolDriver {
     async fn sweep_sol(&self, signer: &SigningKey, to: &Pubkey, req: &SweepRequest) -> Result<SweepResult> {
         let from = signer.verifying_key().to_bytes();
         let balance = self.balance(&from).await?;
-        if balance <= FEE_PER_SIGNATURE {
+        let priority = self.priority_fee(&[from, *to], sol_fee::TRANSFER_UNITS).await;
+        let fee = priority.total(1);
+        if balance <= fee {
             return Err(Error::Driver("solana: nothing to sweep after fees".into()));
         }
         let wanted = sol_to_lamports(req.amount).min(balance);
-        let mut send = wanted.saturating_sub(FEE_PER_SIGNATURE);
+        let mut send = wanted.saturating_sub(fee);
         // An account must hold 0 or at least the rent-exempt minimum: take dust along.
-        let left = balance - send - FEE_PER_SIGNATURE;
+        let left = balance - send - fee;
         if left > 0 && left < RENT_EXEMPT_EMPTY {
-            send = balance - FEE_PER_SIGNATURE;
+            send = balance - fee;
         }
         if send == 0 {
             return Err(Error::Driver("solana: nothing to sweep after fees".into()));
         }
-        let txid = self.send(&from, &[signer], &[system_transfer(&from, to, send)]).await?;
+        let mut ixs = compute_budget(&priority);
+        ixs.push(system_transfer(&from, to, send));
+        let txid = self.send(&from, &[signer], &ixs).await?;
         Ok(SweepResult { txid, network_fee: lamports_to_sol(wanted.saturating_sub(send)) })
     }
 
@@ -324,10 +351,9 @@ impl SolDriver {
         if amount == 0 {
             return Err(Error::Driver("solana: nothing to sweep".into()));
         }
-        let mut ixs = vec![
-            create_ata_idempotent(&hot_pub, &dest, to_owner, mint, &program),
-            transfer_checked(&program, &source, mint, &dest, &owner, amount, asset.decimals as u8),
-        ];
+        let mut ixs = compute_budget(&self.priority_fee(&[hot_pub, source, dest], sol_fee::TOKEN_UNITS).await);
+        ixs.push(create_ata_idempotent(&hot_pub, &dest, to_owner, mint, &program));
+        ixs.push(transfer_checked(&program, &source, mint, &dest, &owner, amount, asset.decimals as u8));
         // An empty deposit account is closed; its rent goes to the hot wallet.
         if amount == balance {
             ixs.push(close_account(&program, &source, &hot_pub, &owner));
@@ -515,6 +541,11 @@ fn readonly(key: Pubkey) -> Meta {
     Meta { key, signer: false, writable: false }
 }
 
+fn compute_budget(fee: &PriorityFee) -> Vec<Instruction> {
+    let program = program_id(COMPUTE_BUDGET_PROGRAM);
+    fee.instructions().into_iter().map(|data| Instruction { program, accounts: vec![], data }).collect()
+}
+
 fn system_transfer(from: &Pubkey, to: &Pubkey, lamports: u64) -> Instruction {
     let mut data = vec![2, 0, 0, 0];
     data.extend_from_slice(&lamports.to_le_bytes());
@@ -674,12 +705,22 @@ impl PaymentDriver for SolDriver {
         }
         let tip = self.rpc("getSlot", json!([{ "commitment": "confirmed" }])).await?.as_u64().unwrap_or(0);
         let mut out = Vec::new();
+        let mut unread = None;
         for s in sigs {
             let Some(signature) = s.get("signature").and_then(Value::as_str) else { continue };
             if s.get("err").is_some_and(|e| !e.is_null()) {
                 continue;
             }
-            let Some(delta) = self.delta(signature, &watched, mint.as_ref()).await?.filter(|d| *d > 0) else { continue };
+            let delta = match self.delta(signature, &watched, mint.as_ref()).await {
+                Ok(d) => d,
+                // One transaction that the node cannot show must not hide the others.
+                Err(e) => {
+                    tracing::warn!(signature, error = %e, "cannot read a transaction to a deposit address; trying again");
+                    unread = Some(e);
+                    continue;
+                }
+            };
+            let Some(delta) = delta.filter(|d| *d > 0) else { continue };
             let slot = s.get("slot").and_then(Value::as_u64).unwrap_or(tip);
             let confirmations = match s.get("confirmationStatus").and_then(Value::as_str) {
                 Some("finalized") => FINAL_CONFIRMATIONS.max(self.confirmations_required),
@@ -695,7 +736,11 @@ impl PaymentDriver for SolDriver {
                 block_height: Some(slot as i64),
             });
         }
-        Ok(out)
+        match unread {
+            // Not "no deposit": the payment must not expire on this answer.
+            Some(e) if out.is_empty() => Err(e),
+            _ => Ok(out),
+        }
     }
 
     async fn sweep(&self, w: &WalletContext, req: &SweepRequest, asset: &AssetContext) -> Result<SweepResult> {
@@ -723,6 +768,12 @@ impl PaymentDriver for SolDriver {
             None if sweep.expired() => SweepState::Failed("the transaction is not on chain and its blockhash has expired".into()),
             None => SweepState::Pending,
         })
+    }
+
+    async fn token_decimals(&self, contract: &str) -> Result<u32> {
+        let mint = decode_pubkey(contract)?;
+        self.token_program(&mint).await?;
+        Ok(self.mint_decimals(&mint).await?.into())
     }
 
     async fn deposit_balance(&self, address: &str, asset: &AssetContext) -> Result<Decimal> {
