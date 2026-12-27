@@ -1,0 +1,152 @@
+/* Text pages: about, privacy, terms and comparisons. */
+.page {
+  padding-block: var(--space-8) var(--space-10);
+}
+.page > * {
+  max-width: 760px;
+}
+.page > .wide {
+  max-width: none;
+}
+.page h1 {
+  font-size: var(--step-4);
+  line-height: 1.08;
+}
+.page-head .answer {
+  margin-top: var(--space-5);
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+.page-head .dates {
+  margin-top: var(--space-5);
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+.page > section {
+  margin-top: var(--space-8);
+}
+.page h2 {
+  font-size: var(--step-3);
+  margin-bottom: var(--space-4);
+}
+.page h3 {
+  font-size: var(--step-2);
+  margin: var(--space-6) 0 var(--space-2);
+}
+.page section p,
+.page section li,
+.page dd {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+.page section p + p,
+.page section p + ul {
+  margin-top: var(--space-4);
+}
+.page ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.page li + li {
+  margin-top: var(--space-2);
+}
+.page section a,
+.page-head a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.page section a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.faq {
+  margin: 0;
+  display: grid;
+  gap: var(--space-6);
+}
+.faq dt {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+.faq dd {
+  margin: var(--space-2) 0 0;
+}
+
+/* Tables of facts */
+.facts {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.5;
+}
+.facts th,
+.facts td {
+  padding: var(--space-3) var(--space-5) var(--space-3) 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.facts th:last-child,
+.facts td:last-child {
+  padding-right: 0;
+}
+.facts thead th,
+.facts tbody th {
+  font-weight: 600;
+  color: var(--fg);
+}
+.facts tbody tr {
+  border-top: 1px solid var(--line);
+}
+.facts-key tbody th {
+  width: 200px;
+}
+.facts-two th:first-child {
+  width: 18%;
+}
+.facts-two th:not(:first-child),
+.facts-two td {
+  width: 41%;
+}
+.scroll {
+  overflow-x: auto;
+}
+.scroll .facts {
+  min-width: 960px;
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding-block: var(--space-7) var(--space-9);
+  }
+  .facts-key tr {
+    display: grid;
+    padding-block: var(--space-3);
+  }
+  .facts-key th,
+  .facts-key td {
+    padding: 0;
+    width: auto;
+  }
+  /* Two products side by side, with the name of the row above them. */
+  .facts-two tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-1) var(--space-4);
+    padding-block: var(--space-3);
+  }
+  .facts-two th,
+  .facts-two td,
+  .facts-two th:first-child {
+    padding: 0;
+    width: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .facts-two tbody th {
+    grid-column: 1 / -1;
+  }
+  .facts-two thead td {
+    display: none;
+  }
+}

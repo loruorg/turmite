@@ -1,0 +1,53 @@
+---
+import Page from '../../layouts/Page.astro';
+import Versus from '../../components/compare/Versus.astro';
+import Sources from '../../components/compare/Sources.astro';
+import { alternatives, best, versus } from '../../data/compare';
+import { competitor, monthYear, pageDates } from '../../lib/site';
+
+export function getStaticPaths() {
+  return versus.map((page) => ({ params: { slug: page.competitor }, props: { page } }));
+}
+const { page } = Astro.props;
+const other = competitor(page.competitor);
+const dates = pageDates(page.path, [page.competitor]);
+const related = alternatives.find((p) => p.competitor === page.competitor);
+---
+
+<Page {...page} dates={dates} trail={[{ name: best.h1, path: best.path }, { name: page.h1, path: page.path }]} type="Article">
+  <section class="wide" aria-labelledby="table">
+    <h2 id="table">Side by side, {monthYear(dates.updated)}</h2>
+    <Versus other={other} />
+  </section>
+  <section aria-labelledby="better">
+    <h2 id="better">Where {other.name} is better</h2>
+    <ul>{other.betterAt.map((t) => <li>{t}</li>)}</ul>
+  </section>
+  {
+    page.sections.map((s) => (
+      <section>
+        <h2>{s.h}</h2>
+        {s.p.map((t) => <p>{t}</p>)}
+      </section>
+    ))
+  }
+  <section aria-labelledby="choose">
+    <h2 id="choose">Which one to use</h2>
+    <h3>Use {other.name} if</h3>
+    <p>{page.choose.them}</p>
+    <h3>Use Turmite if</h3>
+    <p>{page.choose.us}</p>
+    <p><a href="/docs/quick-start/">Try Turmite on your computer</a> or <a href="/docs/install/">install it on a server</a>.</p>
+  </section>
+  <Fragment slot="end">
+    <section aria-labelledby="more">
+      <h2 id="more">More comparisons</h2>
+      <ul>
+        {related && <li><a href={related.path}>{related.h1}</a></li>}
+        <li><a href={best.path}>{best.h1}</a></li>
+        {versus.filter((p) => p !== page).map((p) => <li><a href={p.path}>{p.h1}</a></li>)}
+      </ul>
+    </section>
+    <Sources slugs={[page.competitor]} />
+  </Fragment>
+</Page>

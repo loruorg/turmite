@@ -1,0 +1,39 @@
+---
+// Where the facts about the other products come from, with the date we read each page.
+import { competitor, longDate } from '../../lib/site';
+
+interface Props {
+  slugs: string[];
+}
+const products = Astro.props.slugs.map(competitor);
+---
+
+<section aria-labelledby="sources">
+  <h2 id="sources">Sources</h2>
+  <p>
+    We make Turmite. The facts about the other products come from their own sites, docs and repositories. The facts about
+    Turmite come from <a href="/docs/">its docs</a>. If a fact is wrong or old, write to
+    <a href="mailto:contact@turmite.com">contact@turmite.com</a>.
+  </p>
+  {
+    products.map((c) => (
+      <>
+        <h3>{c.name}</h3>
+        <ul class="sources">
+          {c.sources.map((s) => (
+            <li>
+              <a href={s.url} rel="nofollow">{s.url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>, read on{' '}
+              <time datetime={s.checked}>{longDate(s.checked)}</time>
+            </li>
+          ))}
+        </ul>
+      </>
+    ))
+  }
+</section>
+
+<style>
+  .sources a {
+    overflow-wrap: anywhere;
+  }
+</style>
