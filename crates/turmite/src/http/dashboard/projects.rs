@@ -202,8 +202,27 @@ struct SettingsForm {
     invoice_expiry: i32,
 }
 
+/// Headers that HTTP or Turmite sets on each delivery. A signature in one of them breaks the request.
+const RESERVED_HEADERS: [&str; 14] = [
+    "accept",
+    "accept-encoding",
+    "connection",
+    "content-encoding",
+    "content-length",
+    "content-type",
+    "expect",
+    "host",
+    "keep-alive",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+    "user-agent",
+];
+
 fn valid_header_name(h: &str) -> bool {
     !h.is_empty()
+        && !RESERVED_HEADERS.contains(&h)
         && h.len() <= 64
         && h.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
         && axum::http::HeaderName::from_bytes(h.as_bytes()).is_ok()
@@ -218,7 +237,11 @@ async fn save_settings(State(app): State<App>, p: Proj, Form(f): Form<SettingsFo
         return Ok(err_redirect(&app, &back, "Use a name of 1 to 80 characters."));
     }
     if !valid_header_name(&header) || header.starts_with("x-turmite-") && header != "x-turmite-sig" {
-        return Ok(err_redirect(&app, &back, "Use a header name of letters, digits and dashes."));
+        return Ok(err_redirect(
+            &app,
+            &back,
+            "Use a header name of letters, digits and dashes that HTTP does not use itself, for example x-turmite-sig.",
+        ));
     }
     if !(5..=10080).contains(&f.payment_expiry) || !(5..=43200).contains(&f.invoice_expiry) {
         return Ok(err_redirect(&app, &back, "Payment expiry is 5 to 10080 minutes; invoice expiry is 5 to 43200 minutes."));
