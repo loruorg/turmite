@@ -460,6 +460,10 @@ impl PaymentDriver for TonDriver {
         Ok(if sweep.expired() { SweepState::Failed("the message did not land before it expired".into()) } else { SweepState::Pending })
     }
 
+    async fn deposit_balance(&self, address: &str, _asset: &AssetContext) -> Result<Decimal> {
+        Ok(nanoton_to_ton(self.balance_nanoton(address).await?))
+    }
+
     async fn tip_height(&self) -> Result<i64> {
         let info = self.get("getMasterchainInfo", &[]).await?;
         info.pointer("/last/seqno").and_then(Value::as_i64).ok_or_else(|| Error::Driver(format!("ton: no seqno in {info}")))

@@ -725,6 +725,13 @@ impl PaymentDriver for SolDriver {
         })
     }
 
+    async fn deposit_balance(&self, address: &str, asset: &AssetContext) -> Result<Decimal> {
+        Ok(match asset.contract_address.as_deref() {
+            None => lamports_to_sol(self.balance_lamports(address).await?),
+            Some(mint) => Decimal::from_i128_with_scale(self.token_balance(address, mint).await? as i128, asset.decimals),
+        })
+    }
+
     async fn tip_height(&self) -> Result<i64> {
         Ok(self.rpc("getSlot", json!([{ "commitment": "confirmed" }])).await?.as_u64().unwrap_or(0) as i64)
     }

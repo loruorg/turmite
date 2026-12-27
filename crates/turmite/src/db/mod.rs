@@ -21,7 +21,7 @@ pub use audit::AuditRow;
 pub use checkout::{BrandingRow, BrandingUpdate, ExchangeCoin, ExchangeSettings, NewTrade, TradeRow};
 pub use evm::{EvmDepositRow, EvmScanRow, EvmSweepCandidate, EvmSweepRow, EvmTxRow};
 pub use nodes::NodeRow;
-pub use payments::{InvoiceRow, NewPayment, PaymentFilter, PaymentRow, StuckSweep, SweepRow, TxRow};
+pub use payments::{Credit, InvoiceRow, NewPayment, NewSweep, PaymentFilter, PaymentRow, StuckSweep, SweepRow, TxRow};
 pub use payouts::{
     AddressBookRow, ApprovalCodeRow, AttemptRow, NewAttempt, NewPayout, PAYOUT_COLS, PayoutFilter, PayoutRow, payout_from_row,
 };

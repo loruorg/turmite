@@ -931,6 +931,14 @@ impl PaymentDriver for TronDriver {
         })
     }
 
+    async fn deposit_balance(&self, address: &str, asset: &AssetContext) -> Result<Decimal> {
+        let units = match asset.contract_address.as_deref() {
+            None => self.balance_sun(address).await? as u128,
+            Some(contract) => self.token_balance(contract, address).await?,
+        };
+        Ok(units_to_decimal(units, asset.decimals))
+    }
+
     async fn tip_height(&self) -> Result<i64> {
         self.latest_block().await
     }

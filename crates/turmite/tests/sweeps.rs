@@ -133,7 +133,8 @@ async fn old_payments_that_still_hold_funds_are_swept() {
         .execute(&t.app.store.pool)
         .await
         .unwrap();
-    assert!(!t.app.store.active_payment_ids().await.unwrap().contains(&id));
+    sqlx::query("UPDATE payments SET watch_ended = true WHERE payment_id = $1").bind(id).execute(&t.app.store.pool).await.unwrap();
+    assert!(t.app.store.active_payments().await.unwrap().is_empty());
     assert_eq!(t.app.store.sweep_backlog_ids(&["tron"]).await.unwrap(), [id], "an open sweep keeps it in the backlog");
 
     // The sweep fails: the backlog pass sends the funds again, then confirms the new sweep.
@@ -145,6 +146,116 @@ async fn old_payments_that_still_hold_funds_are_swept() {
     turmite::worker::sweep_backlog(&t.app).await;
     assert_eq!(sweeps(&t, id).await[1].0, "confirmed");
     assert!(t.app.store.sweep_backlog_ids(&["tron"]).await.unwrap().is_empty(), "nothing left to sweep");
+}
+
+/// Start a sweep of 10 TRX that a crash interrupted `minutes` ago. Returns the payment id.
+async fn interrupted(t: &common::TestApp, key: &str, minutes: i32) -> i64 {
+    let id = paid_trx(t, key).await;
+    let pool = &t.app.store.pool;
+    sqlx::query("DELETE FROM sweeps WHERE payment_id = $1").bind(id).execute(pool).await.unwrap();
+    sqlx::query("UPDATE payments SET swept_gross = 0 WHERE payment_id = $1").bind(id).execute(pool).await.unwrap();
+    let p = t.app.store.payment_any(id).await.unwrap().unwrap();
+    let new = turmite::db::NewSweep {
+        project_id: p.project_id,
+        network_id: p.network_id,
+        asset_network_id: p.asset_network_id,
+        payment_id: id,
+        from: &p.pay_address,
+        to: "test-tron-wallet",
+        amount: Decimal::from(10),
+    };
+    assert!(t.app.store.begin_sweep(&new, Decimal::ZERO).await.unwrap().is_some());
+    assert!(t.app.store.begin_sweep(&new, Decimal::ZERO).await.unwrap().is_none(), "claimed once");
+    sqlx::query("UPDATE sweeps SET created_at = now() - make_interval(mins => $2) WHERE payment_id = $1")
+        .bind(id)
+        .bind(minutes)
+        .execute(pool)
+        .await
+        .unwrap();
+    id
+}
+
+#[tokio::test]
+async fn a_sweep_that_a_crash_interrupted_is_resolved_by_the_balance() {
+    let t = common::start(Default::default()).await;
+    let (_, key) = t.project().await;
+    let driver = t.app.drivers().get("tron").unwrap();
+    let mock = as_mock(&driver).unwrap();
+
+    // Its transaction can still land: wait.
+    mock.set_balance(Decimal::from(10));
+    let id = interrupted(&t, &key, 5).await;
+    turmite::worker::process_payment(&t.app, id).await.unwrap();
+    assert_eq!(sweeps(&t, id).await, [("pending".to_string(), String::new())]);
+
+    // The funds are still there: send them again.
+    let id = interrupted(&t, &key, 25).await;
+    turmite::worker::process_payment(&t.app, id).await.unwrap();
+    let now = sweeps(&t, id).await;
+    assert_eq!((now.len(), now[0].0.as_str(), now[1].0.as_str()), (2, "failed", "broadcast"));
+    assert_eq!(swept_gross(&t, id).await, Decimal::from(10));
+
+    // The funds are gone: it landed.
+    mock.set_balance(Decimal::ZERO);
+    let id = interrupted(&t, &key, 25).await;
+    turmite::worker::process_payment(&t.app, id).await.unwrap();
+    assert_eq!(sweeps(&t, id).await, [("confirmed".to_string(), String::new())]);
+    assert_eq!(swept_gross(&t, id).await, Decimal::from(10));
+}
+
+#[tokio::test]
+async fn a_payment_of_the_minimum_amount_is_swept() {
+    let t = common::start(Default::default()).await;
+    let (_, key) = t.project().await;
+    sqlx::query("UPDATE asset_network SET min_payment_amount = 10 WHERE ticker = 'trx'").execute(&t.app.store.pool).await.unwrap();
+    let id = paid_trx(&t, &key).await;
+    assert_eq!(sweeps(&t, id).await.len(), 1);
+
+    // 99 % pays a payment, so it is swept too. Less than that waits for more.
+    let body = json!({ "price_amount": 10, "price_currency": "usd", "pay_currency": "trx" });
+    for (amount, count) in [("9.9", 1), ("5", 0)] {
+        let (_, p) = t.post("/v1/payment", &key, &body).await;
+        t.deposit(common::pid(&p), amount, 100).await;
+        assert_eq!(sweeps(&t, common::pid(&p)).await.len(), count, "{amount}");
+    }
+}
+
+#[tokio::test]
+async fn dust_does_not_cost_a_token_sweep_on_tron() {
+    let t = common::start(Default::default()).await;
+    let (_, key) = t.project().await;
+    let (_, p) = t.post("/v1/payment", &key, &json!({ "price_amount": 10, "price_currency": "usd", "pay_currency": "usdttrc20" })).await;
+    let id = common::pid(&p);
+    t.deposit(id, "10", 100).await;
+    assert_eq!(sweeps(&t, id).await.len(), 1);
+    turmite::worker::process_payment(&t.app, id).await.unwrap();
+    // A bot sends dust to the address. A sweep of it would burn TRX worth far more.
+    t.deposit(id, "0.000001", 100).await;
+    assert_eq!(sweeps(&t, id).await.len(), 1);
+    sqlx::query("UPDATE payments SET expires_at = now() - interval '2 days'").execute(&t.app.store.pool).await.unwrap();
+    assert!(t.app.store.sweep_backlog_ids(&["tron"]).await.unwrap().is_empty());
+    // With more it is worth a sweep.
+    t.deposit(id, "2", 100).await;
+    let all = t.app.store.sweeps_for_payment(id).await.unwrap();
+    assert_eq!((all.len(), all[1].amount), (2, "2.000001".parse().unwrap()));
+}
+
+#[tokio::test]
+async fn the_deposit_of_a_refunded_payment_is_swept() {
+    let t = common::start(Default::default()).await;
+    let (pid, key) = t.project().await;
+    let driver = t.app.drivers().get("tron").unwrap();
+    as_mock(&driver).unwrap().fail_sweeps(Some("the hot wallet has no TRX"));
+    let id = paid_trx(&t, &key).await;
+    // The merchant paid the customer back from another wallet. The deposit is still the merchant's money.
+    assert!(t.app.store.mark_refunded(pid, id).await.unwrap());
+    as_mock(&driver).unwrap().fail_sweeps(None);
+    assert_eq!(t.app.store.sweep_backlog_ids(&["tron"]).await.unwrap(), [id]);
+    turmite::worker::sweep_backlog(&t.app).await;
+    assert_eq!(sweeps(&t, id).await.last().unwrap().0, "broadcast");
+    turmite::worker::sweep_backlog(&t.app).await;
+    assert_eq!(sweeps(&t, id).await.last().unwrap().0, "confirmed");
+    assert!(t.app.store.sweep_backlog_ids(&["tron"]).await.unwrap().is_empty());
 }
 
 fn browser() -> Client {

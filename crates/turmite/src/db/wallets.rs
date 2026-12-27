@@ -4,7 +4,7 @@ use super::PgStore;
 use crate::{domain::ProjectWallet, error::Result};
 
 const WALLET_COLS: &str = "project_wallet_id, project_id, network_id, address, address_extra_id, xpub, restore_height, \
-    factory_address, is_enabled, created_at, updated_at";
+    factory_address, next_index, is_enabled, created_at, updated_at";
 
 fn wallet_from_row(r: &PgRow) -> ProjectWallet {
     ProjectWallet {
@@ -16,6 +16,7 @@ fn wallet_from_row(r: &PgRow) -> ProjectWallet {
         xpub: r.get("xpub"),
         restore_height: r.get("restore_height"),
         factory_address: r.get("factory_address"),
+        next_index: r.get("next_index"),
         is_enabled: r.get("is_enabled"),
         created_at: r.get("created_at"),
         updated_at: r.get("updated_at"),
@@ -158,15 +159,43 @@ impl PgStore {
         .await?)
     }
 
-    /// Allocate the next derivation index of a project wallet (starts at 0).
+    /// Allocate the next derivation index of a project wallet (starts at 0). Projects with the same Bitcoin
+    /// key or Monero address share one counter: an equal index would give them one deposit address.
     pub async fn next_wallet_index(&self, project_id: i64, network_id: i64) -> Result<i64> {
         Ok(sqlx::query_scalar(
-            "UPDATE project_wallets SET next_index = next_index + 1 WHERE project_id = $1 AND network_id = $2 \
-             RETURNING next_index - 1",
+            "WITH shared AS ( \
+               SELECT w.project_wallet_id, w.next_index FROM project_wallets w \
+               JOIN project_wallets own ON own.project_id = $1 AND own.network_id = $2 \
+               WHERE w.network_id = $2 AND (w.project_wallet_id = own.project_wallet_id \
+                 OR COALESCE(w.xpub, w.address) = COALESCE(own.xpub, own.address)) \
+               ORDER BY w.project_wallet_id FOR UPDATE OF w), \
+             moved AS ( \
+               UPDATE project_wallets SET next_index = (SELECT MAX(next_index) FROM shared) + 1 \
+               WHERE project_wallet_id IN (SELECT project_wallet_id FROM shared) RETURNING project_id, next_index) \
+             SELECT next_index - 1 FROM moved WHERE project_id = $1",
         )
         .bind(project_id)
         .bind(network_id)
         .fetch_one(&self.pool)
+        .await?)
+    }
+
+    /// Monero wallets that the project replaced after `since`, oldest first: (address, sealed view key,
+    /// restore height).
+    pub async fn retired_monero_wallets(
+        &self,
+        project_id: i64,
+        network_id: i64,
+        since: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Vec<(String, Vec<u8>, i64)>> {
+        Ok(sqlx::query_as(
+            "SELECT address, view_key, restore_height FROM retired_monero_wallets \
+             WHERE project_id = $1 AND network_id = $2 AND retired_at >= $3 ORDER BY retired_wallet_id",
+        )
+        .bind(project_id)
+        .bind(network_id)
+        .bind(since)
+        .fetch_all(&self.pool)
         .await?)
     }
 
@@ -250,10 +279,5 @@ impl PgStore {
             .fetch_optional(&self.pool)
             .await?;
         Ok(row.map(|r| (r.get("derivation_index"), r.get("address"))))
-    }
-
-    pub async fn mark_deposit_swept(&self, payment_id: i64) -> Result<()> {
-        sqlx::query("UPDATE deposit_addresses SET is_swept = true WHERE payment_id = $1").bind(payment_id).execute(&self.pool).await?;
-        Ok(())
     }
 }
