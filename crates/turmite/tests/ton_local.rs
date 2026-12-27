@@ -150,21 +150,23 @@ async fn ton_split_roles_deploy_sweep_memo_and_topup() {
         "top-up reached the merchant"
     );
 
-    // A payment with the bounce flag to a deposit that is not deployed goes back to the customer: no credit.
+    // A payment with the bounce flag to a deposit wallet that is not deployed goes back to the customer. The API
+    // lists it when the account exists, so a small normal payment comes first. Only that one counts.
     let (_, p, _) = s.post("/v1/payment", &key, &json!({ "price_amount": 3, "price_currency": "usd", "pay_currency": "ton" })).await;
     let (id, deposit) = (common::pid(&p), p["pay_address"].as_str().unwrap().to_string());
+    fund(&faucet, &deposit, 50_000_000, false).await;
+    assert!(wait_balance(&faucet, &deposit, 49_000_000).await >= 49_000_000);
     fund(&faucet, &deposit, 1_000_000_000, true).await;
-    let mut arrived = false;
+    let mut bounced = false;
     for _ in 0..40 {
-        arrived = !transactions(&deposit).await.is_empty();
-        if arrived {
+        bounced = transactions(&deposit).await.iter().any(|t| t["in_msg"]["value"] == "1000000000" && !t["out_msgs"][0].is_null());
+        if bounced {
             break;
         }
-        tokio::time::sleep(Duration::from_secs(2)).await;
+        tokio::time::sleep(Duration::from_secs(1)).await;
     }
-    assert!(arrived, "the message reached the deposit address");
+    assert!(bounced, "the message came in and went back: {:?}", transactions(&deposit).await);
     turmite::worker::process_payment(&s.worker, id).await.unwrap();
     let p = s.get(&format!("/v1/payment/{id}"), &key).await;
-    assert_eq!((p["payment_status"].as_str(), p["actually_paid"].as_f64()), (Some("waiting"), Some(0.0)), "{p}");
-    assert_eq!(faucet.balance_nanoton(&deposit).await.unwrap(), 0, "the coins went back");
+    assert_eq!((p["payment_status"].as_str(), p["actually_paid"].as_f64()), (Some("partially_paid"), Some(0.05)), "{p}");
 }
