@@ -1,4 +1,4 @@
-//! Node health and the token list of the Networks page.
+//! Node health, the token list of the Networks page, and start-up checks.
 
 use super::PgStore;
 use crate::error::Result;
@@ -28,6 +28,13 @@ impl PgStore {
     pub async fn admin_emails(&self) -> Result<Vec<String>> {
         Ok(sqlx::query_scalar("SELECT email FROM users WHERE role IN ('root', 'admin') AND disabled_at IS NULL ORDER BY user_id")
             .fetch_all(&self.pool)
+            .await?)
+    }
+
+    /// True when the database holds keys that only the hot-wallet identity can read.
+    pub async fn has_hot_keys(&self) -> Result<bool> {
+        Ok(sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM hot_wallets) OR EXISTS (SELECT 1 FROM settings WHERE key = 'deposit_seed')")
+            .fetch_one(&self.pool)
             .await?)
     }
 }

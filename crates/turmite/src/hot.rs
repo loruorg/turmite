@@ -30,7 +30,9 @@ pub struct HotWalletRow {
 
 /// Store a hot key, encrypted to the install recipient. Works in the API process.
 pub async fn store(app: &App, family: &str, label: &str, address: &str, secret: &[u8], created_by: Option<i64>) -> Result<i64> {
-    let recipient = app.hot_recipient().ok_or_else(|| Error::BadRequest("TURMITE_HOT_RECIPIENT is not set. Run `turmite init`.".into()))?;
+    let recipient = app.hot_recipient().await?.ok_or_else(|| {
+        Error::BadRequest("The worker has not started yet, or it has no hot-wallet identity. Look at the log of the worker.".into())
+    })?;
     let ct = crypto::hot_encrypt(&recipient, secret)?;
     let res = sqlx::query_scalar(
         "INSERT INTO hot_wallets (family, label, address, key_age, created_by) VALUES ($1,$2,$3,$4,$5) RETURNING hot_wallet_id",
