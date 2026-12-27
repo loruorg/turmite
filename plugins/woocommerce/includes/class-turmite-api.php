@@ -50,7 +50,7 @@ final class Turmite_Api {
 			'method'      => $method,
 			'timeout'     => 20,
 			'redirection' => 0,
-			'user-agent'  => 'turmite-for-woocommerce/' . TURMITE_WC_VERSION,
+			'user-agent'  => 'turmite/' . TURMITE_WC_VERSION,
 			'headers'     => array(
 				'x-api-key'    => $this->api_key,
 				'accept'       => 'application/json',
@@ -62,17 +62,17 @@ final class Turmite_Api {
 		}
 		$response = wp_remote_request( $this->base_url . $path, $args );
 		if ( is_wp_error( $response ) ) {
-			throw new Turmite_Api_Error( $response->get_error_message() );
+			throw new Turmite_Api_Error( esc_html( $response->get_error_message() ) );
 		}
 		$status = (int) wp_remote_retrieve_response_code( $response );
 		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( $status < 200 || $status > 299 ) {
 			$message = is_array( $data ) && isset( $data['message'] ) ? (string) $data['message'] : 'HTTP ' . $status;
 			$code    = is_array( $data ) && isset( $data['code'] ) ? (string) $data['code'] : '';
-			throw new Turmite_Api_Error( $message, $status, $code );
+			throw new Turmite_Api_Error( esc_html( $message ), (int) $status, esc_html( $code ) );
 		}
 		if ( ! is_array( $data ) ) {
-			throw new Turmite_Api_Error( 'The answer is not JSON.', $status );
+			throw new Turmite_Api_Error( 'The answer is not JSON.', (int) $status );
 		}
 		return $data;
 	}
