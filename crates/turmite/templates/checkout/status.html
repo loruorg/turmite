@@ -19,7 +19,7 @@
     <div class="row">
       {% if !segs.is_empty() %}<span class="segs">{% for s in segs %}<i class="{{ s }}" style="--k:{{ loop.index0 }}"></i>{% endfor %}</span>{% endif %}
       {% if !progress.is_empty() %}<span class="prog"><span>{{ progress }}</span></span>{% endif %}
-      {% for a in actions %}<a class="btn btn-sm{% if !a.primary %} btn-2{% endif %}{% if a.label.len() < 14 %} btn-short{% endif %}" href="{{ a.href }}" target="_top"><span dir="auto">{{ a.label }}</span></a>{% endfor %}
+      {% for a in actions %}<a class="btn btn-sm{% if !a.primary %} btn-2{% endif %}{% if a.label.len() < 14 %} btn-short{% endif %}" dir="auto" href="{{ a.href }}" target="_top">{{ a.label }}</a>{% endfor %}
     </div>
   </div>
   {% if let Some(e) = eta %}<span class="eta" style="animation-duration:{{ e.seconds }}s;animation-delay:-{{ e.elapsed }}s" aria-hidden="true"></span>{% endif %}

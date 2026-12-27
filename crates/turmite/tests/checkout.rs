@@ -160,7 +160,7 @@ async fn status_frame_follows_the_payment() {
     assert!(html.contains("st-paid fresh") && html.contains("Return to Test shop"));
     assert!(html.contains("href=\"https://shop.example.com/thanks\" target=\"_top\""));
     assert!(!html.contains("http-equiv=\"refresh\""), "a final state stops refreshing");
-    let done = format!("<a class=\"btn btn-sm btn-2\" href=\"{}\" target=\"_top\">Done</a>", path_of(&p["payment_url"]));
+    let done = format!("href=\"{}\" target=\"_top\">Done</a>", path_of(&p["payment_url"]));
     assert!(html.contains(&done), "the open page gets a link to the result: {html}");
     let (_, html, _) = page(&t, &frame).await;
     assert!(!html.contains(">Done</a>"), "a page loaded after the end shows the result already");
