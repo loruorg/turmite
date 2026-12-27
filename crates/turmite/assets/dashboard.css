@@ -132,6 +132,7 @@ tbody tr{transition:background .12s}
 tbody tr:hover{background:var(--bg-2)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .row-link{text-decoration:none;font-weight:550}
+.when{white-space:nowrap}
 .truncate{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dim{color:var(--muted)}
 .small{font-size:12.5px}

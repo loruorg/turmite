@@ -213,6 +213,21 @@ async fn api_batch_create_verify_and_list() {
     assert_eq!(pending[0]["status"], "pending");
     assert_eq!(deliveries(&t, "payout.pending-approval").await.len(), 1);
 
+    // Parallel wrong codes: five are checked, then the lock answers 429.
+    let mut tries = tokio::task::JoinSet::new();
+    for _ in 0..12 {
+        let req = t
+            .client
+            .post(t.url(&format!("/v1/payout/{batch_id}/verify")))
+            .header("x-api-key", &c.key)
+            .header("authorization", format!("Bearer {}", c.jwt))
+            .json(&json!({ "verification_code": "000000" }));
+        tries.spawn(async move { req.send().await.unwrap().status().as_u16() });
+    }
+    let answers = tries.join_all().await;
+    assert_eq!(answers.iter().filter(|s| **s == 400).count(), 5, "{answers:?}");
+    assert_eq!(answers.iter().filter(|s| **s == 429).count(), 7, "{answers:?}");
+
     // List with filters and pages.
     let (status, list) = api(&t, &c, "GET", "/v1/payout?limit=1&page=0", None).await;
     assert_eq!(status, 200, "{list}");

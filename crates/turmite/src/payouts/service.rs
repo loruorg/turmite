@@ -6,7 +6,6 @@ use sqlx::PgConnection;
 
 use crate::{
     app::App,
-    auth::totp,
     db::{NewPayout, PayoutRow, PgStore, UserRow},
     domain::{AssetNetwork, Network},
     error::{Error, Result},
@@ -364,25 +363,11 @@ pub async fn check_user_totp(app: &App, user: &UserRow, code: &str) -> Result<()
         }
         return Ok(());
     }
-    let key = format!("totp:{}", user.user_id);
-    if app.limits.totp.is_blocked(&key) {
-        return Err(Error::TooManyRequests);
-    }
-    let secret = match &user.totp_secret {
-        Some(s) => app.sealer.open("totp", s)?,
-        None => return Err(Error::Internal("two-factor secret missing".into())),
-    };
-    let now = Utc::now().timestamp().max(0) as u64;
-    match totp::verify(&secret, code, now, user.totp_last_step.max(0) as u64) {
-        Some(step) if app.store.consume_totp_step(user.user_id, step as i64).await? => {
-            app.limits.totp.reset(&key);
-            Ok(())
-        }
-        _ => {
-            app.limits.totp.hit(&key);
-            Err(Error::BadRequest("The verification code is wrong or was already used.".into()))
-        }
-    }
+    crate::auth::check_totp(app, user, code).await.map_err(|e| match e {
+        // The API answers 429 while the check is locked.
+        Error::Forbidden(_) => Error::TooManyRequests,
+        e => e,
+    })
 }
 
 async fn project_payout(app: &App, project_id: i64, payout_id: i64) -> Result<PayoutRow> {

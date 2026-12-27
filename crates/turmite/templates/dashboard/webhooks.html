@@ -44,7 +44,7 @@
       <td><span class="badge {{ d.status_class }}">{{ d.status_label }}</span></td>
       <td class="num">{{ d.attempts }}</td>
       <td class="truncate dim small">{% if !d.code.is_empty() %}HTTP {{ d.code }}{% else %}{{ d.error }}{% endif %}</td>
-      <td class="dim">{{ d.when }}</td>
+      <td class="dim when">{{ d.when }}</td>
       <td class="num">{% if can_edit && d.status != "delivering" %}<form class="inline" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/webhooks/deliveries/{{ d.id }}/retry"><button class="btn btn-sm btn-ghost" type="submit">Retry</button></form>{% endif %}</td>
     </tr>
   {% endfor %}
