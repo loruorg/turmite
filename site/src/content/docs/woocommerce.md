@@ -98,5 +98,5 @@ On mainnet, the IPN URL must be a public `https` URL. Turmite does not follow re
 
 ## Next
 
-- [Checkout](/docs/checkout/#branding): add your logo and colours.
+- [Checkout theme](/docs/checkout-theme/): add your logo and colours.
 - [Go-live checklist](/docs/go-live/)

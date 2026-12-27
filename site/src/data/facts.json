@@ -31,7 +31,7 @@
       { "name": "TON", "native": "TON", "usdc": false, "usdt": false, "key": "One key per payment, until the sweep to your cold wallet" }
     ],
     "features": [
-      "Hosted checkout with your logo, colours and domain",
+      "Hosted checkout with your colours, font, logo and domain",
       "Invoices, payments and payment links",
       "Signed webhooks: HMAC-SHA512 per payment, and a timestamped HMAC-SHA256 signature",
       "Payouts from hot wallets on the EVM networks, Solana, Tron and TON, with limits and two-factor approval",

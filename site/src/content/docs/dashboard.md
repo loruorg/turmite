@@ -36,7 +36,7 @@ The **Project** menu at the top of the sidebar switches between projects. Admins
 | Payouts | Tabs **Payouts**, **New payout**, **Address book** and **Limits**. See [Payouts](/docs/payouts/) |
 | API keys | Create and revoke keys for the merchant API |
 | Webhooks | Endpoints with **Send test** and **Delete**, and deliveries with **Retry**. See [Webhooks](/docs/webhooks/) |
-| Settings | Tabs **General** (name, payment and invoice windows, IPN signature header, IPN secret), **Checkout** (logo, accent colour, theme, message, support contacts, return URL and hosts), **Exchange** (Trocador) and **Domain** (checkout domain) |
+| Settings | Tabs **General** (name, payment and invoice windows, IPN signature header, IPN secret), **Theme** (colours, corners, font, logo, custom CSS), **Checkout** (message, support contacts, return URL and hosts), **Exchange** (Trocador) and **Domain** (checkout domain) |
 | Team | Project members and their roles |
 
 Global admins also see a **Server** section in the sidebar:
@@ -92,7 +92,7 @@ A sensitive action needs a new code, also after you signed in with one:
 - Showing or rotating the IPN secret.
 - Saving a wallet, and **Deploy now**.
 - Saving the exchange settings, and removing the Trocador key.
-- Setting the checkout domain.
+- Setting the checkout domain, and saving custom CSS.
 - Creating, approving, rejecting, cancelling and resolving payouts.
 - Adding and removing address book entries.
 - Saving payout limits.
@@ -104,7 +104,7 @@ A sensitive action needs a new code, also after you signed in with one:
 - Turning off update checks.
 - Turning two-factor off for your own account.
 
-These actions need no code: revoking an API key, raising confirmations, turning a network on or off, stopping or starting payments on a network, the **General** and **Checkout** settings, other team changes, making an admin a member, disabling users, webhook endpoints and payment links. A new password needs the current password.
+These actions need no code: revoking an API key, raising confirmations, turning a network on or off, stopping or starting payments on a network, the **General**, **Theme** and **Checkout** settings (custom CSS needs one), other team changes, making an admin a member, disabling users, webhook endpoints and payment links. A new password needs the current password.
 
 Each code works one time. After 5 wrong codes, Turmite locks two-factor checks for that user for up to 15 minutes. The lock is in memory. It ends early when the `api` process restarts.
 

@@ -33,7 +33,7 @@ You need the `root` or `admin` role.
 Then set up the project:
 
 1. Open **Wallets** and add a wallet for each network you accept. See [Wallets per chain](/docs/wallets/).
-2. Open **Settings → Checkout** and set the branding and the return URL. See [Checkout](/docs/checkout/#branding).
+2. Open **Settings → Theme** and set the logo and the colours. See [Checkout theme](/docs/checkout-theme/). Then set the return URL in **Settings → Checkout**.
 3. For EVM, Tron or Solana, assign a [hot wallet](/docs/hot-wallets/) to the project.
 4. Open **API keys** and create a key for the shop.
 5. Open **Webhooks** and add the shop's endpoint.
@@ -61,7 +61,7 @@ General settings:
 | **Invoice window (minutes)** | How long an invoice link stays open. Default 1440, from 5 to 43200 |
 | **IPN signature header** | Name of the HMAC-SHA512 signature header. Default `x-turmite-sig`. Up to 64 letters, digits and hyphens. Other names that start with `x-turmite-` are refused. See [Webhooks](/docs/webhooks/) |
 
-The Checkout tab is described in [Checkout](/docs/checkout/#branding). The Exchange tab is described in [Pay with any coin](/docs/exchange/#turn-it-on).
+The Theme tab is described in [Checkout theme](/docs/checkout-theme/), and the Checkout tab in [Checkout](/docs/checkout/#text-and-links). The Exchange tab is described in [Pay with any coin](/docs/exchange/#turn-it-on).
 
 ## How the addresses fit together
 

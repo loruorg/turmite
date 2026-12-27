@@ -1,10 +1,10 @@
 ---
 title: Checkout
-description: The invoice page and the payment page that customers see, how they work without JavaScript, and how to brand them.
+description: The invoice page and the payment page that customers see, the states they show, and where customers go after the payment.
 sidebarTitle: Checkout
 ---
 
-Turmite serves the pages that customers use to pay. Every page works with JavaScript off. All motion on the pages is CSS.
+Turmite serves the pages that customers use to pay. The pages have your logo and colours. See [Checkout theme](/docs/checkout-theme/).
 
 ## Pages
 
@@ -59,7 +59,7 @@ The customer does not need to reload the page.
 
 The status frame shows a 7 x 7 grid with the Turmite mark. The confirmations fill the grid. The number of confirmations comes from the network settings. See [Networks and nodes](/docs/nodes/#confirmations).
 
-Green and red are the only status colours. Green means paid. Red means failed.
+Green means paid. Red means failed. The [theme](/docs/checkout-theme/#colours) does not change them.
 
 ## Reduced motion
 
@@ -91,23 +91,16 @@ Set the hosts in **Settings → Checkout → Allowed return hosts**, one host pe
 
 All these URLs must use `https://` on a mainnet install. A testnet install also accepts `http://`.
 
-## Branding
+## Text and links
 
-Each project has its own branding. Set it in **Settings → Checkout**. You need the `project_admin` role. Saving needs no two-factor code. The preview on the right shows the checkout with sample data and your saved settings.
+The project name in **Settings → General** is the store name on the checkout. For the logo and the colours, see [Checkout theme](/docs/checkout-theme/). The other settings are in **Settings → Checkout**. You need the `project_admin` role.
 
 | Setting | Effect |
 |---|---|
-| **Image file** or **Or an image URL** | The logo at the top of the page. PNG, JPEG or WebP, at most 2 MB. SVG is refused. Turmite scales the logo to fit 512 x 512 pixels and stores it as PNG |
-| **Theme** | **Auto**, **Light** or **Dark**. Auto follows the customer's system |
-| **Accent colour** | Used for buttons, progress and the countdown. **Use black and white** keeps the default |
 | **Message on the checkout** | Short text on the page, for example delivery times. At most 280 characters |
 | **Support email**, **Support page** | Links at the foot of the page |
 | **Return URL** | Default target of the "Return to {store}" button |
-| **Allowed return hosts** | See above |
-
-The project name in **Settings → General** is the store name on the checkout. Without a logo, the page shows the first letter of the name.
-
-Turmite downloads a logo URL once. The customer's browser loads the logo from Turmite, not from your site. The source image can have at most 8192 pixels on each side.
+| **Allowed return hosts** | See [above](#allowed-return-hosts) |
 
 The time limits are in **Settings → General**:
 
@@ -131,6 +124,7 @@ default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 's
 The status frames send the same policy without `frame-src`, and with `frame-ancestors 'self'`.
 
 - The pages run no scripts.
+- The logo, the theme and your [custom CSS](/docs/checkout-theme/#custom-css) come from Turmite. The policy stops every other source.
 - `frame-ancestors 'none'` and `X-Frame-Options: DENY` stop other sites from showing the checkout in a frame. Link or redirect to the checkout. Do not put it in an iframe on your shop.
 - Forms only send to Turmite.
 - The status frame comes from the same host as the payment page.

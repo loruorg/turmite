@@ -167,7 +167,8 @@ Use an address on a domain with SPF and DKIM for your SMTP provider. Otherwise t
 |---|---|---|
 | Project name, payment window, invoice window | Settings → General | Project |
 | IPN signature header, IPN secret | Settings → General | Project |
-| Logo, theme, accent colour, message, support links, return URL, allowed return hosts | Settings → Checkout | Project |
+| Colours, corners, font, background, logo, custom CSS | Settings → Theme | Project |
+| Message, support links, return URL, allowed return hosts | Settings → Checkout | Project |
 | Trocador API key, markup, lowest KYC rating, allowed coins | Settings → Exchange | Project |
 | Checkout domain | Settings → Domain | Project |
 | Wallets per network | Wallets | Project |

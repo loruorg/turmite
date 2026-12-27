@@ -3,7 +3,7 @@ export const docsNav: { section: string; items: string[] }[] = [
   { section: 'Start', items: ['index', 'quick-start', 'install', 'panels', 'first-payment', 'migrate'] },
   {
     section: 'Set up',
-    items: ['nodes', 'node-providers', 'wallets', 'hot-wallets', 'sweeps', 'projects', 'dashboard', 'checkout', 'exchange', 'go-live'],
+    items: ['nodes', 'node-providers', 'wallets', 'hot-wallets', 'sweeps', 'projects', 'dashboard', 'checkout', 'checkout-theme', 'exchange', 'go-live'],
   },
   {
     section: 'Integrate',
