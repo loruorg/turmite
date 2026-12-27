@@ -4,6 +4,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 import ApiReference from '../../components/docs/ApiReference.astro';
 import { docsOrder, docsMdHref, sectionOf } from '../../lib/docs-nav';
 import { loadApi, slugify } from '../../lib/openapi';
+import { docsUpdated } from '../../lib/pages';
 
 export async function getStaticPaths() {
   const entries = await getCollection('docs');
@@ -59,14 +60,14 @@ const allHeadings =
   prev={prev}
   next={next}
   markdownUrl={docsMdHref(entry.id)}
+  updated={docsUpdated(entry.id)}
 >
   {
     cards.length > 0 && (
       <ul class="start-cards" data-pagefind-ignore>
-        {cards.map((c, i) => (
+        {cards.map((c) => (
           <li>
             <a href={`/docs/${c.id}/`}>
-              <span class="n">{String(i + 1).padStart(2, '0')}</span>
               <strong>{c.data.title}</strong>
               <span class="d">{c.data.description}</span>
             </a>
@@ -86,36 +87,28 @@ const allHeadings =
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--line-strong);
-    border: 1px solid var(--line-strong);
+    gap: var(--space-6);
   }
   .start-cards li {
     margin: 0;
   }
   .start-cards a {
     display: grid;
-    gap: 6px;
-    height: 100%;
-    padding: var(--space-5);
-    background: var(--bg);
+    gap: 4px;
     text-decoration: none;
-    transition: background-color 140ms;
-  }
-  .start-cards a:hover {
-    background: var(--surface);
-  }
-  .start-cards .n {
-    font: 500 0.6875rem var(--mono);
-    color: var(--muted);
   }
   .start-cards strong {
-    font-size: 1rem;
+    font-size: 1.125rem;
     font-weight: 600;
     color: var(--fg);
   }
+  .start-cards a:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
   .start-cards .d {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     line-height: 1.5;
     color: var(--muted);
   }
