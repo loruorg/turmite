@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:          Turmite for WooCommerce
- * Plugin URI:           https://turmite.com
+ * Plugin URI:           https://turmite.com/docs/woocommerce/
  * Description:          Accept crypto payments in WooCommerce through your own Turmite server.
  * Version:              0.2.0
  * Requires at least:    6.5
