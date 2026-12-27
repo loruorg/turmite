@@ -3,6 +3,7 @@
 pub mod assets;
 pub mod checkout;
 pub mod dashboard;
+pub mod errors;
 pub mod glyphs;
 pub mod merchant;
 pub mod middleware;
@@ -107,11 +108,8 @@ pub async fn checkout_domain_gate(app: &App, headers: &HeaderMap, path: &str) ->
     }
     match checkout_domain_project(app, headers).await {
         Ok(None) => None,
-        Ok(Some(_)) => Some((StatusCode::NOT_FOUND, "Not found.").into_response()),
-        Err(e) => {
-            e.log();
-            Some((StatusCode::NOT_FOUND, "Not found.").into_response())
-        }
+        Ok(Some(_)) => Some(checkout::PageError::from(crate::error::Error::NotFound).into_response()),
+        Err(e) => Some(checkout::PageError::from(e).into_response()),
     }
 }
 

@@ -4,7 +4,7 @@ use std::net::{IpAddr, SocketAddr};
 
 use axum::{
     extract::{ConnectInfo, FromRequestParts, Request, State},
-    http::{HeaderMap, HeaderValue, Method, StatusCode, header, request::Parts},
+    http::{HeaderMap, HeaderValue, Method, header, request::Parts},
     middleware::Next,
     response::{IntoResponse, Response},
 };
@@ -44,23 +44,49 @@ impl ClientIp {
     pub fn key(&self) -> String {
         self.0.to_string()
     }
+
+    /// Key for rate limits. One IPv6 customer owns a whole /64, so the limit covers the /64.
+    pub fn limit_key(&self) -> String {
+        match self.0 {
+            IpAddr::V4(ip) => ip.to_string(),
+            IpAddr::V6(ip) => {
+                let s = ip.segments();
+                format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
+            }
+        }
+    }
 }
 
 pub fn client_ip(app: &App, peer: Option<IpAddr>, headers: &HeaderMap) -> IpAddr {
     let unspecified = IpAddr::from([0u8, 0, 0, 0]);
     let Some(peer) = peer else { return unspecified };
+    // A socket on `[::]` shows IPv4 peers as `::ffff:a.b.c.d`.
+    let peer = peer.to_canonical();
     let trusted = |ip: &IpAddr| app.config.trusted_proxies.iter().any(|n| n.contains(ip));
-    if !trusted(&peer) {
-        return peer;
+    let hops: Vec<&str> =
+        headers.get_all("x-forwarded-for").iter().flat_map(|v| v.to_str().unwrap_or("").split(',')).map(str::trim).collect();
+    // From the nearest hop to the farthest. Each trusted hop vouches for the one before it. An entry
+    // that is not an address ends the chain: what is left of it can be forged.
+    let mut client = peer;
+    for hop in hops.into_iter().rev() {
+        if !trusted(&client) {
+            break;
+        }
+        match parse_hop(hop) {
+            Some(ip) => client = ip,
+            None => break,
+        }
     }
-    let hops: Vec<IpAddr> = headers
-        .get_all("x-forwarded-for")
-        .iter()
-        .filter_map(|v| v.to_str().ok())
-        .flat_map(|v| v.split(','))
-        .filter_map(|s| s.trim().parse().ok())
-        .collect();
-    hops.into_iter().rev().find(|ip| !trusted(ip)).unwrap_or(peer)
+    client
+}
+
+/// An address in `X-Forwarded-For`. Some proxies add the port.
+fn parse_hop(s: &str) -> Option<IpAddr> {
+    s.parse::<IpAddr>()
+        .or_else(|_| s.parse::<SocketAddr>().map(|a| a.ip()))
+        .or_else(|_| s.trim_start_matches('[').trim_end_matches(']').parse())
+        .ok()
+        .map(|ip: IpAddr| ip.to_canonical())
 }
 
 impl FromRequestParts<App> for ClientIp {
@@ -108,10 +134,20 @@ const CSP_API: &str = "default-src 'none'; frame-ancestors 'none'";
 
 /// Security headers, rate limits and the cross-site check for dashboard forms.
 pub async fn guard(State(app): State<App>, req: Request, next: Next) -> Response {
+    let area = area(req.uri().path());
+    let here = req.uri().path_and_query().map(|p| app.path(p.as_str())).unwrap_or_default();
+    let mut resp = checked(&app, area, req, next).await;
+    if let Some(page) = crate::http::errors::page_for(&app, area, &here, &resp) {
+        resp = page;
+    }
+    add_headers(&app, area, &mut resp);
+    resp
+}
+
+async fn checked(app: &App, area: Area, req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
-    let area = area(&path);
     let peer = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip());
-    let ip = client_ip(&app, peer, req.headers());
+    let ip = ClientIp(client_ip(app, peer, req.headers()));
 
     let limiter = match area {
         Area::Api => Some(&app.limits.api),
@@ -119,20 +155,24 @@ pub async fn guard(State(app): State<App>, req: Request, next: Next) -> Response
         _ => None,
     };
     if let Some(l) = limiter
-        && !l.hit(&ip.to_string())
+        && !l.hit(&ip.limit_key())
     {
         return Error::TooManyRequests.into_response();
     }
 
-    if area == Area::Dashboard && !matches!(*req.method(), Method::GET | Method::HEAD) && !same_origin(&app, req.headers()) {
-        return (StatusCode::FORBIDDEN, "Cross-site request refused.").into_response();
+    if area == Area::Dashboard && !matches!(*req.method(), Method::GET | Method::HEAD) && !same_origin(app, req.headers()) {
+        let text = format!("Cross-site request refused. Open {}/dashboard and try again.", app.config.site_url);
+        return crate::http::dashboard::DashError(Error::Forbidden(text)).into_response();
     }
 
-    if let Some(resp) = crate::http::checkout_domain_gate(&app, req.headers(), &path).await {
+    if let Some(resp) = crate::http::checkout_domain_gate(app, req.headers(), &path).await {
         return resp;
     }
 
-    let mut resp = next.run(req).await;
+    next.run(req).await
+}
+
+fn add_headers(app: &App, area: Area, resp: &mut Response) {
     let h = resp.headers_mut();
     h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     h.insert("referrer-policy", HeaderValue::from_static("same-origin"));
@@ -141,7 +181,8 @@ pub async fn guard(State(app): State<App>, req: Request, next: Next) -> Response
         Area::CheckoutFrame => (CSP_FRAME, "SAMEORIGIN"),
         Area::Dashboard => (CSP_DASHBOARD, "DENY"),
         Area::Api => (CSP_API, "DENY"),
-        Area::Assets | Area::Other => ("", "DENY"),
+        Area::Other => (CSP_CHECKOUT, "DENY"),
+        Area::Assets => ("", "DENY"),
     };
     if !csp.is_empty() && !h.contains_key(header::CONTENT_SECURITY_POLICY) {
         h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(csp));
@@ -155,7 +196,6 @@ pub async fn guard(State(app): State<App>, req: Request, next: Next) -> Response
     if matches!(area, Area::Dashboard | Area::Checkout | Area::CheckoutFrame) && !h.contains_key(header::CACHE_CONTROL) {
         h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     }
-    resp
 }
 
 /// True when the request's `Origin` (or `Referer`) is the site URL's origin.
