@@ -7,13 +7,12 @@
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
+    "seo": "node scripts/check-seo.mjs",
     "brand": "node scripts/brand.mjs",
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.5.1",
-    "@astrojs/rss": "4.0.20",
-    "@astrojs/sitemap": "3.7.8",
     "astro": "7.5.3",
     "three": "0.188.0",
     "yaml": "2.9.1"
