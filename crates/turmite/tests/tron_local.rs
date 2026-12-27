@@ -104,7 +104,15 @@ async fn tron_split_roles_trx_and_trc20_sweeps() {
     let deposit = p["pay_address"].as_str().unwrap().to_string();
     chain.send_token_from_key(&funder, &token, &deposit, 5_000_000).await.unwrap();
     let hot_before = chain.balance_sun(&hot).await.unwrap();
-    let (p, sweeps) = s.settle(&key, id, 180).await;
+    let (mut p, mut sweeps) = s.settle(&key, id, 180).await;
+    // The local chain updates the energy price of a busy contract every 5 minutes. A transfer in the
+    // block after the update can run out of energy: the tokens stay, and the next pass sends them.
+    if sweeps[0].status == "failed" {
+        assert!(sweeps[0].last_error.as_deref().is_some_and(|e| e.contains("OUT_OF_ENERGY")), "{:?}", sweeps[0].last_error);
+        assert_eq!(chain.token_balance(&token, &deposit).await.unwrap(), 5_000_000, "the tokens stay on the deposit");
+        (p, sweeps) = s.settle(&key, id, 180).await;
+        sweeps.remove(0);
+    }
     assert_eq!(p["payment_status"], "finished", "{p}");
     assert_eq!(p["outcome_amount"].as_f64().unwrap(), 5.0);
     assert_eq!(sweeps.len(), 1);

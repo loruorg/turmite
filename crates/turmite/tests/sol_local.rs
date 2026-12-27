@@ -86,10 +86,14 @@ async fn sol_split_roles_pool_sol_and_spl_sweeps() {
     assert_eq!(p["payment_status"], "finished", "{p}");
     assert_eq!(sweeps.len(), 1);
     assert_eq!(chain.balance_lamports(&deposit).await.unwrap(), 0, "deposit emptied");
-    assert_eq!(chain.balance_lamports(&settle).await.unwrap(), lamports - 5_000, "settlement received the SOL minus the fee");
+    assert_eq!(
+        chain.balance_lamports(&settle).await.unwrap(),
+        lamports - 5_100,
+        "settlement received the SOL minus the fee and the priority fee"
+    );
     assert_eq!(p["outcome_amount"].as_f64().unwrap(), 0.01);
-    assert_eq!(sweeps[0].amount, "0.009995".parse().unwrap());
-    assert_eq!(sweeps[0].network_fee_amount, "0.000005".parse().unwrap());
+    assert_eq!(sweeps[0].amount, "0.0099949".parse().unwrap());
+    assert_eq!(sweeps[0].network_fee_amount, "0.0000051".parse().unwrap());
     println!("SOL sweep {}: fee {} SOL paid by the deposit", sweeps[0].txid.as_deref().unwrap_or(""), sweeps[0].network_fee_amount);
     assert_eq!(s.sweeps_final(id, 60).await[0].status, "confirmed", "the sweep is finalized on chain");
 
@@ -115,7 +119,7 @@ async fn sol_split_roles_pool_sol_and_spl_sweeps() {
     assert_eq!(chain.balance_lamports(&deposit_ata).await.unwrap(), 0, "deposit token account closed");
     let hot_after = chain.balance_lamports(&hot).await.unwrap();
     println!(
-        "SPL sweep {}: hot wallet {} -> {} lamports ({} net: fee 10000, settlement ATA rent paid, deposit ATA rent returned)",
+        "SPL sweep {}: hot wallet {} -> {} lamports ({} net: fee 22000, settlement ATA rent paid, deposit ATA rent returned)",
         sweeps[0].txid.as_deref().unwrap_or(""),
         hot_before,
         hot_after,

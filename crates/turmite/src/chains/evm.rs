@@ -19,7 +19,6 @@ use std::{
 };
 
 use alloy::{
-    consensus::Transaction as _,
     eips::{BlockNumberOrTag, eip2718::Encodable2718},
     network::{Ethereum, EthereumWallet, NetworkTransactionBuilder, TransactionBuilder},
     primitives::{Address, B256, Bytes, U256},
@@ -48,6 +47,7 @@ alloy::sol! {
     interface IERC20 {
         event Transfer(address indexed from, address indexed to, uint256 value);
         function balanceOf(address owner) external view returns (uint256);
+        function decimals() external view returns (uint256);
     }
 }
 
@@ -56,8 +56,16 @@ const RPC_TIMEOUT: Duration = Duration::from_secs(20);
 const STATE_SPAN: u64 = 120;
 /// Largest block range of one `eth_getLogs` call. It gets smaller when a node refuses a range.
 const LOG_SPAN: u64 = 2_000;
-/// Highest `maxFeePerGas` the hot wallet pays (1000 gwei). Above it, sends wait.
-pub const MAX_FEE_PER_GAS: u128 = 1_000_000_000_000;
+/// Blocks whose state every full node keeps. Public nodes give between 80 and 128.
+const STATE_KEPT: u64 = 64;
+const GWEI: u128 = 1_000_000_000;
+
+/// Highest `maxFeePerGas` the hot wallet pays. Above it, sends wait. POL is worth a small part of ETH, and the
+/// base fee of Polygon is some hundred gwei on a normal day.
+pub fn max_fee_per_gas(chain: &str) -> u128 {
+    if chain == "polygon" { 10_000 * GWEI } else { 1_000 * GWEI }
+}
+
 const TIP_TTL: Duration = Duration::from_secs(1);
 
 fn rpc<E: std::fmt::Display>(what: &'static str) -> impl FnOnce(E) -> Error {
@@ -245,7 +253,7 @@ impl EvmDriver {
         let base = block.header.base_fee_per_gas.unwrap_or(0) as u128;
         let priority = self.provider.get_max_priority_fee_per_gas().await.map_err(rpc("priority fee"))?;
         let max_fee = base.saturating_mul(2).saturating_add(priority);
-        if max_fee > MAX_FEE_PER_GAS {
+        if max_fee > max_fee_per_gas(&self.chain) {
             return Err(Error::Driver(format!("{}: gas price {max_fee} wei is above the cap", self.code)));
         }
         Ok((max_fee, priority))
@@ -258,6 +266,11 @@ impl EvmDriver {
 
     pub async fn pending_nonce(&self, a: Address) -> Result<u64> {
         self.provider.get_transaction_count(a).pending().await.map_err(rpc("nonce"))
+    }
+
+    /// Transactions of an address that are in blocks.
+    pub async fn mined_nonce(&self, a: Address) -> Result<u64> {
+        self.provider.get_transaction_count(a).await.map_err(rpc("nonce"))
     }
 
     /// Sign an EIP-1559 call. Returns the hash and the raw transaction.
@@ -405,23 +418,22 @@ impl EvmDriver {
         vec![Arrival { key: id.clone(), txid: id, block: b, amount: delta, log_index: None, fin: false }]
     }
 
-    /// Successful transactions in block `b` that send the native coin straight to `to`.
+    /// Successful transactions in block `b` that send the native coin straight to `to`. Reads the block as plain
+    /// JSON: Base has system transactions of its own type in every block, which a typed block refuses.
     async fn direct_transfers(&self, to: Address, b: u64) -> Result<Vec<(String, U256)>> {
-        let block = self
-            .provider
-            .get_block_by_number(BlockNumberOrTag::Number(b))
-            .full()
-            .await
-            .map_err(rpc("block"))?
-            .ok_or_else(|| Error::Driver(format!("block {b} not found")))?;
+        let params = (BlockNumberOrTag::Number(b), true);
+        let block: serde_json::Value = self.provider.raw_request("eth_getBlockByNumber".into(), params).await.map_err(rpc("block"))?;
+        let txs = block.get("transactions").and_then(|t| t.as_array()).ok_or_else(|| Error::Driver(format!("block {b} not found")))?;
         let mut out = Vec::new();
-        for tx in block.transactions.txns() {
-            if tx.to() != Some(to) || tx.value().is_zero() {
+        for tx in txs {
+            let field = |k: &str| tx.get(k).and_then(|v| v.as_str()).unwrap_or_default();
+            let value = U256::from_str(field("value")).unwrap_or_default();
+            if Address::from_str(field("to")).ok() != Some(to) || value.is_zero() {
                 continue;
             }
-            let hash = tx.inner.tx_hash();
-            if self.receipt(*hash).await?.is_some_and(|r| r.status()) {
-                out.push((format!("{hash:#x}"), tx.value()));
+            let hash = B256::from_str(field("hash")).map_err(rpc("transaction hash"))?;
+            if self.receipt(hash).await?.is_some_and(|r| r.status()) {
+                out.push((format!("{hash:#x}"), value));
             }
         }
         Ok(out)
@@ -448,7 +460,7 @@ impl EvmDriver {
                 Ok(t) => t,
                 // After a stop of the worker, nodes no longer have the state of this block. The amount is as
                 // deep as the block when the deposit still shows it now.
-                Err(e) if tip - b >= STATE_SPAN => {
+                Err(e) if tip - b >= STATE_KEPT => {
                     tracing::debug!(network = %self.code, block = b, error = %e, "historic balance not available; using the one of now");
                     total_tip
                 }
@@ -625,6 +637,13 @@ impl PaymentDriver for EvmDriver {
                 .await?;
         }
         Ok(state.arrivals.iter().map(|a| observation(a, tip, asset.decimals)).chain(gone.iter().map(removed)).collect())
+    }
+
+    async fn token_decimals(&self, contract: &str) -> Result<u32> {
+        let token = Address::from_str(contract).map_err(rpc("token contract"))?;
+        // Read as 256 bits: a token can declare any integer type.
+        let d = IERC20::new(token, &self.provider).decimals().call().await.map_err(rpc("decimals"))?;
+        u32::try_from(d).map_err(|_| Error::Driver(format!("decimals: {d} is not possible")))
     }
 
     async fn sweep(&self, _w: &WalletContext, _req: &SweepRequest, _asset: &AssetContext) -> Result<SweepResult> {

@@ -353,7 +353,7 @@ async fn solana_sol_and_spl_payouts_on_the_test_validator() {
     let p = settle(&t, id).await;
     assert_eq!(p.status, PayoutStatus::Sent, "{:?}", p.error);
     assert_eq!(sol::balance(&to).await, 10_000_000);
-    assert_eq!(p.fee, Some("0.000005".parse().unwrap()));
+    assert_eq!(p.fee, Some("0.0000051".parse().unwrap()), "with the priority fee");
 
     // Below the rent-exempt minimum of a new account: refused before it is made.
     let e = pay(&t, pid, uid, "sol", &sol::pubkey(&sol::random_key()), "0.0001").await.unwrap_err();

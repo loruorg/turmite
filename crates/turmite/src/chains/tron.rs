@@ -12,7 +12,11 @@
 //! TRC-20 sweep: the project's hot wallet sends the deposit address the TRX that the
 //! token transfer burns for energy and bandwidth, then the deposit calls `transfer`.
 
-use std::{collections::HashMap, sync::Mutex, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use async_trait::async_trait;
 use k256::ecdsa::SigningKey;
@@ -31,6 +35,7 @@ use crate::{
 };
 
 const SUN_PER_TRX: u64 = 1_000_000;
+const BLOCK_TIME: Duration = Duration::from_secs(3);
 const TRANSFER_CONTRACT: u64 = 1;
 const CREATE_SMART_CONTRACT: u64 = 30;
 const TRIGGER_SMART_CONTRACT: u64 = 31;
@@ -55,6 +60,8 @@ pub struct TronDriver {
     confirmations_required: i32,
     /// The node serves the TronGrid-style `/v1/accounts` history API.
     indexed: bool,
+    /// Newest block and newest solid block, with the time of the answer.
+    heights: Mutex<[Option<(Instant, i64)>; 2]>,
     /// Block of transactions that are solidified (it cannot change).
     blocks: Mutex<HashMap<String, i64>>,
 }
@@ -96,6 +103,7 @@ impl TronDriver {
             master_seed: master_seed.map(|s| Zeroizing::new(s.to_string())),
             confirmations_required,
             indexed: false,
+            heights: Default::default(),
             blocks: Mutex::new(HashMap::new()),
         };
         let genesis = d.rpc("/wallet/getblockbynum", json!({ "num": 0 })).await?;
@@ -182,11 +190,23 @@ impl TronDriver {
     }
 
     async fn latest_block(&self) -> Result<i64> {
-        block_number(&self.now_block(false).await?)
+        self.height(false).await
     }
 
     async fn solid_block(&self) -> Result<i64> {
-        block_number(&self.now_block(true).await?)
+        self.height(true).await
+    }
+
+    /// Height of the newest or the newest solid block. All payments share it for one block time, because
+    /// providers count each request.
+    async fn height(&self, solid: bool) -> Result<i64> {
+        let cached = self.heights.lock().unwrap_or_else(|e| e.into_inner())[usize::from(solid)];
+        if let Some((_, n)) = cached.filter(|(at, _)| at.elapsed() < BLOCK_TIME) {
+            return Ok(n);
+        }
+        let n = block_number(&self.now_block(solid).await?)?;
+        self.heights.lock().unwrap_or_else(|e| e.into_inner())[usize::from(solid)] = Some((Instant::now(), n));
+        Ok(n)
     }
 
     async fn ref_block(&self) -> Result<RefBlock> {
@@ -236,6 +256,11 @@ impl TronDriver {
     }
 
     async fn trc20_balance(&self, contract: &[u8; 21], owner: &[u8; 21], solid: bool) -> Result<u128> {
+        self.trc20_number(contract, owner, "balanceOf(address)", &hex::encode(abi_address(owner)), solid).await
+    }
+
+    /// The number that a read-only call of a token answers.
+    async fn trc20_number(&self, contract: &[u8; 21], owner: &[u8; 21], selector: &str, parameter: &str, solid: bool) -> Result<u128> {
         let path = if solid { "/walletsolidity/triggerconstantcontract" } else { "/wallet/triggerconstantcontract" };
         let v = self
             .rpc(
@@ -243,8 +268,8 @@ impl TronDriver {
                 json!({
                     "owner_address": to_b58(owner),
                     "contract_address": to_b58(contract),
-                    "function_selector": "balanceOf(address)",
-                    "parameter": hex::encode(abi_address(owner)),
+                    "function_selector": selector,
+                    "parameter": parameter,
                     "visible": true,
                 }),
             )
@@ -254,9 +279,9 @@ impl TronDriver {
             .and_then(Value::as_str)
             .and_then(|s| hex::decode(s).ok())
             .filter(|b| b.len() == 32)
-            .ok_or_else(|| Error::Driver(format!("tron balanceOf: {v}")))?;
+            .ok_or_else(|| Error::Driver(format!("tron {selector}: {v}")))?;
         if word[..16].iter().any(|b| *b != 0) {
-            return Err(Error::Driver("tron balanceOf: balance does not fit in 128 bits".into()));
+            return Err(Error::Driver(format!("tron {selector}: the number does not fit in 128 bits")));
         }
         Ok(u128::from_be_bytes(word[16..].try_into().expect("16 bytes")))
     }
@@ -931,6 +956,12 @@ impl PaymentDriver for TronDriver {
         })
     }
 
+    async fn token_decimals(&self, contract: &str) -> Result<u32> {
+        let c = parse_address(contract)?;
+        let d = self.trc20_number(&c, &c, "decimals()", "", false).await?;
+        u32::try_from(d).map_err(|_| Error::Driver(format!("tron decimals: {d} is not possible")))
+    }
+
     async fn deposit_balance(&self, address: &str, asset: &AssetContext) -> Result<Decimal> {
         let units = match asset.contract_address.as_deref() {
             None => self.balance_sun(address).await? as u128,
@@ -956,6 +987,7 @@ mod tests {
             master_seed: seed.map(|s| Zeroizing::new(s.to_string())),
             confirmations_required: 19,
             indexed: false,
+            heights: Default::default(),
             blocks: Mutex::new(HashMap::new()),
         }
     }

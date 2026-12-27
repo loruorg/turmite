@@ -99,7 +99,7 @@ A batch goes out when one of these is true:
 
 A batch never goes out while the gas is more than 20 % of its value. The funds then wait at the deposit addresses. Without USD prices, only a batch of native coins can be checked. Other batches wait.
 
-Turmite uses EIP-1559 fees: twice the base fee plus the node's priority fee, up to 1000 gwei. Above that cap, sends wait. When the hot wallet has too little native coin for the gas, the batch waits. When a token refuses the transfer, Turmite tries that payment again after one hour.
+Turmite uses EIP-1559 fees: twice the base fee plus the node's priority fee, up to 1000 gwei (Polygon: 10000 gwei). Above that cap, sends wait. A flush that is in no block after 3 minutes goes out again with the same nonce and a higher fee. When its gas would be more than 20 % of its value, it waits. If a payout waits behind it, Turmite uses the nonce for an empty transaction, and the deposits go into a later flush. When the hot wallet has too little native coin for the gas, the batch waits. When a token refuses the transfer, Turmite tries that payment again after one hour.
 
 The card lists the recent factory deployments and sweeps, with their status and fee. It shows **No hot wallet** when the project has no EVM hot wallet.
 
@@ -134,7 +134,7 @@ Sweep fees per asset:
 | TRX | The deposit. Turmite keeps back the bandwidth fee, or the activation fee when your address is new on chain |
 | USDT on Tron | The Tron hot wallet. It sends the deposit the TRX for energy and bandwidth, 5 % above the estimate. Then the deposit sends the tokens. Less than 1 USDT stays at the deposit address, because the fee would be higher |
 | SOL | The deposit. It pays the fee and keeps nothing |
-| USDC and USDT on Solana | The Solana hot wallet. It pays the fee and the rent of your token account if that account does not exist. Turmite closes the empty deposit token account, and its rent goes back to the hot wallet |
+| USDC and USDT on Solana | The Solana hot wallet. It pays the fee and the rent of your token account if that account does not exist. Turmite closes the empty deposit token account, and its rent goes back to the hot wallet. Each Solana transaction has a priority fee: the recent price on the node, at least 0.000012 SOL and at most 0.001 SOL for a token transfer |
 | TON | The deposit. It sends its whole balance and the fees come out of it. The first sweep also deploys the deposit wallet (v4r2). Balances below 0.01 TON are not swept |
 
 TON deposit addresses are wallets that are not yet deployed. Turmite shows them in the non-bounceable form.

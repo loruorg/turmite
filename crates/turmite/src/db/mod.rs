@@ -19,7 +19,7 @@ mod webhooks;
 pub use api_keys::ApiKeyRow;
 pub use audit::AuditRow;
 pub use checkout::{BrandingRow, BrandingUpdate, ExchangeCoin, ExchangeSettings, NewTrade, TradeRow};
-pub use evm::{EvmDepositRow, EvmScanRow, EvmSweepCandidate, EvmSweepRow, EvmTxRow};
+pub use evm::{EvmAttempt, EvmCall, EvmDepositRow, EvmScanRow, EvmSweepCandidate, EvmSweepRow, EvmTxRow};
 pub use nodes::NodeRow;
 pub use payments::{Credit, InvoiceRow, NewPayment, NewSweep, PaymentFilter, PaymentRow, StuckSweep, SweepRow, TxRow};
 pub use payouts::{

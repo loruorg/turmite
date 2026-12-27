@@ -502,10 +502,21 @@ async fn add_token(State(app): State<App>, user: User, Path(nid): Path<i64>, For
     if !contract_ok(&network.family, contract) {
         return Ok(err_redirect(&app, &back, &format!("This is not a {} contract address.", network.name)));
     }
-    if let Some(driver) = app.drivers().get(&network.chain)
-        && !driver.validate_address(contract).await.unwrap_or(false)
-    {
-        return Ok(err_redirect(&app, &back, &format!("{} does not accept this contract address.", network.name)));
+    let Some(driver) = app.drivers().get(&network.chain) else {
+        return Ok(err_redirect(
+            &app,
+            &back,
+            &format!("Connect a {} node first. Turmite reads the decimals of the token from it.", network.name),
+        ));
+    };
+    // Wrong decimals credit a wrong amount for every payment.
+    match driver.token_decimals(contract).await {
+        Ok(d) if i64::from(d) == i64::from(decimals) => {}
+        Ok(d) => return Ok(err_redirect(&app, &back, &format!("This token has {d} decimals, not {decimals}."))),
+        Err(e) => {
+            tracing::warn!(network = %network.code, contract, error = %e, "token check failed");
+            return Ok(err_redirect(&app, &back, &format!("{} reports no token at this address. Check the contract.", network.name)));
+        }
     }
     let existing = app.store.list_asset_networks().await?;
     if existing.iter().any(|a| a.ticker == ticker) {

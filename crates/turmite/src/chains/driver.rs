@@ -164,6 +164,10 @@ pub trait PaymentDriver: Send + Sync {
     async fn sweep_state(&self, _sweep: &SweepCheck, _asset: &AssetContext) -> Result<SweepState> {
         Ok(SweepState::Confirmed)
     }
+    /// Decimals that a token contract reports. An error when the contract is not a token.
+    async fn token_decimals(&self, _contract: &str) -> Result<u32> {
+        Err(crate::error::Error::Driver("this chain has no tokens".into()))
+    }
     /// What a deposit address holds now, in asset units. Chains without sweeps never call it.
     async fn deposit_balance(&self, _address: &str, _asset: &AssetContext) -> Result<Decimal> {
         Err(crate::error::Error::Driver("deposit balance is not available for this chain".into()))
@@ -314,6 +318,9 @@ impl PaymentDriver for MockDriver {
             txid: format!("mocktx-{}-{}-{}", self.chain, req.derivation_index, uuid::Uuid::new_v4().simple()),
             network_fee: Decimal::ZERO,
         })
+    }
+    async fn token_decimals(&self, _contract: &str) -> Result<u32> {
+        Ok(6)
     }
     async fn deposit_balance(&self, _address: &str, _asset: &AssetContext) -> Result<Decimal> {
         Ok(*self.balance.lock().unwrap_or_else(|e| e.into_inner()))

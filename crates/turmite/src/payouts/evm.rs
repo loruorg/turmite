@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 use crate::{
-    chains::evm::MAX_FEE_PER_GAS,
+    chains::evm::max_fee_per_gas,
     db::{AttemptRow, NewAttempt, PgStore},
     domain::AssetNetwork,
     error::{Error, Result},
@@ -144,7 +144,7 @@ impl Fees {
 /// Fees of the network now. Above the cap that sweeps use too, payouts wait.
 async fn current_fees(nodes: &Nodes) -> Result<Fees> {
     let fees = network_fees(nodes).await?;
-    if fees.max_per_gas() > MAX_FEE_PER_GAS {
+    if fees.max_per_gas() > max_fee_per_gas(&nodes.network.chain) {
         return Err(Error::Unavailable(format!(
             "The gas price on {} is very high now. Turmite waits for a lower one.",
             nodes.network.name

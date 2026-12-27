@@ -29,10 +29,11 @@ use crate::{
         evm::{self, EvmDriver},
         evm_factory::{self, CREATE2_DEPLOYER, DepositFactory, MAX_SALTS_PER_FLUSH, NATIVE},
     },
-    db::{EvmSweepCandidate, EvmTxRow, PgStore},
+    db::{EvmAttempt, EvmCall, EvmSweepCandidate, EvmTxRow, PgStore},
     domain::{AssetNetwork, Network},
     error::{Error, Result},
     hot::HotKey,
+    payouts::evm::Fees,
 };
 
 const PASS_INTERVAL: Duration = Duration::from_secs(30);
@@ -45,8 +46,12 @@ const BIG_BATCH_USD: i64 = 1_000;
 /// Flush a batch whose oldest payment waited this long.
 const MAX_WAIT_HOURS: i64 = 6;
 const RECEIPT_WAIT: Duration = Duration::from_secs(45);
-/// A broadcast transaction that the node no longer knows after this long counts as dropped.
+/// A transaction that is in no block after this long is sent again, with higher fees when the network asks for more.
+const RESEND_AFTER_SECS: i64 = 180;
+/// A transaction whose nonce another one used, or that a node dropped and 0.1.0 made, fails after this long.
 const DROPPED_MINUTES: i64 = 15;
+/// Gas of a transfer to an own address: the cheapest way to use a nonce.
+const CANCEL_GAS: i64 = 21_000;
 /// Gas guess per salt and per token for a flush before the factory exists (a first flush also deploys the clone).
 const GUESS_GAS_PER_SALT: u64 = 100_000;
 const GUESS_GAS_PER_TOKEN: u64 = 30_000;
@@ -123,19 +128,130 @@ fn signer_for(key: &HotKey) -> Result<PrivateKeySigner> {
     Ok(signer)
 }
 
-/// Settle broadcast transactions that have a receipt; fail the ones the node dropped.
+/// Settle broadcast transactions that have a receipt, and send the stuck ones again.
 async fn reconcile(app: &App, n: &Network, drv: &EvmDriver) -> Result<()> {
     for t in app.store.open_evm_txs(n.network_id).await?.into_iter().filter(|t| t.status == "broadcast") {
-        let Some(hash) = t.txid.as_deref().and_then(|h| B256::from_str(h).ok()) else { continue };
-        match drv.receipt(hash).await? {
-            Some(r) => settle(app, n, drv, &t, &r).await?,
-            None if t.updated_at < Utc::now() - chrono::Duration::minutes(DROPPED_MINUTES) && !drv.tx_known(hash).await? => {
-                fail(app, n, &t, "dropped by the node").await?;
+        let attempts = PgStore::evm_attempts(&mut *app.store.pool.acquire().await?, t.evm_tx_id).await?;
+        let old = t.updated_at < Utc::now() - chrono::Duration::minutes(DROPPED_MINUTES);
+        if attempts.is_empty() {
+            // A row of 0.1.0: its call is not stored.
+            let Some(hash) = t.txid.as_deref().and_then(|h| B256::from_str(h).ok()) else { continue };
+            match drv.receipt(hash).await? {
+                Some(r) => settle(app, n, drv, &t, &r).await?,
+                None if old && !drv.tx_known(hash).await? => fail(app, n, &t, "dropped by the node").await?,
+                None => {}
             }
-            None => {}
+            continue;
+        }
+        if settle_mined(app, n, drv, &t, &attempts).await? {
+            continue;
+        }
+        let (Some(from), Some(nonce)) = (t.from_address.as_deref(), t.nonce) else { continue };
+        if drv.mined_nonce(parse(from)?).await? > nonce as u64 {
+            // The node can have the block and not the receipt yet: wait before this verdict.
+            if old {
+                fail(app, n, &t, "another transaction used its nonce").await?;
+            }
+        } else if t.updated_at < Utc::now() - chrono::Duration::seconds(RESEND_AFTER_SECS)
+            && let Err(e) = resend(app, n, drv, &t, &attempts).await
+        {
+            tracing::warn!(network = %n.code, txid = ?t.txid, error = %e, "sending an EVM transaction again failed; trying later");
         }
     }
     Ok(())
+}
+
+/// Settle the form of a transaction that is in a block. False when none is.
+async fn settle_mined(app: &App, n: &Network, drv: &EvmDriver, t: &EvmTxRow, attempts: &[EvmAttempt]) -> Result<bool> {
+    for a in attempts.iter().rev() {
+        let Some(r) = drv.receipt(parse_hash(&a.txid)?).await? else { continue };
+        if a.cancels {
+            if is_final(n, drv, &r).await? {
+                fail(app, n, t, "it cost too much, and payouts waited behind it").await?;
+            }
+            return Ok(true);
+        }
+        let mut t = t.clone();
+        if let Some(shown) = t.txid.replace(a.txid.clone()).filter(|shown| *shown != a.txid) {
+            let mut db = app.store.pool.begin().await?;
+            PgStore::set_evm_txid(&mut db, t.evm_tx_id, n.network_id, &shown, &a.txid).await?;
+            db.commit().await?;
+        }
+        settle(app, n, drv, &t, &r).await?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+/// Send a transaction that is in no block again. With higher fees and the same nonce when the network asks for
+/// more, so that only one of the two can land. A flush whose gas became too expensive waits; when payouts wait
+/// behind its nonce, an empty transaction takes the nonce, and the deposits go into a later flush.
+async fn resend(app: &App, n: &Network, drv: &EvmDriver, t: &EvmTxRow, attempts: &[EvmAttempt]) -> Result<()> {
+    let (Some(last), Some(call), Some(from), Some(nonce)) = (attempts.last(), &t.call, t.from_address.as_deref(), t.nonce) else {
+        return Ok(());
+    };
+    let old = Fees::Eip1559 { max_fee: last.max_fee, priority: last.priority };
+    // Above the cap, `fees` fails: then the old form is the best one.
+    let higher = drv
+        .fees()
+        .await
+        .ok()
+        .map(|(max_fee, priority)| Fees::Eip1559 { max_fee, priority })
+        .filter(|now| Fees::too_low(old, *now))
+        .map(|now| Fees::bumped(old, now))
+        .filter(|f| f.max_per_gas() <= evm::max_fee_per_gas(&n.chain));
+    let cancels = match higher {
+        Some(f) if t.kind == "flush" && !last.cancels && too_expensive(app, n, t, call.gas_limit, f).await? => {
+            app.store.evm_nonce_blocks(n.network_id, from, nonce).await?.then_some(true)
+        }
+        _ => Some(last.cancels),
+    };
+    let (Some(Fees::Eip1559 { max_fee, priority }), Some(cancels)) = (higher, cancels) else {
+        if !drv.tx_known(parse_hash(&last.txid)?).await? {
+            drv.broadcast(&last.raw_tx).await?;
+        }
+        return Ok(());
+    };
+    let signer = signer_for(&crate::hot::key_by_address(app, "evm", from).await?)?;
+    let mut db = app.store.pool.begin().await?;
+    PgStore::lock_evm_nonce(&mut db, &n.chain, from).await?;
+    // Another worker can have sent or settled it meanwhile.
+    if PgStore::lock_open_evm_tx(&mut db, t.evm_tx_id).await? != Some(last.evm_tx_attempt_id) {
+        return Ok(());
+    }
+    let (to, data, gas) =
+        if cancels { (signer.address(), Bytes::new(), CANCEL_GAS) } else { (parse(&call.to)?, call.data.clone().into(), call.gas_limit) };
+    let (hash, raw) = drv.sign(&signer, nonce as u64, to, data, gas as u64, (max_fee, priority)).await?;
+    let txid = format!("{hash:#x}");
+    PgStore::insert_evm_attempt(&mut db, t.evm_tx_id, &txid, &raw, (max_fee, priority), cancels).await?;
+    if let (false, Some(shown)) = (cancels, t.txid.as_deref()) {
+        PgStore::set_evm_txid(&mut db, t.evm_tx_id, n.network_id, shown, &txid).await?;
+    }
+    // Stored first: whichever form lands, the worker knows its hash.
+    db.commit().await?;
+    tracing::info!(network = %n.code, txid, nonce, max_fee, cancels, "EVM transaction sent again with higher fees");
+    drv.broadcast(&raw).await
+}
+
+/// More than 20 % of the value of a flush, or not known (no price).
+async fn too_expensive(app: &App, n: &Network, t: &EvmTxRow, gas: i64, fees: Fees) -> Result<bool> {
+    let native = app.store.list_asset_networks().await?.into_iter().find(|a| a.network.network_id == n.network_id && a.is_native());
+    let Some(native) = native else { return Ok(true) };
+    let cost = evm::to_decimal(U256::from(gas) * U256::from(fees.max_per_gas()), native.decimals as u32);
+    let sweeps =
+        PgStore::evm_sweeps_for_tx(&mut *app.store.pool.acquire().await?, n.network_id, t.txid.as_deref().unwrap_or_default()).await?;
+    let items: Vec<_> = sweeps.iter().map(|s| (s.amount, s.coingecko_id.as_deref(), s.contract_address.is_none())).collect();
+    Ok(gas_share(app, cost, native.asset.coingecko_id.as_deref(), &items).await.is_none_or(|share| share > MAX_GAS_SHARE))
+}
+
+fn parse_hash(h: &str) -> Result<B256> {
+    B256::from_str(h).map_err(|e| Error::Internal(format!("bad transaction hash {h}: {e}")))
+}
+
+/// The transaction has the network's confirmations: a reorg can still remove a newer one.
+async fn is_final(n: &Network, drv: &EvmDriver, r: &TransactionReceipt) -> Result<bool> {
+    let Some(block) = r.block_number else { return Ok(false) };
+    Ok(drv.tip().await?.saturating_add(1) >= block.saturating_add(n.confirmations_required.max(1) as u64))
 }
 
 async fn fail(app: &App, n: &Network, t: &EvmTxRow, reason: &str) -> Result<()> {
@@ -153,11 +269,9 @@ async fn fail(app: &App, n: &Network, t: &EvmTxRow, reason: &str) -> Result<()> 
     Ok(())
 }
 
-/// Record a mined transaction once it has the network's confirmations: a reorg can still remove a newer one.
-/// For a flush: the amount that left each deposit, per asset. All in one database transaction.
+/// Record a mined transaction once it is final. For a flush: the amount that left each deposit, per asset. All in one database transaction.
 async fn settle(app: &App, n: &Network, drv: &EvmDriver, t: &EvmTxRow, r: &TransactionReceipt) -> Result<()> {
-    let Some(block) = r.block_number else { return Ok(()) };
-    if drv.tip().await?.saturating_add(1) < block.saturating_add(n.confirmations_required.max(1) as u64) {
+    if !is_final(n, drv, r).await? {
         return Ok(());
     }
     if !r.status() {
@@ -288,6 +402,7 @@ async fn send(
     let mut db = app.store.pool.begin().await?;
     PgStore::lock_evm_nonce(&mut db, &n.chain, &from.to_checksum(None)).await?;
     let nonce = PgStore::next_evm_nonce(&mut db, n.network_id, &from.to_checksum(None), drv.pending_nonce(from).await?).await?;
+    let call = EvmCall { to: to.to_checksum(None), data: data.to_vec(), gas_limit: gas as i64 };
     let (hash, raw) = drv.sign(signer, nonce, to, data, gas, fees).await?;
     let txid = format!("{hash:#x}");
     let (kind, queued_id, salts) = match &record {
@@ -295,7 +410,7 @@ async fn send(
         Record::Flush { plans } => ("flush", None, plans.len() as i32),
     };
     let cold_s = cold.to_checksum(None);
-    PgStore::record_evm_tx(
+    let evm_tx_id = PgStore::record_evm_tx(
         &mut db,
         queued_id,
         n.network_id,
@@ -307,8 +422,10 @@ async fn send(
         nonce as i64,
         &txid,
         salts,
+        &call,
     )
     .await?;
+    PgStore::insert_evm_attempt(&mut db, evm_tx_id, &txid, &raw, fees, false).await?;
     if let Record::Flush { plans } = record {
         for p in plans {
             PgStore::record_evm_sweep(
@@ -348,11 +465,8 @@ async fn deploy(
     let gas = gas + gas / 5;
     let hash = send(app, n, drv, signer, project_id, factory, cold, CREATE2_DEPLOYER, data, gas, Record::Deploy { queued_id }).await?;
     tracing::info!(network = %n.code, factory = %factory, txid = %hash, "factory deployment sent");
-    if let Some(r) = drv.wait_receipt(hash, RECEIPT_WAIT).await?
-        && let Some(t) = app.store.evm_tx_by_txid(n.network_id, &format!("{hash:#x}")).await?
-    {
-        settle(app, n, drv, &t, &r).await?;
-    }
+    // It is out: `reconcile` settles it, also when the node does not answer now.
+    let _ = drv.wait_receipt(hash, RECEIPT_WAIT).await;
     Ok(())
 }
 
@@ -363,6 +477,28 @@ struct Plan {
 
 async fn usd(app: &App, coingecko_id: Option<&str>) -> Option<Decimal> {
     app.rates.price(coingecko_id?, "usd").await.ok().filter(|p| *p > Decimal::ZERO)
+}
+
+/// (amount, price id, is the native coin) of a deposit in a flush.
+type Item<'a> = (Decimal, Option<&'a str>, bool);
+
+async fn value_usd(app: &App, items: &[Item<'_>]) -> Option<Decimal> {
+    let mut sum = Decimal::ZERO;
+    for (amount, id, _) in items {
+        sum += *amount * usd(app, *id).await?;
+    }
+    Some(sum)
+}
+
+/// Gas as a part of the value. Without prices only a flush of the native coin can be judged.
+async fn gas_share(app: &App, cost: Decimal, native_id: Option<&str>, items: &[Item<'_>]) -> Option<Decimal> {
+    if let (Some(v), Some(price)) = (value_usd(app, items).await, usd(app, native_id).await)
+        && v > Decimal::ZERO
+    {
+        return Some(cost * price / v);
+    }
+    let v: Decimal = items.iter().map(|i| i.0).sum();
+    (items.iter().all(|i| i.2) && v > Decimal::ZERO).then(|| cost / v)
 }
 
 /// Build, price and maybe send one flush for a project's deposits of one factory.
@@ -458,23 +594,9 @@ async fn flush_batch(
     let native_decimals = native.map_or(18, |a| a.decimals as u32);
     let cost = evm::to_decimal(cost_wei, native_decimals);
 
-    // Gas against value, in USD; without prices only a native-coin batch can be judged.
-    let mut value_usd = Some(Decimal::ZERO);
-    for p in &plans {
-        value_usd = match (value_usd, usd(app, p.c.coingecko_id.as_deref()).await) {
-            (Some(v), Some(price)) => Some(v + p.c.available * price),
-            _ => None,
-        };
-    }
-    let native_usd = usd(app, native.and_then(|a| a.asset.coingecko_id.as_deref())).await;
-    let share = match (value_usd, native_usd) {
-        (Some(v), Some(price)) if v > Decimal::ZERO => Some(cost * price / v),
-        _ if plans.iter().all(|p| p.c.contract_address.is_none()) => {
-            let v: Decimal = plans.iter().map(|p| p.c.available).sum();
-            (v > Decimal::ZERO).then(|| cost / v)
-        }
-        _ => None,
-    };
+    let items: Vec<_> = plans.iter().map(|p| (p.c.available, p.c.coingecko_id.as_deref(), p.c.contract_address.is_none())).collect();
+    let value_usd = value_usd(app, &items).await;
+    let share = gas_share(app, cost, native.and_then(|a| a.asset.coingecko_id.as_deref()), &items).await;
     let Some(share) = share else {
         tracing::warn!(network = %n.code, project_id, "no price for this batch; the EVM sweep waits");
         return Ok(None);
@@ -511,10 +633,5 @@ async fn flush_batch(
     let hash = send(app, n, drv, &signer, project_id, factory, cold, factory, data, gas, Record::Flush { plans: &plans }).await?;
     let txid = format!("{hash:#x}");
     tracing::info!(network = %n.code, project_id, txid, deposits = plans.len(), "EVM flush sent");
-    if let Some(r) = drv.wait_receipt(hash, RECEIPT_WAIT).await?
-        && let Some(t) = app.store.evm_tx_by_txid(n.network_id, &txid).await?
-    {
-        settle(app, n, drv, &t, &r).await?;
-    }
     Ok(Some(txid))
 }
