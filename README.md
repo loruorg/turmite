@@ -2,10 +2,10 @@
 
 Self-hosted crypto payments. You run the server, the coins go to your own wallets, and no third party holds funds or sees your orders.
 
-- Payments and invoices with a hosted checkout that works without JavaScript.
+- Payments and invoices with a hosted checkout that has your logo and colours.
 - Bitcoin (watch-only xpub), Monero (view-only wallet), Ethereum, Base, Polygon, BNB Smart Chain, Tron, Solana and TON, with USDT and USDC where the chain has them.
 - Signed webhooks, payouts from hot wallets with approvals, projects, team roles and two-factor sign-in.
-- Customers can pay with other coins through an exchange that you connect.
+- With your own Trocador key, customers can pay with other coins.
 - Merchant API compatible with the common hosted-gateway API: to move a shop, change the base URL, the API key and the IPN secret.
 - TypeScript SDK and a WooCommerce plugin.
 
@@ -15,7 +15,7 @@ Self-hosted crypto payments. You run the server, the coins go to your own wallet
 curl -fsSL https://turmite.com/install.sh | sudo sh -s -- --site-url https://pay.example.com
 ```
 
-Read [Install on a server](https://turmite.com/docs/install/) first. To try it on your computer with mock chains, see [Quick start](https://turmite.com/docs/quick-start/).
+Read [Install on a server](https://turmite.com/docs/install/) first. To try it on your computer with simulated chains, see [Quick start](https://turmite.com/docs/quick-start/). With Dokploy, Coolify or another panel, see [Dokploy and other panels](https://turmite.com/docs/panels/).
 
 ## Repository
 
@@ -31,7 +31,7 @@ Read [Install on a server](https://turmite.com/docs/install/) first. To try it o
 
 ## Develop
 
-Requirements: Rust (version in `rust-toolchain.toml`), Docker, PostgreSQL 18.
+Requirements: Rust (version in `rust-toolchain.toml`) and Docker, which runs PostgreSQL 18.
 
 ```sh
 docker compose -f deploy/testnets/docker-compose.yml up -d postgres
