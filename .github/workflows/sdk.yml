@@ -1,0 +1,45 @@
+name: SDK
+
+# Publishes sdk/typescript to npm when its version is new. To release the SDK, change the version in its
+# package.json on main. npm trusts this file name (trusted publishing), so there is no token and no login.
+on:
+  push:
+    branches: [main]
+    paths: [sdk/typescript/**, .github/workflows/sdk.yml]
+  workflow_dispatch:
+
+concurrency: sdk
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: sdk/typescript
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.15.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: sdk/typescript/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm pack --pack-destination dist-pack
+      - name: Publish a new version
+        run: |
+          version=$(jq -r .version package.json)
+          if npm view "@turmite/sdk@$version" version >/dev/null 2>&1; then
+            echo "@turmite/sdk@$version is on npm already"
+            exit 0
+          fi
+          case $version in *-*) tag=next ;; *) tag=latest ;; esac
+          npm publish ./dist-pack/*.tgz --access public --provenance --tag "$tag"

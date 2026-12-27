@@ -1,6 +1,6 @@
 {
   "name": "@turmite/sdk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Client and webhook verification for the Turmite merchant API",
   "keywords": [
     "turmite",
@@ -9,7 +9,7 @@
     "payment-gateway",
     "webhooks"
   ],
-  "homepage": "https://turmite.com",
+  "homepage": "https://turmite.com/docs/sdk/",
   "bugs": {
     "url": "https://github.com/loruorg/turmite/issues"
   },

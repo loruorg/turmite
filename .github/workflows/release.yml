@@ -38,7 +38,7 @@ jobs:
             echo "tag $TAG does not match the server version $crate" >&2
             exit 1
           fi
-          # The plugin and the SDK have their own versions. They change only when their code changes.
+          # The plugin has its own version. It changes only when its code changes. The SDK: sdk.yml.
           plugin=$(sed -n 's/^ \* Version: *//p' plugins/woocommerce/turmite.php | tr -d " ")
           stable=$(sed -n 's/^Stable tag: *//p' plugins/woocommerce/readme.txt)
           if [ "$plugin" != "$stable" ]; then
@@ -125,47 +125,8 @@ jobs:
           name: plugin
           path: plugins/woocommerce/dist/turmite.zip
 
-  sdk:
-    needs: version
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      # npm trusted publishing: npm checks this workflow, so there is no token.
-      id-token: write
-    defaults:
-      run:
-        working-directory: sdk/typescript
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 12.15.0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: pnpm
-          cache-dependency-path: sdk/typescript/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - run: pnpm pack --pack-destination dist-pack
-      - name: Publish to npm
-        run: |
-          VERSION=$(jq -r .version package.json)
-          case $VERSION in *-*) NPM_TAG=next ;; *) NPM_TAG=latest ;; esac
-          if npm view "@turmite/sdk@$VERSION" version >/dev/null 2>&1; then
-            echo "@turmite/sdk@$VERSION is on npm already"
-          else
-            npm publish ./dist-pack/*.tgz --access public --provenance --tag "$NPM_TAG"
-          fi
-      - uses: actions/upload-artifact@v7
-        with:
-          name: sdk
-          path: sdk/typescript/dist-pack/*.tgz
-
   release:
-    needs: [version, image, plugin, sdk]
+    needs: [version, image, plugin]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -191,6 +152,4 @@ jobs:
           body_path: notes.md
           generate_release_notes: true
           prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
-          files: |
-            assets/turmite.zip
-            assets/*.tgz
+          files: assets/turmite.zip
