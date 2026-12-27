@@ -100,7 +100,7 @@ On 28 December 2026 we pointed each driver at public mainnet endpoints that need
 | Base | `https://base-rpc.publicnode.com`, `https://base.drpc.org` | dRPC: 100 blocks per log request | `mainnet.base.org` limits log requests |
 | Polygon | `https://polygon-bor-rpc.publicnode.com`, `https://polygon.drpc.org` | PublicNode: state of the last 80 to 119 blocks. dRPC: 100 blocks per log request | |
 | BNB Smart Chain | `https://bsc-rpc.publicnode.com` | | `bsc-dataseed.bnbchain.org` refuses log requests. `bsc.drpc.org` hit its rate limit |
-| Tron | `https://api.trongrid.io` | 300 credits per second without a key. The free plan has 3,000,000 credits per day. One request for the block height costs 80 | |
+| Tron | `https://api.trongrid.io` | 300 credits per second without a key. The free plan has 3,000,000 credits per day. One request for the block height costs 80. Without a key, one of three runs hit the rate limit | |
 | Tron | `https://tron-rpc.publicnode.com` | Balances only, no history | |
 | Solana | `https://solana-rpc.publicnode.com` | | `api.mainnet-beta.solana.com` limits requests per IP address. Payments passed, but the check took minutes |
 | TON | `https://toncenter.com/api/v2` | 1 request per second without a key | |
