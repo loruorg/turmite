@@ -15,7 +15,9 @@ Turmite is one binary, `turmite`. The Docker image runs it as its entrypoint. On
 | `turmite serve` | Runs the server |
 | `turmite init` | Writes `.env` and `secrets/` for a new install |
 | `turmite migrate` | Runs the database migrations |
+| `turmite setup-link` | Prints the link that creates the root account |
 | `turmite user reset2fa <email>` | Turns off two-factor for one user |
+| `turmite user reset-password <email>` | Sets a new random password for one user |
 | `turmite counters raise --by <n>` | After a database restore, skips deposit address indexes |
 | `turmite version` | Prints the version |
 | `turmite healthcheck` | Checks that the local server answers |
@@ -117,6 +119,17 @@ sudo docker compose run --rm api migrate
 
 Take a database dump first. See [Upgrades](/docs/upgrades/).
 
+## turmite setup-link
+
+Prints the link that creates the first account, for example `https://pay.example.com/dashboard/setup?code=...`. The link holds a code that comes from `TURMITE_SECRET`, so it is the same on each run. Anyone with the link can take the root account until the account exists. After that, the code does nothing and the command stops with an error. Needs `TURMITE_DATABASE_URL`, `TURMITE_SITE_URL` and `TURMITE_SECRET`.
+
+```bash
+cd /opt/turmite
+sudo docker compose exec api turmite setup-link
+```
+
+While no account exists, the `api` process writes one line to its log at start that names this command. With `--demo`, the line shows the link.
+
 ## turmite user reset2fa
 
 ```text
@@ -133,6 +146,19 @@ sudo docker compose exec api turmite user reset2fa ops@example.com
 The command also ends all sessions of the user and writes a `user.2fa_reset` entry to the audit log.
 
 Use it when a user loses the authenticator. Check the identity of the person before you run it. Anyone who can run this command has shell access to the server. The root user can also reset two-factor for another user on the **Users** page.
+
+## turmite user reset-password
+
+```text
+turmite user reset-password <email>
+```
+
+Sets a new random password for the user with this email and prints it. Use it when a user, or the root user, lost the password. Two-factor stays as it was. The command ends all sessions of the user and writes a `user.password_reset` entry to the audit log. The user changes the password on the account page after sign-in. Needs `TURMITE_DATABASE_URL` and `TURMITE_SECRET`.
+
+```bash
+cd /opt/turmite
+sudo docker compose exec api turmite user reset-password ops@example.com
+```
 
 ## turmite counters raise
 

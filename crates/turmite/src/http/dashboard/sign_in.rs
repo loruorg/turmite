@@ -1,8 +1,8 @@
 use askama::Template;
 use axum::{
     Form, Router,
-    extract::State,
-    http::{HeaderMap, HeaderValue, header},
+    extract::{Query, State},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
 };
@@ -12,7 +12,7 @@ use serde::Deserialize;
 use super::{DashResult, SESSION_IDLE_HOURS, User, read_cookie, render, session_cookie};
 use crate::{
     app::App,
-    auth::{self, totp},
+    auth,
     crypto::{random_hex, sha256_hex},
     db::UserRow,
     error::Error,
@@ -36,6 +36,8 @@ struct AuthPage {
     mode: &'static str,
     error: String,
     email: String,
+    /// The setup code, sent with the setup form.
+    setup_code: String,
     testnet: bool,
 }
 
@@ -45,28 +47,66 @@ fn auth_page(app: &App, mode: &'static str, error: &str, email: &str) -> Respons
         mode,
         error: error.to_string(),
         email: email.to_string(),
+        setup_code: if mode == "setup" { auth::setup_code(&app.sealer) } else { String::new() },
         testnet: !app.config.mode.is_mainnet(),
     })
 }
 
+/// Check the code of a setup link. Only the operator can make the link, so a stranger who finds a new
+/// server cannot take the root account. Returns the page to show instead when the code is not right.
+fn check_setup_code(app: &App, ip: &ClientIp, code: &str) -> Result<(), Box<Response>> {
+    let key = ip.limit_key();
+    let refuse = |status: StatusCode, error: &str| {
+        let mut r = auth_page(app, "setup-code", error, "");
+        *r.status_mut() = status;
+        Err(Box::new(r))
+    };
+    if app.limits.setup.is_blocked(&key) {
+        return refuse(StatusCode::TOO_MANY_REQUESTS, "Too many wrong codes. Wait 15 minutes.");
+    }
+    let code = code.trim();
+    if code.is_empty() {
+        return refuse(StatusCode::OK, "");
+    }
+    if !crate::crypto::ct_eq(code.as_bytes(), auth::setup_code(&app.sealer).as_bytes()) {
+        app.limits.setup.hit(&key);
+        return refuse(StatusCode::FORBIDDEN, "This setup code is wrong.");
+    }
+    Ok(())
+}
+
+#[derive(Deserialize, Default)]
+struct SetupQuery {
+    #[serde(default)]
+    code: String,
+}
+
 #[derive(Deserialize)]
 struct SetupForm {
+    #[serde(default)]
+    code: String,
     email: String,
     password: String,
     password2: String,
 }
 
-async fn setup_page(State(app): State<App>) -> DashResult {
+async fn setup_page(State(app): State<App>, ip: ClientIp, Query(q): Query<SetupQuery>) -> DashResult {
     if app.store.user_count().await? > 0 {
         return Ok(Redirect::to(&app.path("/dashboard/login")).into_response());
+    }
+    if let Err(page) = check_setup_code(&app, &ip, &q.code) {
+        return Ok(*page);
     }
     Ok(auth_page(&app, "setup", "", ""))
 }
 
 /// The first account becomes root and gets a first project.
-async fn setup(State(app): State<App>, ip: ClientIp, Form(f): Form<SetupForm>) -> DashResult {
+async fn setup(State(app): State<App>, ip: ClientIp, headers: HeaderMap, Form(f): Form<SetupForm>) -> DashResult {
     if app.store.user_count().await? > 0 {
         return Ok(Redirect::to(&app.path("/dashboard/login")).into_response());
+    }
+    if let Err(page) = check_setup_code(&app, &ip, &f.code) {
+        return Ok(*page);
     }
     let email = f.email.trim().to_string();
     if !email.contains('@') || email.len() > 254 {
@@ -100,7 +140,7 @@ async fn setup(State(app): State<App>, ip: ClientIp, Form(f): Form<SetupForm>) -
             Some(&ip.key()),
         )
         .await?;
-    start_session(&app, user_id, &ip, &HeaderMap::new()).await
+    start_session(&app, user_id, &ip, &headers).await
 }
 
 #[derive(Deserialize)]
@@ -121,7 +161,10 @@ async fn login_page(State(app): State<App>, user: Option<User>) -> DashResult {
 
 async fn login(State(app): State<App>, ip: ClientIp, headers: HeaderMap, Form(f): Form<LoginForm>) -> DashResult {
     let email = f.email.trim().to_lowercase();
-    if !app.limits.login.hit(&format!("ip:{}", ip.key())) || !app.limits.login.hit(&format!("email:{email}")) {
+    if email.len() > 254 {
+        return Ok(auth_page(&app, "login", "Wrong email or password.", ""));
+    }
+    if !app.limits.login.hit(&format!("ip:{}", ip.limit_key())) || !app.limits.login.hit(&format!("email:{email}")) {
         return Ok(auth_page(&app, "login", "Too many attempts. Wait a minute.", &email));
     }
     let user = app.store.user_by_email(&email).await?;
@@ -185,26 +228,14 @@ async fn code(State(app): State<App>, ip: ClientIp, headers: HeaderMap, Form(f):
     let Some(user) = pending_user(&app, &headers).await else {
         return Ok(Redirect::to(&app.path("/dashboard/login")).into_response());
     };
-    let key = format!("totp:{}", user.user_id);
-    if app.limits.totp.is_blocked(&key) {
-        return Ok(auth_page(&app, "code", "Too many wrong codes. Wait 15 minutes.", ""));
-    }
-    let secret = match &user.totp_secret {
-        Some(s) => app.sealer.open("totp", s)?,
-        None => return Ok(auth_page(&app, "login", "Two-factor is not set up for this account.", "")),
-    };
-    let now = Utc::now().timestamp().max(0) as u64;
-    match totp::verify(&secret, &f.code, now, user.totp_last_step.max(0) as u64) {
-        Some(step) if app.store.consume_totp_step(user.user_id, step as i64).await? => {
-            app.limits.totp.reset(&key);
+    match auth::check_totp(&app, &user, &f.code).await {
+        Ok(()) => {
             let mut r = start_session(&app, user.user_id, &ip, &headers).await?;
             r.headers_mut().append(header::SET_COOKIE, pending_cookie(&app, &user, 0));
             Ok(r)
         }
-        _ => {
-            app.limits.totp.hit(&key);
-            Ok(auth_page(&app, "code", "The code is wrong or was already used.", ""))
-        }
+        Err(e @ (Error::BadRequest(_) | Error::Forbidden(_))) => Ok(auth_page(&app, "code", &e.public_message(), "")),
+        Err(e) => Err(e.into()),
     }
 }
 

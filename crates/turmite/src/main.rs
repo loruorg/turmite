@@ -25,6 +25,8 @@ enum Command {
     Init(turmite::init::InitArgs),
     /// Run database migrations and exit.
     Migrate,
+    /// Print the link that creates the first (root) account. It works until an account exists.
+    SetupLink,
     /// Account tools.
     User {
         #[command(subcommand)]
@@ -45,6 +47,8 @@ enum Command {
 enum UserCommand {
     /// Turn off two-factor for a user who lost their device.
     Reset2fa { email: String },
+    /// Set a new random password for a user who lost theirs, and print it.
+    ResetPassword { email: String },
 }
 
 #[derive(Subcommand)]
@@ -122,6 +126,30 @@ async fn run(cli: Cli) -> turmite::Result<()> {
             println!("migrations applied");
             Ok(())
         }
+        Command::SetupLink => {
+            let config = Config::from_env()?;
+            let store = turmite::db::PgStore::connect(&config.database_url).await?;
+            if store.user_count().await? > 0 {
+                return Err(turmite::Error::BadRequest(format!("an account exists; sign in at {}/dashboard", config.site_url)));
+            }
+            println!("{}", turmite::auth::setup_link(&config));
+            Ok(())
+        }
+        Command::User { command: UserCommand::ResetPassword { email } } => {
+            let config = Config::from_env()?;
+            let store = turmite::db::PgStore::connect(&config.database_url).await?;
+            let user =
+                store.user_by_email(&email).await?.ok_or_else(|| turmite::Error::BadRequest(format!("no user with email {email}")))?;
+            let password = turmite::crypto::random_hex(12);
+            store.set_user_password(user.user_id, &turmite::auth::hash_password(&password).await?).await?;
+            store.delete_user_sessions(user.user_id).await?;
+            let id = user.user_id.to_string();
+            let data = serde_json::json!({ "via": "cli" });
+            store.insert_audit(None, None, "system", "user.password_reset", "user", Some(&id), &data, None).await?;
+            println!("new password for {email}: {password}");
+            println!("Two-factor did not change. Change the password on the account page after sign-in.");
+            Ok(())
+        }
         Command::User { command: UserCommand::Reset2fa { email } } => {
             let config = Config::from_env()?;
             let store = turmite::db::PgStore::connect(&config.database_url).await?;
@@ -162,8 +190,12 @@ async fn run(cli: Cli) -> turmite::Result<()> {
             let config = if demo { Config::from_env_demo()? } else { Config::from_env()? };
             let rates = demo.then(|| std::sync::Arc::new(turmite::rates::FixedRateProvider::demo()) as _);
             let app = App::start(config, Options { role: Some(role), demo, rates, ..Default::default() }).await?;
-            if demo {
-                tracing::info!("demo mode: open {}/dashboard to create the first account", app.config.site_url);
+            if role.serves_http() && app.store.user_count().await? == 0 {
+                if demo {
+                    tracing::info!("demo mode: open {} to create the first account", turmite::auth::setup_link(&app.config));
+                } else {
+                    tracing::info!("no account yet: run `turmite setup-link` to get the link that creates the root account");
+                }
             }
             if role.runs_worker() {
                 turmite::worker::spawn(app.clone());

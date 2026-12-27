@@ -2,12 +2,12 @@
 
 mod account;
 mod admin;
-mod auth;
 mod checkout_settings;
 mod hot_wallets;
 mod payments;
 mod payouts;
 mod projects;
+mod sign_in;
 mod wallets;
 mod webhooks;
 
@@ -23,7 +23,7 @@ use chrono::{Duration, Utc};
 
 use crate::{
     app::App,
-    auth::totp,
+    auth,
     crypto::sha256_hex,
     db::{ProjectRow, UserRow},
     error::Error,
@@ -37,7 +37,7 @@ pub const SESSION_IDLE_HOURS: i64 = 12;
 pub fn routes() -> Router<App> {
     Router::new()
         .route("/", get(home))
-        .merge(auth::routes())
+        .merge(sign_in::routes())
         .merge(account::routes())
         .merge(projects::routes())
         .merge(checkout_settings::routes())
@@ -82,7 +82,11 @@ impl IntoResponse for DashError {
         self.0.log();
         let status = self.0.status();
         let base = crate::http::BASE_PATH.get().cloned().unwrap_or_default();
-        let page = ErrorPage { base, status: status.as_u16(), message: self.0.public_message() };
+        let message = match self.0 {
+            Error::NotFound => "This page does not exist, or your account has no access to it.".into(),
+            ref e => e.public_message(),
+        };
+        let page = ErrorPage { base, status: status.as_u16(), message };
         let mut r = render(&page);
         *r.status_mut() = status;
         r
@@ -236,26 +240,7 @@ impl User {
             }
             return Ok(());
         }
-        let key = format!("totp:{}", u.user_id);
-        if app.limits.totp.is_blocked(&key) {
-            return Err(Error::Forbidden("Too many wrong codes. Wait 15 minutes.".into()));
-        }
-        let code = code.unwrap_or("").trim();
-        let secret = match &u.totp_secret {
-            Some(s) => app.sealer.open("totp", s)?,
-            None => return Err(Error::Internal("two-factor secret missing".into())),
-        };
-        let now = Utc::now().timestamp().max(0) as u64;
-        match totp::verify(&secret, code, now, u.totp_last_step.max(0) as u64) {
-            Some(step) if app.store.consume_totp_step(u.user_id, step as i64).await? => {
-                app.limits.totp.reset(&key);
-                Ok(())
-            }
-            _ => {
-                app.limits.totp.hit(&key);
-                Err(Error::BadRequest("The two-factor code is wrong or was already used.".into()))
-            }
-        }
+        auth::check_totp(app, u, code.unwrap_or("")).await
     }
 
     pub async fn audit(

@@ -303,14 +303,20 @@ fi
 
 compose up -d
 wait_healthy
-check_worker || die "the API runs, but the worker does not"
+worker_ok=1
+check_worker || worker_ok=0
+
+# The link holds a code, so nobody else can take the root account of a new server.
+link=$(compose exec -T api turmite setup-link </dev/null) || link="$site_url/dashboard"
 
 cat <<EOF
 
 Turmite $version is running at $site_url
 
 Next steps:
-  1. Open $site_url/dashboard and create the root account.
+  1. Create the root account. Open this link and keep it secret until then:
+     $link
+     To see the link again: cd $dir && sudo docker compose exec api turmite setup-link
   2. Turn on two-factor authentication on the account page.
   3. Add RPC nodes for your networks in Server > Networks.
   4. Keep an offline copy of $dir/.env and $dir/secrets/. Without them the hot keys are lost.
@@ -319,3 +325,4 @@ Next steps:
 Upgrade later with:
   curl -fsSL https://turmite.com/install.sh | sudo sh -s -- --upgrade
 EOF
+[ "$worker_ok" = 1 ] || die "the API runs, but the worker does not; see the worker log above"

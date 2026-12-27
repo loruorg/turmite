@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>{% if mode == "setup" %}Set up{% else %}Sign in{% endif %} · Turmite</title>
+<title>{% if mode == "setup" || mode == "setup-code" %}Set up{% else %}Sign in{% endif %} · Turmite</title>
 <link rel="icon" href="{{ base }}/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{{ base }}/assets/dashboard.css">
+<link rel="stylesheet" href="{{ base }}/assets/dashboard.css?v={{ crate::http::assets::version() }}">
 </head>
 <body>
 <main class="auth">
@@ -16,6 +16,10 @@
     {% if mode == "setup" %}
       <h1>Create the root account</h1>
       <p>This account can do everything on this server. Turn on two-factor authentication right after.</p>
+    {% else if mode == "setup-code" %}
+      <h1>Set up this server</h1>
+      <p>Open the setup link of this server, or enter the code from it. On the server, this command in the <code>api</code> container prints the link:</p>
+      <pre class="cmd"><code>turmite setup-link</code></pre>
     {% else if mode == "code" %}
       <h1>Two-factor code</h1>
       <p>Enter the 6-digit code from your authenticator app.</p>
@@ -24,7 +28,15 @@
       <p>Use your Turmite account.</p>
     {% endif %}
     {% if !error.is_empty() %}<div class="alert" role="alert">{{ error }}</div><br>{% endif %}
-    {% if mode == "code" %}
+    {% if mode == "setup-code" %}
+    <form class="form" method="get" action="{{ base }}/dashboard/setup">
+      <div class="field">
+        <label for="setup-code">Setup code</label>
+        <input id="setup-code" class="mono" name="code" autocomplete="off" spellcheck="false" required autofocus>
+      </div>
+      <button class="btn btn-block" type="submit">Continue</button>
+    </form>
+    {% else if mode == "code" %}
     <form class="form" method="post" action="{{ base }}/dashboard/login/code">
       <div class="field">
         <label for="code">Code</label>
@@ -34,6 +46,7 @@
     </form>
     {% else %}
     <form class="form" method="post" action="{{ base }}/dashboard/{% if mode == "setup" %}setup{% else %}login{% endif %}">
+      {% if mode == "setup" %}<input type="hidden" name="code" value="{{ setup_code }}">{% endif %}
       <div class="field">
         <label for="email">Email</label>
         <input id="email" name="email" type="email" autocomplete="username" value="{{ email }}" required autofocus>

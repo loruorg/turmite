@@ -65,7 +65,7 @@ The compose file limits the logs of each service to 5 files of 10 MB.
 | Disk space | Server | Keep at least 20% free for PostgreSQL, the dumps and the logs |
 | Certificate expiry | Uptime monitor with TLS checks | Read the Caddy log: `sudo docker compose logs caddy` |
 
-The **No new block** badge shows when a network has no new block for 60 minutes on Bitcoin, 20 minutes on Monero and 5 minutes on the other networks.
+The **No new block** warning shows when a network has no new block for 60 minutes on Bitcoin, 20 minutes on Monero and 5 minutes on the other networks.
 
 ## Node failover
 

@@ -9,7 +9,13 @@ use std::sync::{Arc, LazyLock};
 use argon2::{Algorithm, Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier, Version};
 use tokio::sync::Semaphore;
 
-use crate::error::{Error, Result};
+use crate::{
+    app::App,
+    config::Config,
+    crypto::Sealer,
+    db::UserRow,
+    error::{Error, Result},
+};
 
 /// At most four hashes at once, so a login flood cannot exhaust memory.
 static HASH_SLOTS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(4)));
@@ -52,6 +58,42 @@ pub async fn verify_password(password: &str, hash: &str) -> bool {
     })
     .await
     .unwrap_or(false)
+}
+
+/// The code that opens the setup page while no user exists. It comes from `TURMITE_SECRET`, so the
+/// server and `turmite setup-link` agree on it and nothing is stored.
+pub fn setup_code(sealer: &Sealer) -> String {
+    sealer.mac("setup-code", b"")[..32].to_string()
+}
+
+/// The page that creates the root account, with its code.
+pub fn setup_link(config: &Config) -> String {
+    format!("{}/dashboard/setup?code={}", config.site_url, setup_code(&Sealer::new(&config.secret)))
+}
+
+/// Check a two-factor code of a user who has two-factor on. A code works once. Five wrong codes lock
+/// the check for 15 minutes.
+pub async fn check_totp(app: &App, user: &UserRow, code: &str) -> Result<()> {
+    if !totp::is_code(code) {
+        return Err(Error::BadRequest("Enter the 6-digit code from your authenticator app.".into()));
+    }
+    let Some(sealed) = &user.totp_secret else {
+        return Err(Error::Internal("two-factor secret missing".into()));
+    };
+    let secret = app.sealer.open("totp", sealed)?;
+    let key = format!("totp:{}", user.user_id);
+    // Counted before the check: parallel requests cannot all pass an old count.
+    if !app.limits.totp.hit(&key) {
+        return Err(Error::Forbidden("Too many wrong codes. Wait 15 minutes.".into()));
+    }
+    let now = chrono::Utc::now().timestamp().max(0) as u64;
+    match totp::verify(&secret, code, now, user.totp_last_step.max(0) as u64) {
+        Some(step) if app.store.consume_totp_step(user.user_id, step as i64).await? => {
+            app.limits.totp.reset(&key);
+            Ok(())
+        }
+        _ => Err(Error::BadRequest("The two-factor code is wrong or was already used.".into())),
+    }
 }
 
 /// A hash to verify against when the email is unknown, so timing does not reveal accounts.

@@ -31,14 +31,19 @@ pub fn current_step(unix_secs: u64) -> u64 {
     unix_secs / STEP
 }
 
+/// True for text with the form of a code: 6 digits, spaces allowed.
+pub fn is_code(code: &str) -> bool {
+    let digits = code.trim().replace(' ', "");
+    digits.len() == DIGITS as usize && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
 /// Returns the matched step if `code` is valid within one step of `now` and newer than
 /// `last_step` (a code works once).
 pub fn verify(secret: &[u8], code: &str, unix_secs: u64, last_step: u64) -> Option<u64> {
-    let code = code.trim().replace(' ', "");
-    if code.len() != DIGITS as usize || !code.bytes().all(|b| b.is_ascii_digit()) {
+    if !is_code(code) {
         return None;
     }
-    let want: u32 = code.parse().ok()?;
+    let want: u32 = code.trim().replace(' ', "").parse().ok()?;
     let now = current_step(unix_secs);
     [now.saturating_sub(1), now, now + 1]
         .into_iter()

@@ -10,7 +10,7 @@ Turmite reads each chain through RPC nodes. You add the nodes in the dashboard. 
 Open **Server → Networks**. You need the `root` or `admin` role. Each network has a card with:
 
 - the enabled tickers, the highest block that a node reported, and its age;
-- a badge: **Connected**, **Not connected**, **No node** or **Off**, and **No new block** when the last block is old;
+- a status: **Connected**, **Not connected**, **No node** or **Off**, and **No new block** when the last block is old;
 - a table of nodes with the columns **Node**, **URL**, **Status**, **Height** and **Checked**. **In use** marks the node that the worker reads. The status is **OK**, **Error**, **Unknown** or **Off**, with the number of blocks the node is behind and its last error;
 - the **Add node** form;
 - the **Confirmations** field and the **Network on** check box;

@@ -63,7 +63,7 @@ See [Security model](/docs/security-model/) for why the split matters.
 
 | Path | Contents |
 |---|---|
-| `crates/turmite/src/main.rs` | CLI entry point: `serve`, `init`, `migrate`, `user reset2fa`, `version`, `healthcheck` |
+| `crates/turmite/src/main.rs` | CLI entry point: `serve`, `init`, `migrate`, `setup-link`, `user reset2fa`, `user reset-password`, `version`, `healthcheck` |
 | `crates/turmite/src/init.rs` | `turmite init`: `.env` and `secrets/` |
 | `crates/turmite/src/http/` | Merchant API, payout API, checkout, dashboard, static assets, middleware |
 | `crates/turmite/src/db/` | PostgreSQL access, one file per area |
