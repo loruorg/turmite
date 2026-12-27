@@ -16,7 +16,7 @@ On an install made with `install.sh`, the variables are in `/opt/turmite/.env`. 
 | `TURMITE_SECRET` | api, worker | None. Required, except with `--demo` | 64 hex characters. Seals stored secrets |
 | `TURMITE_MODE` | api, worker | `testnet` | `mainnet` or `testnet` |
 | `TURMITE_LISTEN` | api | `0.0.0.0:8080` | Bind address |
-| `TURMITE_TRUSTED_PROXIES` | api, Caddy | Private ranges | Proxies whose `X-Forwarded-For` is trusted |
+| `TURMITE_TRUSTED_PROXIES` | api, Caddy | api: private ranges. Caddy: none | Proxies whose `X-Forwarded-For` is trusted |
 | `TURMITE_HOT_RECIPIENT` | api | None | age public key. The api encrypts hot keys to it |
 | `TURMITE_HOT_IDENTITY_FILE` | worker | None | Path to the age identity, encrypted with the passphrase |
 | `TURMITE_HOT_PASSPHRASE` | worker | None | The passphrase for the identity |

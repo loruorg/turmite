@@ -110,7 +110,7 @@ Turmite uses the client IP for rate limits and the audit log. The limits are 10 
 
 Turmite reads `X-Forwarded-For` only when the connection comes from an address in `TURMITE_TRUSTED_PROXIES`. It then reads the header from right to left and uses the first address that is not a trusted proxy. An entry that is not an IP address ends the search. The default list is loopback and the private ranges, which include the Docker network that Caddy uses.
 
-The bundled Caddy reads the same variable for its own list of trusted proxies. If a proxy connects from a public address, set the list in `.env`. The list replaces the default, so add the private ranges again. Separate the ranges with spaces, because Caddy does not accept commas:
+The bundled Caddy reads the same variable for its own list of trusted proxies. Without the variable, it trusts no proxy and replaces the header. If another proxy is in front of Caddy, set the list in `.env`. The list replaces the default, so add the private ranges again. Separate the ranges with spaces, because Caddy does not accept commas:
 
 ```dotenv
 TURMITE_TRUSTED_PROXIES=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 203.0.113.7/32
