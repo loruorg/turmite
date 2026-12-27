@@ -1,6 +1,7 @@
 //! EVM deposit contracts: salt counter, deposit addresses, watch state, hot-wallet transactions, sweeps.
 
 use chrono::{DateTime, Utc};
+use rand::RngExt;
 use rust_decimal::Decimal;
 use sqlx::{PgConnection, Row, postgres::PgRow};
 
@@ -58,6 +59,7 @@ pub struct EvmSweepCandidate {
     pub factory: String,
     pub cold_wallet: String,
     pub salt_index: i64,
+    pub from_block: i64,
 }
 
 /// A sweep row of a flush transaction.
@@ -94,14 +96,17 @@ fn tx_from_row(r: &PgRow) -> EvmTxRow {
 }
 
 impl PgStore {
-    /// Allocate the next install-wide index of a chain family (starts at 1).
+    /// Allocate the next install-wide index of a chain family. The first index is random: two installs
+    /// with the same cold wallet share a factory, and equal salts would give them equal deposit addresses.
     pub async fn next_family_index(&self, family: &str) -> Result<i64> {
+        let first = rand::rng().random_range(1i64 << 32..1 << 52);
         Ok(sqlx::query_scalar(
-            "INSERT INTO family_address_counter (family, next_index) VALUES ($1, 2) \
+            "INSERT INTO family_address_counter (family, next_index) VALUES ($1, $2 + 1) \
              ON CONFLICT (family) DO UPDATE SET next_index = family_address_counter.next_index + 1 \
              RETURNING next_index - 1",
         )
         .bind(family)
+        .bind(first)
         .fetch_one(&self.pool)
         .await?)
     }
@@ -271,26 +276,27 @@ impl PgStore {
         .await?)
     }
 
+    /// Change an open transaction. False when it is final already (another worker settled it).
     pub async fn finish_evm_tx(
-        &self,
+        conn: &mut PgConnection,
         evm_tx_id: i64,
         status: &str,
         gas_used: Option<i64>,
         fee_wei: Option<&str>,
         last_error: Option<&str>,
-    ) -> Result<()> {
-        sqlx::query(
+    ) -> Result<bool> {
+        let res = sqlx::query(
             "UPDATE evm_txs SET status = $2, gas_used = COALESCE($3, gas_used), fee_wei = COALESCE($4::numeric, fee_wei), \
-               last_error = $5, updated_at = now() WHERE evm_tx_id = $1",
+               last_error = $5, updated_at = now() WHERE evm_tx_id = $1 AND status IN ('queued', 'broadcast')",
         )
         .bind(evm_tx_id)
         .bind(status)
         .bind(gas_used)
         .bind(fee_wei)
         .bind(last_error)
-        .execute(&self.pool)
+        .execute(conn)
         .await?;
-        Ok(())
+        Ok(res.rows_affected() == 1)
     }
 
     /// Payments on a network whose credited funds are not swept, without a sweep in flight or a
@@ -300,7 +306,7 @@ impl PgStore {
             "SELECT p.payment_id, p.project_id, p.asset_network_id, p.paid_at, \
                COALESCE(p.outcome_amount, 0) - p.swept_gross AS available, \
                an.contract_address, an.decimals, a.coingecko_id, da.address AS deposit, \
-               d.factory, d.cold_wallet, d.salt_index \
+               d.factory, d.cold_wallet, d.salt_index, d.from_block \
              FROM payments p \
              JOIN asset_network an ON an.asset_network_id = p.asset_network_id \
              JOIN asset a ON a.asset_id = an.asset_id \
@@ -332,20 +338,21 @@ impl PgStore {
                 factory: r.get("factory"),
                 cold_wallet: r.get("cold_wallet"),
                 salt_index: r.get("salt_index"),
+                from_block: r.get("from_block"),
             })
             .collect())
     }
 
-    /// Sweep rows of a flush transaction.
-    pub async fn evm_sweeps_for_tx(&self, network_id: i64, txid: &str) -> Result<Vec<EvmSweepRow>> {
+    /// Open sweep rows of a flush transaction.
+    pub async fn evm_sweeps_for_tx(conn: &mut PgConnection, network_id: i64, txid: &str) -> Result<Vec<EvmSweepRow>> {
         let rows = sqlx::query(
             "SELECT s.sweep_id, s.payment_id, s.from_address, an.contract_address, an.decimals FROM sweeps s \
              JOIN asset_network an ON an.asset_network_id = s.asset_network_id \
-             WHERE s.network_id = $1 AND s.txid = $2 ORDER BY s.sweep_id",
+             WHERE s.network_id = $1 AND s.txid = $2 AND s.status = 'broadcast' ORDER BY s.sweep_id",
         )
         .bind(network_id)
         .bind(txid)
-        .fetch_all(&self.pool)
+        .fetch_all(conn)
         .await?;
         Ok(rows
             .iter()
@@ -361,8 +368,13 @@ impl PgStore {
 
     /// Record the outcome of one sweep row. A confirmed amount adds to the payment's swept total;
     /// a confirmed zero means the address had nothing left, so the credited amount counts as swept.
-    pub async fn settle_evm_sweep(&self, sweep_id: i64, status: &str, amount: Option<Decimal>, last_error: Option<&str>) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
+    pub async fn settle_evm_sweep(
+        conn: &mut PgConnection,
+        sweep_id: i64,
+        status: &str,
+        amount: Option<Decimal>,
+        last_error: Option<&str>,
+    ) -> Result<()> {
         let payment_id: Option<i64> = sqlx::query_scalar(
             "UPDATE sweeps SET status = $2, amount = COALESCE($3, amount), last_error = $4, updated_at = now() \
              WHERE sweep_id = $1 RETURNING payment_id",
@@ -371,7 +383,7 @@ impl PgStore {
         .bind(status)
         .bind(amount)
         .bind(last_error)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *conn)
         .await?;
         if let (Some(pid), "confirmed") = (payment_id, status) {
             let amount = amount.unwrap_or(Decimal::ZERO);
@@ -381,11 +393,10 @@ impl PgStore {
             )
             .bind(pid)
             .bind(amount)
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await?;
-            sqlx::query("UPDATE deposit_addresses SET is_swept = true WHERE payment_id = $1").bind(pid).execute(&mut *tx).await?;
+            sqlx::query("UPDATE deposit_addresses SET is_swept = true WHERE payment_id = $1").bind(pid).execute(conn).await?;
         }
-        tx.commit().await?;
         Ok(())
     }
 
