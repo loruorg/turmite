@@ -8,8 +8,8 @@ export default defineConfig({
   site: 'https://turmite.com',
   trailingSlash: 'ignore',
   build: { format: 'directory' },
-  // Scripts stay external (strict CSP). The three.js chunk loads on demand, so its size does not block the page.
-  vite: { build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 600 } },
+  // Scripts stay external (strict CSP).
+  vite: { build: { assetsInlineLimit: 0 } },
   integrations: [sitemap({ filter: (page) => !page.endsWith('/404/') })],
   markdown: {
     processor: satteri({ features: { smartPunctuation: false }, hastPlugins: [stripVerify] }),

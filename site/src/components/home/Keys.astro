@@ -1,0 +1,385 @@
+---
+// Who can move the money, per network. The picture shows where the coins stop and where the key is.
+import Glyph from './Glyph.astro';
+import { networks } from '../../lib/coins';
+
+const group: Record<string, string> = {
+  BTC: 'watch', XMR: 'view', ETH: 'contract', BASE: 'contract', POLYGON: 'contract', BSC: 'contract', TRON: 'sweep', SOL: 'sweep', TON: 'sweep',
+};
+const models = [
+  {
+    id: 'watch',
+    title: 'The server has no Bitcoin key',
+    text: 'You give Turmite the public key (xpub) of your account. It makes a new address of your own wallet for each payment.',
+    risk: 'Someone who breaks into the server cannot spend your coins.',
+    stops: ['Customer', 'Your wallet'],
+    keys: [1],
+  },
+  {
+    id: 'view',
+    title: 'The server can only look',
+    text: 'You give Turmite your address and the private view key. It sees the payments that arrive in your wallet.',
+    risk: 'Someone who breaks into the server sees your payments and cannot spend them.',
+    stops: ['Customer', 'Your wallet'],
+    keys: [1],
+  },
+  {
+    id: 'contract',
+    title: 'A contract that knows one address',
+    text: 'Each payment gets its own deposit contract. The contract can send to one place only: the cold wallet that you set at the start.',
+    risk: 'Someone who breaks into the server cannot send deposits anywhere else.',
+    stops: ['Customer', 'Deposit contract', 'Your wallet'],
+    keys: [2],
+  },
+  {
+    id: 'sweep',
+    title: 'The server holds a key for a short time',
+    text: 'Each payment gets its own address, and the worker process holds its key. It sends the coins to your cold wallet after the payment.',
+    risk: 'Someone who breaks into the server can take the deposits that still wait. Coins in your cold wallet are safe.',
+    stops: ['Customer', 'Your server', 'Your wallet'],
+    keys: [1, 2],
+  },
+];
+const cells = Array.from({ length: 16 }, (_, i) => i);
+const key = 'M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1z';
+---
+
+<section class="keys" aria-labelledby="keys-title">
+  <div class="wrap">
+    <h2 id="keys-title">See who holds the keys</h2>
+    <p class="lead">
+      The part of Turmite that faces the internet never has a private key. What the rest of the server holds depends on the
+      network. Choose one.
+    </p>
+    <div class="cols">
+      <fieldset class="nets">
+        <legend class="visually-hidden">Network</legend>
+        {
+          networks.map((n, i) => (
+            <label>
+              <input type="radio" name="network" data-g={group[n.code]} checked={i === 0} />
+              <span>
+                <Glyph code={n.code} size={22} />
+                {n.name}
+                <small>{n.assets.join(' ')}</small>
+              </span>
+            </label>
+          ))
+        }
+      </fieldset>
+      <div class="models">
+        {
+          models.map((m) => (
+            <div class={`model m-${m.id}`} data-stops={m.stops.length}>
+              <div class="track" aria-hidden="true">
+                {m.stops.map((s, i) => (
+                  <div class:list={['stop', i === m.stops.length - 1 && 'end']}>
+                    {m.keys.includes(i) && (
+                      <svg class="key" viewBox="0 0 7 3">
+                        <path d={key} />
+                      </svg>
+                    )}
+                    <span class="place" />
+                    <span>{s}</span>
+                  </div>
+                ))}
+                <div class="coins">
+                  {cells.map((i) => (
+                    <i style={`--x:${i % 4};--y:${Math.floor(i / 4)};--n:${(i % 4) * 4 + Math.floor(i / 4)}`} />
+                  ))}
+                </div>
+              </div>
+              <h3>{m.title}</h3>
+              <p>{m.text}</p>
+              <p class="risk">{m.risk}</p>
+            </div>
+          ))
+        }
+        <a class="link" href="/docs/security-model/">Read the security model</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .keys {
+    padding-block: var(--space-10);
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 42rem);
+    justify-content: space-between;
+    gap: var(--space-7);
+    margin-top: var(--space-8);
+  }
+  .nets {
+    display: grid;
+    align-content: start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .nets label {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+  .nets input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .nets span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 52px;
+    padding-inline: var(--space-4);
+    font-weight: 550;
+    color: var(--fg);
+  }
+  .nets small {
+    margin-left: auto;
+    font: 450 0.8125rem var(--mono);
+    color: var(--muted);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nets label:hover span {
+      background: var(--surface);
+    }
+  }
+  .nets label:has(:checked) span {
+    background: var(--fg);
+    color: var(--bg);
+  }
+  .nets label:has(:checked) small {
+    color: inherit;
+  }
+  .nets label:has(:focus-visible) {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+
+  .model {
+    display: none;
+    min-height: 30rem;
+  }
+  .keys:has([data-g='watch']:checked) .m-watch,
+  .keys:has([data-g='view']:checked) .m-view,
+  .keys:has([data-g='contract']:checked) .m-contract,
+  .keys:has([data-g='sweep']:checked) .m-sweep {
+    display: block;
+  }
+  h3 {
+    margin-top: var(--space-7);
+    font-size: 1.75rem;
+  }
+  .model p {
+    margin-top: var(--space-3);
+    max-width: 36rem;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .model .risk {
+    color: var(--fg);
+    font-weight: 550;
+  }
+
+  /* One place is 4 x 4 cells. --pitch is the way from one place to the next. */
+  .track {
+    --cell: clamp(17px, 2vw, 26px);
+    --size: calc(var(--cell) * 4);
+    --pitch: calc((100cqw - var(--size)) / (var(--stops) - 1));
+    container-type: inline-size;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    height: calc(var(--size) + 92px);
+  }
+  .model {
+    --stops: 2;
+  }
+  .model[data-stops='3'] {
+    --stops: 3;
+  }
+  .stop {
+    position: relative;
+    display: grid;
+    grid-template-columns: 100%;
+    justify-items: center;
+    align-content: start;
+    width: calc(clamp(17px, 2vw, 26px) * 4);
+    padding-top: 44px;
+    font-weight: 550;
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  .stop span:last-child {
+    margin-top: var(--space-3);
+  }
+  .stop:first-child {
+    justify-items: start;
+  }
+  .stop.end {
+    justify-items: end;
+  }
+  .place {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--surface-2);
+  }
+  .key {
+    position: absolute;
+    top: 0;
+    width: 56px;
+    height: 24px;
+    fill: var(--fg);
+  }
+  .coins {
+    position: absolute;
+    left: 0;
+    top: 44px;
+    width: 100%;
+  }
+  .coins i {
+    --cell: clamp(17px, 2vw, 26px);
+    position: absolute;
+    left: calc(var(--x) * var(--cell));
+    top: calc(var(--y) * var(--cell));
+    width: calc(var(--cell) - 2px);
+    height: calc(var(--cell) - 2px);
+    margin: 1px;
+    background: var(--fg);
+    animation: direct 6s calc(var(--n) * 38ms) var(--ease-in-out) infinite both;
+  }
+  [data-stops='3'] .coins i {
+    animation-name: relay;
+  }
+  .m-sweep .coins i {
+    animation-name: wait;
+    animation-duration: 8s;
+  }
+  .coins i {
+    --one: calc((100cqw - var(--cell) * 4) / 2);
+    --two: calc(100cqw - var(--cell) * 4);
+  }
+  @keyframes direct {
+    0%,
+    12% {
+      transform: none;
+      opacity: 1;
+    }
+    34%,
+    88% {
+      transform: translateX(var(--two));
+      opacity: 1;
+    }
+    94% {
+      transform: translateX(var(--two));
+      opacity: 0;
+    }
+    95% {
+      transform: none;
+      opacity: 0;
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes relay {
+    0%,
+    10% {
+      transform: none;
+      opacity: 1;
+    }
+    28%,
+    36% {
+      transform: translateX(var(--one));
+      opacity: 1;
+    }
+    54%,
+    90% {
+      transform: translateX(var(--two));
+      opacity: 1;
+    }
+    94% {
+      transform: translateX(var(--two));
+      opacity: 0;
+    }
+    95% {
+      transform: none;
+      opacity: 0;
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes wait {
+    0%,
+    8% {
+      transform: none;
+      opacity: 1;
+    }
+    22%,
+    58% {
+      transform: translateX(var(--one));
+      opacity: 1;
+    }
+    72%,
+    92% {
+      transform: translateX(var(--two));
+      opacity: 1;
+    }
+    95% {
+      transform: translateX(var(--two));
+      opacity: 0;
+    }
+    96% {
+      transform: none;
+      opacity: 0;
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .coins i,
+    [data-stops='3'] .coins i,
+    .m-sweep .coins i {
+      animation: none;
+      transform: translateX(var(--two));
+    }
+  }
+  @media (max-width: 960px) {
+    .keys {
+      padding-block: var(--space-9);
+    }
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: var(--space-6);
+    }
+    .nets {
+      grid-template-columns: 1fr 1fr;
+    }
+    .nets span {
+      padding-inline: var(--space-3);
+      gap: var(--space-3);
+      font-size: 0.9375rem;
+      line-height: 1.2;
+    }
+    .nets small {
+      display: none;
+    }
+    .model {
+      min-height: 27rem;
+    }
+    .stop {
+      font-size: 0.875rem;
+    }
+  }
+</style>

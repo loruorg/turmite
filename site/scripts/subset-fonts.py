@@ -85,6 +85,9 @@ FAMILIES = [
            'src:local("Courier New");font-display:swap;font-weight:100 800;font-style:normal;'
            "size-adjust:99.9837%;ascent-override:102.0166%;descent-override:30.0049%;"),
 ]
+# Headings of the site: Inter at its largest optical size, one weight, ASCII. The display cut is drawn
+# tighter, so headings need no negative letter spacing. In its own folder: main() cleans src/fonts.
+DISPLAY = ("inter-latin-opsz-normal.woff2", {"opsz": 32, "wght": 640}, SITE / "src/fonts/display/inter-display.woff2")
 PARTS = ["ext", "core"]  # CSS order: Chrome splits runs differently when the core comes first
 
 
@@ -307,6 +310,20 @@ def site_component(ranges: dict) -> str:
     ]) + "\n"
 
 
+def display_font() -> bytes:
+    source, axes, _ = DISPLAY
+    font = instancer.instantiateVariableFont(TTFont(SOURCES / source, recalcTimestamp=False), axes)
+    options = subset.Options()
+    options.layout_features = DEFAULT_FEATURES
+    sub = subset.Subsetter(options)
+    sub.populate(unicodes=ASCII | {0x2019, 0x2026})
+    sub.subset(font)
+    font.flavor = "woff2"
+    out = io.BytesIO()
+    font.save(out)
+    return out.getvalue()
+
+
 def crate_css(css: str, ranges: dict) -> str:
     rules = [r for fam in FAMILIES for r in face_rules(fam, ranges[fam.slug], lambda p: f"fonts/{fam.slug}-{p}.woff2")]
     lines = css.split("\n")
@@ -348,6 +365,14 @@ def main():
                 path.write_bytes(data)
                 written.append(path)
                 print(f"{path.relative_to(ROOT)}: {len(data)} B, {len(cps)} characters {format_ranges(cps - ASCII) if part == 'core' else ''}")
+    display, path = display_font(), DISPLAY[2]
+    if check:
+        if not path.exists() or path.read_bytes() != display:
+            problems.append(f"{path.relative_to(ROOT)} differs")
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(display)
+        print(f"{path.relative_to(ROOT)}: {len(display)} B")
     outputs = {SITE / "src/components/Fonts.astro": site_component(ranges["site"])}
     for name in ("dashboard.css", "checkout.css"):
         p = CRATE / "assets" / name

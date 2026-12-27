@@ -1,0 +1,138 @@
+---
+import { Image } from 'astro:assets';
+import payments from '../../assets/dashboard/payments.png';
+import payout from '../../assets/dashboard/payout.png';
+import webhooks from '../../assets/dashboard/webhooks.png';
+import team from '../../assets/dashboard/team.png';
+
+const views = [
+  {
+    id: 'payments',
+    name: 'Payments',
+    src: payments,
+    alt: 'The payments page: a table with order, amount, network, status and time.',
+    text: 'Each payment with its status, its transactions and its deposit address. Make an invoice link here for a customer without a shop.',
+  },
+  {
+    id: 'payout',
+    name: 'Payouts',
+    src: payout,
+    alt: 'A payout of 640 USDT on Tron that waits for approval.',
+    text: 'Pay refunds and suppliers from hot wallets. A payout over your limit waits until a person approves it with a two-factor code and a code from an email.',
+  },
+  {
+    id: 'webhooks',
+    name: 'Webhooks',
+    src: webhooks,
+    alt: 'The webhooks page: endpoints and the last deliveries with their results.',
+    text: 'Each delivery with its result and the number of attempts. Send a test, or send one again.',
+  },
+  {
+    id: 'team',
+    name: 'Team',
+    src: team,
+    alt: 'The team page: members of the project with their roles.',
+    text: 'One server runs many shops. Each shop has its own team, roles, wallets, keys and checkout domain. An audit log records each sensitive action.',
+  },
+];
+---
+
+<section class="dash" aria-labelledby="dash-title">
+  <div class="wrap">
+    <div class="top">
+      <h2 id="dash-title">Run each shop from one dashboard</h2>
+      <fieldset class="picks">
+        <legend class="visually-hidden">Dashboard page</legend>
+        {
+          views.map((v, i) => (
+            <label>
+              <input type="radio" name="view" value={v.id} checked={i === 0} />
+              <span>{v.name}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+    </div>
+    <div class="views">
+      {
+        views.map((v) => (
+          <figure class={`view v-${v.id}`}>
+            <figcaption>{v.text}</figcaption>
+            <Image src={v.src} alt={v.alt} widths={[800, 1280, 1920, 2560]} sizes="(max-width: 1248px) calc(100vw - 48px), 1200px" loading="lazy" />
+          </figure>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .dash {
+    background: var(--line);
+    padding-block: var(--space-10);
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-5) var(--space-7);
+  }
+  .top h2 {
+    max-width: 14em;
+  }
+  .views {
+    display: grid;
+    margin-top: var(--space-5);
+  }
+  .view {
+    grid-area: 1 / 1;
+    margin: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 320ms var(--ease-out),
+      visibility 0s 220ms;
+  }
+  .dash:has([value='payments']:checked) .v-payments,
+  .dash:has([value='payout']:checked) .v-payout,
+  .dash:has([value='webhooks']:checked) .v-webhooks,
+  .dash:has([value='team']:checked) .v-team {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+  figcaption {
+    max-width: 44rem;
+    min-height: 3em;
+    margin-bottom: var(--space-6);
+    font-size: 1.1875rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .view img {
+    width: 100%;
+    height: auto;
+  }
+  @media (max-width: 760px) {
+    .dash {
+      padding-block: var(--space-9);
+    }
+    .view {
+      overflow: hidden;
+    }
+    figcaption {
+      min-height: 7.5em;
+    }
+    /* A phone shows the top left part of the page at a size that can be read. */
+    .view img {
+      width: 720px;
+      max-width: none;
+      height: 450px;
+      margin-left: -140px;
+    }
+  }
+</style>

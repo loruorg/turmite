@@ -1,4 +1,12 @@
-/* Design tokens. Black and white, flat. Status colours appear only in the checkout mock. */
+/* Headings: Inter cut for large sizes (scripts/subset-fonts.py). It needs no letter spacing. */
+@font-face {
+  font-family: 'Inter Display';
+  src: url('../fonts/display/inter-display.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+}
+
+/* Design tokens. Black and white, flat. Status colours appear only in the checkout. */
 :root {
   --bg: #fff;
   --fg: #000;
@@ -16,6 +24,7 @@
 
   --sans: var(--font-sans, system-ui, sans-serif);
   --mono: var(--font-mono, ui-monospace, monospace);
+  --display: 'Inter Display', var(--font-sans, system-ui, sans-serif);
 
   --step--1: 0.875rem;
   --step-0: 1rem;
@@ -38,8 +47,8 @@
 
   --wide: 1200px;
   --header-h: 60px;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   color-scheme: light;
 }
@@ -98,8 +107,8 @@ h3,
 h4 {
   color: var(--fg);
   line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 650;
+  font-family: var(--display);
+  font-weight: 640;
   margin: 0;
   text-wrap: balance;
 }
@@ -176,7 +185,6 @@ samp {
   background: var(--bg);
   color: var(--fg);
   font: 550 0.9375rem/1 var(--sans);
-  letter-spacing: -0.005em;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -199,6 +207,10 @@ samp {
   background: var(--bg);
   color: var(--fg);
 }
+.btn-plain {
+  border-color: transparent;
+  background: var(--surface-2);
+}
 .btn svg {
   width: 16px;
   height: 16px;
@@ -210,10 +222,7 @@ samp {
   top: 0;
   z-index: 50;
   height: var(--header-h);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: saturate(180%) blur(12px);
-  -webkit-backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: var(--bg);
 }
 .site-header .bar {
   display: flex;
@@ -279,7 +288,6 @@ samp {
 
 /* Site footer */
 .site-footer {
-  border-top: 1px solid var(--line);
   padding: var(--space-8) 0 var(--space-7);
   font-size: 0.9375rem;
   color: var(--muted);
@@ -292,7 +300,6 @@ samp {
 .site-footer h2 {
   font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0;
   color: var(--fg);
   margin-bottom: var(--space-3);
 }
@@ -313,8 +320,6 @@ samp {
 }
 .site-footer .fine {
   margin-top: var(--space-7);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-6);

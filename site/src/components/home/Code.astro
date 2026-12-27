@@ -1,0 +1,152 @@
+---
+import { Code } from 'astro:components';
+import { monoLight, monoDark } from '../../lib/shiki-themes.mjs';
+
+const tabs = [
+  {
+    id: 'curl',
+    name: 'cURL',
+    lang: 'bash',
+    code: `curl https://pay.example.com/v1/invoice \\
+  -H "x-api-key: $TM_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "price_amount": 25,
+    "price_currency": "usd",
+    "order_id": "ORDER-1001",
+    "ipn_callback_url": "https://shop.example/turmite/ipn",
+    "success_url": "https://shop.example/thanks"
+  }'
+
+# 201 Created
+# { "id": "1", "invoice_url": "https://pay.example.com/i/kLPzVBhz…", … }
+# Send the customer to invoice_url.`,
+  },
+  {
+    id: 'ts',
+    name: 'TypeScript',
+    lang: 'ts',
+    code: `import { Turmite } from '@turmite/sdk';
+
+const turmite = new Turmite({
+  baseUrl: 'https://pay.example.com',
+  apiKey: process.env.TM_API_KEY!,
+});
+
+const invoice = await turmite.createInvoice({
+  price_amount: 25,
+  price_currency: 'usd',
+  order_id: 'ORDER-1001',
+  ipn_callback_url: 'https://shop.example/turmite/ipn',
+  success_url: 'https://shop.example/thanks',
+});
+redirect(invoice.invoice_url);`,
+  },
+  {
+    id: 'hook',
+    name: 'Webhook',
+    lang: 'ts',
+    code: `import { isPaid, verifyWebhook } from '@turmite/sdk';
+
+app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, res) => {
+  let payment;
+  try {
+    payment = await verifyWebhook(req.body, req.headers, process.env.TM_IPN_SECRET!);
+  } catch {
+    return res.sendStatus(400);
+  }
+  if (isPaid(payment.payment_status)) await markPaid(payment.order_id);
+  res.sendStatus(200);
+});`,
+  },
+];
+---
+
+<section class="code" aria-labelledby="code-title">
+  <div class="wrap cols">
+    <div>
+      <h2 id="code-title">One request sells one order</h2>
+      <p class="lead">
+        Create an invoice and send the customer to its page. A webhook tells you when it is paid. The docs have the
+        webhook check for Node, PHP, Python, Go and Ruby.
+      </p>
+      <p class="links">
+        <a class="link" href="/docs/merchant-api/">Merchant API</a>
+        <a class="link" href="/docs/sdk/">TypeScript SDK</a>
+        <a class="link" href="/docs/woocommerce/">WooCommerce plugin</a>
+      </p>
+    </div>
+    <div class="tabs">
+      <fieldset class="picks">
+        <legend class="visually-hidden">Code sample</legend>
+        {
+          tabs.map((t, i) => (
+            <label>
+              <input type="radio" name="sample" value={t.id} checked={i === 0} />
+              <span>{t.name}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+      {
+        tabs.map((t) => (
+          <div class={`sample s-${t.id}`}>
+            <Code code={t.code} lang={t.lang as 'ts'} themes={{ light: monoLight, dark: monoDark }} />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .code {
+    padding-bottom: var(--space-10);
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: start;
+  }
+  .links {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+  .links .link {
+    margin-top: 0;
+  }
+  .sample {
+    display: none;
+  }
+  .tabs:has([value='curl']:checked) .s-curl,
+  .tabs:has([value='ts']:checked) .s-ts,
+  .tabs:has([value='hook']:checked) .s-hook {
+    display: block;
+  }
+  .sample :global(.astro-code) {
+    min-height: 27rem;
+    margin: 0;
+    padding: var(--space-6);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    overflow-x: auto;
+  }
+  @media (max-width: 960px) {
+    .code {
+      padding-bottom: var(--space-9);
+    }
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+    .sample :global(.astro-code) {
+      margin-inline: calc(-1 * var(--space-5));
+      padding: var(--space-5);
+      min-height: 25rem;
+      font-size: 0.8125rem;
+    }
+  }
+</style>

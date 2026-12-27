@@ -1,0 +1,42 @@
+---
+// One picture of the story as a static SVG. It shows before the WebGL stage starts, and in place of
+// the stage without JavaScript, without WebGL2 or with reduced motion.
+import { SHADE, SHADE_FEE, VIEWS, faces, frameBodies, groundMatrix, makeCells } from '../../lib/cells';
+
+interface Props {
+  step: number;
+  label?: string;
+  class?: string;
+}
+const { step, label, class: cls } = Astro.props;
+const view = VIEWS[step];
+const bodies = frameBodies(step, makeCells()).map((b) => ({
+  ...faces(b.cells, view),
+  shade: b.fee ? SHADE_FEE : SHADE,
+}));
+const half = view.span / 2;
+// A closed body gets a hairline in its own colour, or the browser shows seams between the cells.
+const solid = view.cell === 1;
+const shift = step === 5 ? view.shift[0] * half : 0;
+---
+
+<svg
+  class={cls}
+  viewBox={`${-half - shift} ${-half} ${view.span} ${view.span}`}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  focusable="false"
+>
+  <g transform={groundMatrix(view)} stroke-width={solid ? 0.03 : undefined}>
+    {
+      bodies.map((b) => (
+        <>
+          {b.x && <path d={b.x} fill={b.shade.x} stroke={solid ? b.shade.x : undefined} />}
+          {b.z && <path d={b.z} fill={b.shade.z} stroke={solid ? b.shade.z : undefined} />}
+          <path d={b.top} fill={b.shade.top} stroke={solid ? b.shade.top : undefined} />
+        </>
+      ))
+    }
+  </g>
+</svg>

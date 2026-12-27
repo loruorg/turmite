@@ -16,3 +16,4 @@ HANDOFF.md
 
 # Agent worktrees
 .claude/
+__pycache__
