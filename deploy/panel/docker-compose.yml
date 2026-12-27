@@ -18,11 +18,11 @@ x-turmite: &turmite
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   depends_on:
-    postgres:
+    turmite-db:
       condition: service_healthy
 
 x-env: &env
-  TURMITE_DATABASE_URL: postgres://turmite:${POSTGRES_PASSWORD}@postgres:5432/turmite
+  TURMITE_DATABASE_URL: postgres://turmite:${POSTGRES_PASSWORD}@turmite-db:5432/turmite
   TURMITE_SITE_URL: ${TURMITE_SITE_URL:?set TURMITE_SITE_URL}
   TURMITE_SECRET: ${TURMITE_SECRET:?set TURMITE_SECRET}
   TURMITE_MODE: ${TURMITE_MODE:?set TURMITE_MODE to mainnet or testnet}
@@ -30,7 +30,8 @@ x-env: &env
   TURMITE_SMTP_FROM: ${TURMITE_SMTP_FROM:-}
 
 services:
-  postgres:
+  # Panels put many stacks on one network, so the name must be unique there.
+  turmite-db:
     image: postgres:18.6-trixie
     restart: unless-stopped
     environment:

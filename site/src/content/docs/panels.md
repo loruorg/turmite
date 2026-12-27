@@ -14,7 +14,7 @@ The file is [`deploy/panel/docker-compose.yml`](https://github.com/loruorg/turmi
 
 | Service | Runs | Port |
 |---|---|---|
-| `postgres` | PostgreSQL 18 | None published |
+| `turmite-db` | PostgreSQL 18 | None published |
 | `api` | API, checkout and dashboard. It holds no private key | 8080, for the proxy |
 | `worker` | Chains, webhooks, sweeps and payouts | None |
 
@@ -65,7 +65,7 @@ Keep a copy of these in another place:
 
 - the variables, most of all `TURMITE_SECRET` and `TURMITE_HOT_PASSPHRASE`;
 - the volume `secrets` with the file `hot-identity.age`;
-- a dump of the database: `docker exec <postgres container> pg_dump -U turmite -d turmite --clean --if-exists`.
+- a dump of the database: `docker exec <turmite-db container> pg_dump -U turmite -d turmite --clean --if-exists`.
 
 See [Backups](/docs/backups/).
 
