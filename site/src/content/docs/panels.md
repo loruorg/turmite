@@ -34,7 +34,7 @@ These are optional.
 
 | Variable | Value |
 |---|---|
-| `TURMITE_VERSION` | An image tag, for example `0.3.0`. The default is `latest`. Set a version in production |
+| `TURMITE_VERSION` | An image tag, for example `0.3.1`. The default is `latest`. Set a version in production |
 | `TURMITE_SMTP_URL`, `TURMITE_SMTP_FROM` | The mail server that sends payout approval codes. See [Environment variables](/docs/environment/) |
 | `TURMITE_TRUSTED_PROXIES` | Address ranges of the proxies in front of the server. The default trusts private ranges, which includes the proxy of the panel. Add the Cloudflare ranges if Cloudflare is in front. See [Reverse proxy](/docs/reverse-proxy/) |
 
