@@ -47,7 +47,8 @@ const faqs: Faq[] = [
         <tr><th scope="row">Product</th><td>{product.category}</td></tr>
         <tr><th scope="row">Price</th><td>Free. No fee per payment, no account, no paid edition</td></tr>
         <tr><th scope="row">License</th><td><a href={product.licenseUrl}>{product.license}</a></td></tr>
-        <tr><th scope="row">First release</th><td>{product.version}, {longDate(product.firstRelease)}</td></tr>
+        <tr><th scope="row">First release</th><td>{longDate(product.firstRelease)}</td></tr>
+        <tr><th scope="row">Latest release</th><td><a href={product.releases}>{product.version}</a></td></tr>
         <tr><th scope="row">Source code</th><td><a href={product.repo}>github.com/loruorg/turmite</a></td></tr>
         <tr><th scope="row">Image</th><td><a href={product.imageUrl}>{product.image}</a> on Docker Hub, for amd64 and arm64</td></tr>
         <tr><th scope="row">Runs on</th><td>Linux, with Docker Compose or Kubernetes</td></tr>

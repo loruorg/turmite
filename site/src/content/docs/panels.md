@@ -35,7 +35,7 @@ These are optional.
 | Variable | Value |
 |---|---|
 | `TURMITE_SETUP_CODE` | Your own setup code, 16 characters or more. Without it, the code is in the log of `api` |
-| `TURMITE_VERSION` | An image tag, for example `0.3.2`. The default is `latest`. Set a version in production |
+| `TURMITE_VERSION` | An image tag, for example `0.4.0`. The default is `latest`. Set a version in production |
 | `TURMITE_SMTP_URL`, `TURMITE_SMTP_FROM` | The mail server that sends payout approval codes. See [Environment variables](/docs/environment/) |
 | `TURMITE_TRUSTED_PROXIES` | Address ranges of the proxies in front of the server. The default trusts private ranges, which includes the proxy of the panel. Add the Cloudflare ranges if Cloudflare is in front. See [Reverse proxy](/docs/reverse-proxy/) |
 
