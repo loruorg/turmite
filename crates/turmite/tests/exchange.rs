@@ -69,6 +69,15 @@ async fn usdt_payment(t: &common::TestApp, key: &str) -> Value {
 }
 
 #[tokio::test]
+async fn a_new_project_takes_only_exchanges_without_identity_checks() {
+    let t = common::start(Default::default()).await;
+    let (pid, _) = t.project().await;
+    let settings = t.app.store.exchange_settings(pid).await.unwrap();
+    assert!(!settings.enabled);
+    assert_eq!(settings.min_kyc, "A");
+}
+
+#[tokio::test]
 async fn swap_flow_credits_only_what_arrives_on_chain() {
     let (t, stub, pid, key) = setup().await;
     assert!(!stub.requests("coins").is_empty(), "saving the key loads the coin list");

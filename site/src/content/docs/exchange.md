@@ -103,7 +103,7 @@ Turmite seals the API key with `TURMITE_SECRET` before it stores it in the datab
 |---|---|---|
 | **Trocador API key** | Your key | Turmite sends it in the `API-Key` header of each Trocador request |
 | **Your markup** | 0, 1, 1.65 or 3 %. Default 0 | Your commission on each swap |
-| **Lowest KYC rating** | A, B, C or D. Default B | Trocador uses only exchanges with this rating or a better one |
+| **Lowest KYC rating** | A, B, C or D. Default A | Trocador uses only exchanges with this rating or a better one |
 | **Allowed coins** | Empty, or tickers separated by commas: `btc, xmr, ltc`. Add a network with a colon: `usdt:trc20` | Empty allows every coin that Trocador lists |
 
 At 0 % markup, Trocador shares its fee with you. A higher markup gives customers worse rates. Trocador pays the commission under the terms of your Trocador account. Turmite does not record it.
@@ -118,7 +118,7 @@ Trocador gives each exchange a KYC rating from A to D.
 | B, C | Ratings between A and D. Trocador publishes the criteria |
 | D | The exchange can hold the customer's coins until the customer passes an identity check |
 
-A strict rating protects your customers from held funds. It can also give fewer quotes and worse rates.
+The default, A, protects your customers from held funds. A lower rating can give more quotes and better rates.
 
 ## Swap statuses
 
