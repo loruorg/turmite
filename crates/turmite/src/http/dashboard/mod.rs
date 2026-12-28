@@ -1,6 +1,7 @@
 //! Server-rendered dashboard. Every action is a plain form post, so it works without JavaScript.
 
 mod account;
+mod address;
 mod admin;
 mod checkout_settings;
 mod hot_wallets;
@@ -40,6 +41,7 @@ pub fn routes() -> Router<App> {
     Router::new()
         .route("/", get(home))
         .merge(sign_in::routes())
+        .merge(address::routes())
         .merge(account::routes())
         .merge(projects::routes())
         .merge(checkout_settings::routes())
@@ -115,6 +117,7 @@ pub struct Flash {
     pub text: String,
 }
 
+/// Path of the dashboard cookies. `middleware` adds `Secure` where the address needs HTTPS.
 fn cookie_path(app: &App) -> String {
     let p = app.config.base_path();
     if p.is_empty() { "/".into() } else { p.to_string() }
@@ -124,10 +127,9 @@ fn cookie_path(app: &App) -> String {
 pub fn redirect_with(app: &App, to: &str, kind: &str, text: &str) -> Response {
     let mut r = Redirect::to(to).into_response();
     let value = format!(
-        "{FLASH_COOKIE}={}; Path={}; Max-Age=60; HttpOnly; SameSite=Strict{}",
+        "{FLASH_COOKIE}={}; Path={}; Max-Age=60; HttpOnly; SameSite=Strict",
         url::form_urlencoded::byte_serialize(format!("{kind}|{text}").as_bytes()).collect::<String>(),
         cookie_path(app),
-        if app.config.secure_cookies() { "; Secure" } else { "" }
     );
     if let Ok(v) = HeaderValue::from_str(&value) {
         r.headers_mut().append(header::SET_COOKIE, v);
@@ -173,11 +175,7 @@ pub fn clear_flash(app: &App, mut r: Response) -> Response {
 // ---- session -----------------------------------------------------------------
 
 pub fn session_cookie(app: &App, token: &str, max_age: i64) -> HeaderValue {
-    let value = format!(
-        "{SESSION_COOKIE}={token}; Path={}; Max-Age={max_age}; HttpOnly; SameSite=Strict{}",
-        cookie_path(app),
-        if app.config.secure_cookies() { "; Secure" } else { "" }
-    );
+    let value = format!("{SESSION_COOKIE}={token}; Path={}; Max-Age={max_age}; HttpOnly; SameSite=Strict", cookie_path(app));
     HeaderValue::from_str(&value).expect("cookie value is ASCII")
 }
 
@@ -344,6 +342,13 @@ pub struct NavItem {
     pub href: String,
 }
 
+/// A line above each page about something that the user must do.
+pub struct Notice {
+    pub text: &'static str,
+    pub href: String,
+    pub link: &'static str,
+}
+
 /// Everything the layout needs: user, projects, navigation, notices.
 pub struct Shell {
     pub title: String,
@@ -359,7 +364,7 @@ pub struct Shell {
     pub admin_nav: Vec<NavItem>,
     pub active: &'static str,
     pub flash: Option<Flash>,
-    pub notices: Vec<String>,
+    pub notices: Vec<Notice>,
     /// New release and security advisory lines (admins only).
     pub updates: Vec<crate::updates::Banner>,
     pub demo: bool,
@@ -401,6 +406,7 @@ impl Shell {
             [
                 ("networks", "Networks", "/dashboard/admin/networks"),
                 ("hot-wallets", "Hot wallets", "/dashboard/admin/hot-wallets"),
+                ("address", "Public address", "/dashboard/admin/address"),
                 ("users", "Users", "/dashboard/admin/users"),
                 ("audit", "Audit log", "/dashboard/admin/audit"),
                 ("updates", "Updates", "/dashboard/admin/updates"),
@@ -413,7 +419,18 @@ impl Shell {
         };
         let mut notices = Vec::new();
         if !user.user.totp_enabled {
-            notices.push("Two-factor authentication is off. Turn it on in your account.".to_string());
+            notices.push(Notice {
+                text: "Two-factor authentication is off. Turn it on in your account.",
+                href: format!("{base}/dashboard/account"),
+                link: "Account",
+            });
+        }
+        if user.is_admin() && app.site.url().is_none() && active != "address" {
+            notices.push(Notice {
+                text: "Customers cannot pay yet, because this server has no public address.",
+                href: format!("{base}/dashboard/admin/address"),
+                link: "Set the address",
+            });
         }
         let role_label = match project {
             Some(p) if !user.is_admin() => app

@@ -196,6 +196,12 @@ pub fn check_url(app: &App, name: &str, v: &Option<String>) -> Result<()> {
     Ok(())
 }
 
+/// A payment needs a page that the customer can open.
+async fn check_address(app: &App, project_id: i64) -> Result<()> {
+    let domain = app.store.checkout_domain(project_id).await?;
+    crate::http::checkout_base(app, domain.as_deref()).map(|_| ()).ok_or_else(crate::site::no_address)
+}
+
 /// Smallest payment in an asset: the catalog minimum, else a small default from its decimals.
 /// `GET /v1/min-amount` reports it and payment creation enforces it.
 pub fn min_payment_amount(an: &AssetNetwork) -> Decimal {
@@ -259,6 +265,7 @@ pub async fn create_payment(app: &App, project_id: i64, req: CreatePayment) -> R
         return Ok(existing);
     }
 
+    check_address(app, project_id).await?;
     let an = payable(app, project_id, &req.pay_currency).await?;
     let price_currency = req.price_currency.trim().to_ascii_lowercase();
     if price_currency.is_empty() || price_currency.len() > 12 {
@@ -348,6 +355,7 @@ pub async fn create_invoice(app: &App, project_id: i64, req: CreateInvoice) -> R
     check_url(app, "success_url", &req.success_url)?;
     check_url(app, "cancel_url", &req.cancel_url)?;
     crate::branding::check_return_hosts(app, project_id, &[("success_url", &req.success_url), ("cancel_url", &req.cancel_url)]).await?;
+    check_address(app, project_id).await?;
     let pay_currency = match req.pay_currency.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         Some(t) => Some(payable(app, project_id, t).await?.ticker),
         None => None,

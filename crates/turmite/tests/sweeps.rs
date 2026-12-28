@@ -295,7 +295,7 @@ async fn the_dashboard_shows_a_stuck_sweep() {
         .post(t.url("/dashboard/setup"))
         .header(header::ORIGIN, &t.base)
         .form(&[
-            ("code", turmite::auth::setup_code(&t.app.sealer).as_str()),
+            ("code", turmite::auth::setup_code(&t.app.config).as_str()),
             ("email", "root@example.com"),
             ("password", "a very long password"),
             ("password2", "a very long password"),

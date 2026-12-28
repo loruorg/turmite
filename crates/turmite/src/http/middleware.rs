@@ -9,7 +9,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use crate::{app::App, error::Error};
+use crate::{app::App, error::Error, http::hosts};
 
 /// Strip the site URL path (`/pay` in `https://example.com/pay`) from the request path.
 /// Requests without the prefix are served at the root.
@@ -105,6 +105,8 @@ pub enum Area {
     CheckoutFrame,
     Dashboard,
     Assets,
+    /// The health check, for monitors at any host name.
+    Health,
     Other,
 }
 
@@ -119,6 +121,8 @@ pub fn area(path: &str) -> Area {
         Area::Dashboard
     } else if path.starts_with("/assets/") || path.starts_with("/branding/") || path == "/favicon.svg" {
         Area::Assets
+    } else if path == "/healthz" {
+        Area::Health
     } else {
         Area::Other
     }
@@ -136,16 +140,16 @@ const CSP_API: &str = "default-src 'none'; frame-ancestors 'none'";
 pub async fn guard(State(app): State<App>, req: Request, next: Next) -> Response {
     let area = area(req.uri().path());
     let here = req.uri().path_and_query().map(|p| app.path(p.as_str())).unwrap_or_default();
+    let https = hosts::needs_https(&app, req.headers());
     let mut resp = checked(&app, area, req, next).await;
     if let Some(page) = crate::http::errors::page_for(&app, area, &here, &resp) {
         resp = page;
     }
-    add_headers(&app, area, &mut resp);
+    add_headers(area, https, &mut resp);
     resp
 }
 
 async fn checked(app: &App, area: Area, req: Request, next: Next) -> Response {
-    let path = req.uri().path().to_string();
     let peer = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip());
     let ip = ClientIp(client_ip(app, peer, req.headers()));
 
@@ -160,19 +164,21 @@ async fn checked(app: &App, area: Area, req: Request, next: Next) -> Response {
         return Error::TooManyRequests.into_response();
     }
 
-    if area == Area::Dashboard && !matches!(*req.method(), Method::GET | Method::HEAD) && !same_origin(app, req.headers()) {
-        let text = format!("Cross-site request refused. Open {}/dashboard and try again.", app.config.site_url);
-        return crate::http::dashboard::DashError(Error::Forbidden(text)).into_response();
+    if let Some(resp) = hosts::refuse(app, req.headers(), area).await {
+        return resp;
     }
 
-    if let Some(resp) = crate::http::checkout_domain_gate(app, req.headers(), &path).await {
-        return resp;
+    if area == Area::Dashboard && !matches!(*req.method(), Method::GET | Method::HEAD) && !hosts::same_origin(app, req.headers()) {
+        let page = app.site.url().map_or("the dashboard".to_string(), |u| format!("{u}/dashboard"));
+        let text = format!("Cross-site request refused. Open {page} and try again.");
+        return crate::http::dashboard::DashError(Error::Forbidden(text)).into_response();
     }
 
     next.run(req).await
 }
 
-fn add_headers(app: &App, area: Area, resp: &mut Response) {
+/// `https` is true when this response belongs to an HTTPS address.
+fn add_headers(area: Area, https: bool, resp: &mut Response) {
     let h = resp.headers_mut();
     h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     h.insert("referrer-policy", HeaderValue::from_static("same-origin"));
@@ -181,7 +187,7 @@ fn add_headers(app: &App, area: Area, resp: &mut Response) {
         Area::CheckoutFrame => (CSP_FRAME, "SAMEORIGIN"),
         Area::Dashboard => (CSP_DASHBOARD, "DENY"),
         Area::Api => (CSP_API, "DENY"),
-        Area::Other => (CSP_CHECKOUT, "DENY"),
+        Area::Health | Area::Other => (CSP_CHECKOUT, "DENY"),
         Area::Assets => ("", "DENY"),
     };
     if !csp.is_empty() && !h.contains_key(header::CONTENT_SECURITY_POLICY) {
@@ -190,39 +196,23 @@ fn add_headers(app: &App, area: Area, resp: &mut Response) {
     if !h.contains_key(header::X_FRAME_OPTIONS) {
         h.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static(frame));
     }
-    if app.config.secure_cookies() {
+    if https {
         h.insert(header::STRICT_TRANSPORT_SECURITY, HeaderValue::from_static("max-age=31536000"));
+        secure_cookies(h);
     }
     if matches!(area, Area::Dashboard | Area::Checkout | Area::CheckoutFrame) && !h.contains_key(header::CACHE_CONTROL) {
         h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     }
 }
 
-/// True when the request's `Origin` (or `Referer`) is the site URL's origin.
-pub fn same_origin(app: &App, headers: &HeaderMap) -> bool {
-    let site = match url::Url::parse(&app.config.site_url) {
-        Ok(u) => u.origin(),
-        Err(_) => return false,
-    };
-    let from = headers
-        .get(header::ORIGIN)
-        .or_else(|| headers.get(header::REFERER))
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| url::Url::parse(v).ok());
-    match from {
-        Some(u) => u.origin() == site || is_local_dev(app, &u),
-        None => false,
+/// Add `Secure` to each cookie of a response.
+fn secure_cookies(h: &mut HeaderMap) {
+    let cookies: Vec<HeaderValue> = h.get_all(header::SET_COOKIE).iter().cloned().collect();
+    h.remove(header::SET_COOKIE);
+    for cookie in cookies {
+        let secure = HeaderValue::from_bytes(&[cookie.as_bytes(), b"; Secure"].concat()).unwrap_or(cookie);
+        h.append(header::SET_COOKIE, secure);
     }
-}
-
-/// On testnet, a browser on localhost may use another port than the site URL (dev servers).
-fn is_local_dev(app: &App, u: &url::Url) -> bool {
-    !app.config.mode.is_mainnet()
-        && matches!(u.host_str(), Some("localhost") | Some("127.0.0.1"))
-        && matches!(
-            url::Url::parse(&app.config.site_url).ok().and_then(|s| s.host_str().map(str::to_string)).as_deref(),
-            Some("localhost") | Some("127.0.0.1")
-        )
 }
 
 #[cfg(test)]
@@ -247,5 +237,7 @@ mod tests {
         assert_eq!(area("/x/abc/status"), Area::CheckoutFrame);
         assert_eq!(area("/x/abc"), Area::Checkout);
         assert_eq!(area("/dashboard/login"), Area::Dashboard);
+        assert_eq!(area("/healthz"), Area::Health);
+        assert_eq!(area("/healthz/x"), Area::Other);
     }
 }

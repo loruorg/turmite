@@ -1,7 +1,7 @@
 use std::io::IsTerminal;
 
 use clap::{Parser, Subcommand};
-use turmite::{App, Config, Options, chains::registry, config::Role};
+use turmite::{App, Config, Options, chains::registry, config::Role, site::Site};
 
 #[derive(Parser)]
 #[command(name = "turmite", version, about = "Self-hosted crypto payment gateway")]
@@ -25,7 +25,8 @@ enum Command {
     Init(turmite::init::InitArgs),
     /// Run database migrations and exit.
     Migrate,
-    /// Print the link that creates the first (root) account. It works until an account exists.
+    /// Print the link that creates the first (root) account, or the setup code when the server has no public
+    /// address. It works until an account exists.
     SetupLink,
     /// Account tools.
     User {
@@ -129,10 +130,18 @@ async fn run(cli: Cli) -> turmite::Result<()> {
         Command::SetupLink => {
             let config = Config::from_env()?;
             let store = turmite::db::PgStore::connect(&config.database_url).await?;
+            let site_url = Site::load(&config, &store).await?.url();
             if store.user_count().await? > 0 {
-                return Err(turmite::Error::BadRequest(format!("an account exists; sign in at {}/dashboard", config.site_url)));
+                let at = site_url.map(|u| format!(" at {u}/dashboard")).unwrap_or_default();
+                return Err(turmite::Error::BadRequest(format!("an account exists; sign in{at}")));
             }
-            println!("{}", turmite::auth::setup_link(&config));
+            match site_url {
+                Some(url) => println!("{}", turmite::auth::setup_link(&config, &url)),
+                None => {
+                    eprintln!("This server has no public address yet. Open its dashboard on your network and enter this setup code:");
+                    println!("{}", turmite::auth::setup_code(&config));
+                }
+            }
             Ok(())
         }
         Command::User { command: UserCommand::ResetPassword { email } } => {
@@ -192,8 +201,11 @@ async fn run(cli: Cli) -> turmite::Result<()> {
             let app = App::start(config, Options { role: Some(role), demo, rates, ..Default::default() }).await?;
             if role.serves_http() && app.store.user_count().await? == 0 {
                 // Hosting panels show the log and give no shell, so the log has the link.
-                let link = turmite::auth::setup_link(&app.config);
-                tracing::info!("{}open {link} to create the first account", if demo { "demo mode: " } else { "no account yet: " });
+                let steps = turmite::auth::setup_steps(&app.config, app.site.url().as_deref());
+                tracing::info!("{}{steps} to create the first account", if demo { "demo mode: " } else { "no account yet: " });
+            }
+            if app.site.set_in_dashboard() {
+                tokio::spawn(turmite::site::follow(app.clone()));
             }
             if role.runs_worker() {
                 turmite::worker::spawn(app.clone());

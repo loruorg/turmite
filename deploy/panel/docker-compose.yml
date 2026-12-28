@@ -7,6 +7,8 @@
 #   TURMITE_HOT_PASSPHRASE   openssl rand -hex 24
 #   POSTGRES_PASSWORD        openssl rand -hex 24 (letters and digits only: it goes into a URL)
 #
+# Optional: TURMITE_SETUP_CODE, your own code for the setup page (16 characters or more).
+#
 # Send the domain to the service `api`, port 8080. Then open the link that `api` writes to its log: it makes
 # the first account. Back up the variables and the volumes `pgdata` and `secrets`.
 
@@ -54,6 +56,7 @@ services:
     environment:
       <<: *env
       TURMITE_TRUSTED_PROXIES: ${TURMITE_TRUSTED_PROXIES:-}
+      TURMITE_SETUP_CODE: ${TURMITE_SETUP_CODE:-}
     expose: ["8080"]
 
   # Watches the chains, sends webhooks, sweeps and payouts. It opens no port. On its first start it makes the

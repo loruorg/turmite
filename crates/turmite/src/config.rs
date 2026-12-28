@@ -73,11 +73,16 @@ pub struct Smtp {
     pub from: String,
 }
 
+const MIN_SETUP_CODE_LEN: usize = 16;
+
 #[derive(Clone, Debug)]
 pub struct Config {
     pub database_url: String,
     /// Public URL without a trailing slash, e.g. `https://pay.example.com` or `https://example.com/pay`.
-    pub site_url: String,
+    /// Without it, an admin sets the address in the dashboard. Read it from [`crate::site::Site`].
+    pub site_url: Option<String>,
+    /// Code that opens the setup page. Without it, the code comes from the secret.
+    pub setup_code: Option<String>,
     /// 32-byte server secret.
     pub secret: [u8; 32],
     pub mode: Mode,
@@ -95,7 +100,8 @@ impl Config {
     pub fn from_env() -> Result<Self> {
         let var = |k: &str| env::var(k).ok().filter(|v| !v.trim().is_empty());
         let database_url = var("TURMITE_DATABASE_URL").unwrap_or_else(|| "postgres://turmite:turmite@127.0.0.1:5433/turmite".to_string());
-        let site_url = normalize_site_url(&var("TURMITE_SITE_URL").unwrap_or_else(|| "http://localhost:8080".into()))?;
+        let site_url = var("TURMITE_SITE_URL").map(|v| normalize_site_url(&v)).transpose()?;
+        let setup_code = var("TURMITE_SETUP_CODE").map(|v| v.trim().to_string());
         let secret = match var("TURMITE_SECRET") {
             Some(hex) => parse_secret(&hex)?,
             None => return Err(Error::BadRequest("set TURMITE_SECRET (64 hex characters; `turmite init` writes one)".into())),
@@ -126,6 +132,7 @@ impl Config {
         let config = Self {
             database_url,
             site_url,
+            setup_code,
             secret,
             mode,
             listen,
@@ -150,33 +157,28 @@ impl Config {
         Ok(c)
     }
 
-    /// Mainnet needs an https site URL.
+    /// Mainnet needs an https site URL. A short setup code would be easy to guess.
     pub fn check(&self) -> Result<()> {
-        if self.mode.is_mainnet() && !self.site_url.starts_with("https://") {
+        if self.mode.is_mainnet() && self.site_url.as_deref().is_some_and(|u| !u.starts_with("https://")) {
             return Err(Error::BadRequest("mainnet needs an https:// TURMITE_SITE_URL".into()));
+        }
+        if self.setup_code.as_deref().is_some_and(|c| c.chars().count() < MIN_SETUP_CODE_LEN) {
+            return Err(Error::BadRequest(format!("TURMITE_SETUP_CODE must have {MIN_SETUP_CODE_LEN} characters or more")));
         }
         Ok(())
     }
 
     /// Path part of the site URL (`""` or `/pay`), never with a trailing slash.
     pub fn base_path(&self) -> &str {
-        site_path(&self.site_url)
-    }
-
-    /// Host of the site URL, lowercase, without the port.
-    pub fn site_host(&self) -> String {
-        url::Url::parse(&self.site_url).ok().and_then(|u| u.host_str().map(str::to_ascii_lowercase)).unwrap_or_default()
-    }
-
-    pub fn secure_cookies(&self) -> bool {
-        self.site_url.starts_with("https://")
+        self.site_url.as_deref().map(site_path).unwrap_or("")
     }
 
     /// A config for tests and `--demo`: fixed secret, given database.
     pub fn for_tests(database_url: &str, site_url: &str) -> Self {
         Self {
             database_url: database_url.into(),
-            site_url: normalize_site_url(site_url).unwrap_or_else(|_| site_url.into()),
+            site_url: Some(normalize_site_url(site_url).unwrap_or_else(|_| site_url.into())),
+            setup_code: None,
             secret: [7u8; 32],
             mode: Mode::Testnet,
             listen: "127.0.0.1:0".parse().unwrap(),
@@ -239,6 +241,20 @@ mod tests {
         assert_eq!(normalize_site_url("https://example.com/pay/").unwrap(), "https://example.com/pay");
         assert_eq!(normalize_site_url("http://localhost:8080/").unwrap(), "http://localhost:8080");
         assert!(normalize_site_url("ftp://x").is_err());
+    }
+
+    #[test]
+    fn check_refuses_unsafe_values() {
+        let mut c = Config::for_tests("postgres://x", "http://pay.example.com");
+        assert!(c.check().is_ok());
+        c.mode = Mode::Mainnet;
+        assert!(c.check().is_err(), "http on mainnet");
+        c.site_url = None;
+        assert!(c.check().is_ok(), "an admin sets the address in the dashboard");
+        c.setup_code = Some("short".into());
+        assert!(c.check().is_err());
+        c.setup_code = Some("a-long-setup-code".into());
+        assert!(c.check().is_ok());
     }
 
     #[test]

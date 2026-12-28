@@ -60,15 +60,29 @@ pub async fn verify_password(password: &str, hash: &str) -> bool {
     .unwrap_or(false)
 }
 
-/// The code that opens the setup page while no user exists. It comes from `TURMITE_SECRET`, so the
-/// server and `turmite setup-link` agree on it and nothing is stored.
-pub fn setup_code(sealer: &Sealer) -> String {
-    sealer.mac("setup-code", b"")[..32].to_string()
+/// The code that opens the setup page while no user exists: `TURMITE_SETUP_CODE`, else a code from
+/// `TURMITE_SECRET`. The server and `turmite setup-link` agree on it and nothing is stored.
+pub fn setup_code(config: &Config) -> String {
+    match &config.setup_code {
+        Some(code) => code.clone(),
+        None => Sealer::new(&config.secret).mac("setup-code", b"")[..32].to_string(),
+    }
 }
 
 /// The page that creates the root account, with its code.
-pub fn setup_link(config: &Config) -> String {
-    format!("{}/dashboard/setup?code={}", config.site_url, setup_code(&Sealer::new(&config.secret)))
+pub fn setup_link(config: &Config, site_url: &str) -> String {
+    let code: String = url::form_urlencoded::byte_serialize(setup_code(config).as_bytes()).collect();
+    format!("{site_url}/dashboard/setup?code={code}")
+}
+
+/// How to create the first account, for the log. It shows only a code that the operator did not choose.
+pub fn setup_steps(config: &Config, site_url: Option<&str>) -> String {
+    let page = site_url.map_or("the dashboard".to_string(), |u| format!("{u}/dashboard/setup"));
+    match (&config.setup_code, site_url) {
+        (Some(_), _) => format!("open {page} and enter the value of TURMITE_SETUP_CODE"),
+        (None, Some(url)) => format!("open {}", setup_link(config, url)),
+        (None, None) => format!("open {page} and enter the setup code {}", setup_code(config)),
+    }
 }
 
 /// Check a two-factor code of a user who has two-factor on. A code works once. Five wrong codes lock

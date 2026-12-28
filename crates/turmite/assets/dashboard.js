@@ -1,9 +1,24 @@
 // Optional: copy buttons and confirm prompts. Every page works without this file.
+
+// Browsers give the clipboard API to HTTPS pages only. A dashboard on a local network can use plain HTTP.
+const copyText = async (text) => {
+  if (navigator.clipboard) return navigator.clipboard.writeText(text);
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.readOnly = true;
+  field.className = "sr";
+  document.body.append(field);
+  field.select();
+  const copied = document.execCommand("copy");
+  field.remove();
+  if (!copied) throw new Error("The browser refused to copy.");
+};
+
 document.addEventListener("click", (e) => {
   const copy = e.target.closest("[data-copy]");
   if (copy) {
     e.preventDefault();
-    navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(() => {
+    copyText(copy.getAttribute("data-copy")).then(() => {
       const label = copy.textContent;
       copy.textContent = "Copied";
       copy.classList.add("copied");

@@ -54,7 +54,7 @@
   <main class="main">
     {% if shell.demo %}<div class="banner banner-demo">Demo mode. Chains are simulated and no real funds move.</div>{% endif %}
     {% for b in shell.updates %}<div class="banner{% if b.bad %} banner-bad{% endif %}"{% if b.bad %} role="alert"{% endif %}><span>{{ b.text }}</span> <a href="{{ shell.base }}{{ b.href }}">{{ b.link }}</a>{% if b.dismiss %}<form class="inline" method="post" action="{{ shell.base }}/dashboard/admin/updates/dismiss"><button class="link" type="submit">Dismiss</button></form>{% endif %}</div>{% endfor %}
-    {% for n in shell.notices %}<div class="banner"><span>{{ n }}</span> <a href="{{ shell.base }}/dashboard/account">Account</a></div>{% endfor %}
+    {% for n in shell.notices %}<div class="banner"><span>{{ n.text }}</span> <a href="{{ n.href }}">{{ n.link }}</a></div>{% endfor %}
     <div class="content">
       {% if let Some(f) = shell.flash %}<p class="flash flash-{{ f.kind }}" role="{% if f.kind == "error" %}alert{% else %}status{% endif %}">{{ f.text }}</p>{% endif %}
       {% block content %}{% endblock %}

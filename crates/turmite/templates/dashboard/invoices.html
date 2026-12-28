@@ -25,7 +25,7 @@
 <section class="card">
   {% if rows.is_empty() %}<div class="empty"><h2>No invoices yet</h2></div>{% else %}
   <div class="table-wrap" tabindex="0"><table><thead><tr><th>Invoice</th><th>Description</th><th class="num">Amount</th><th>Created</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
-  {% for r in rows %}<tr><td class="mono">{{ r.id }}</td><td class="truncate">{{ r.order }}</td><td class="num">{{ r.price }}</td><td class="dim">{{ r.created }}</td><td class="num">{% if r.expired %}<span class="badge badge-bad">Expired</span>{% else %}<a class="btn btn-sm btn-2" href="{{ r.url }}" target="_blank" rel="noopener">Open</a>{% endif %}</td></tr>{% endfor %}
+  {% for r in rows %}<tr><td class="mono">{{ r.id }}</td><td class="truncate">{{ r.order }}</td><td class="num">{{ r.price }}</td><td class="dim">{{ r.created }}</td><td class="num">{% if r.expired %}<span class="badge badge-bad">Expired</span>{% else if !r.url.is_empty() %}<a class="btn btn-sm btn-2" href="{{ r.url }}" target="_blank" rel="noopener">Open</a>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div>{% endif %}
 </section>
 {% endblock %}

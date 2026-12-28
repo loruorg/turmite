@@ -165,7 +165,7 @@ async fn detail(State(app): State<App>, p: Proj, Path((_pid, id)): Path<(i64, i6
             status_class: status_class(pay.status.as_str()),
             fields,
             address_href: net.address_url(&pay.pay_address).unwrap_or_default(),
-            checkout_url: crate::http::payment_url(&app, domain.as_deref(), &pay.token),
+            checkout_url: crate::http::payment_url(&app, domain.as_deref(), &pay.token).unwrap_or_default(),
             txs: txs.iter().map(|t| line(&t.txid, t.amount, t.confirmations, t.seen_at)).collect(),
             // Bitcoin and Monero deposits land in the merchant's wallet: nothing is swept.
             sweeps: if matches!(net.family.as_str(), "bitcoin" | "monero") {
@@ -293,7 +293,7 @@ async fn invoices_view(app: &App, p: &Proj, new_url: String) -> DashResult {
         .into_iter()
         .map(|i| InvoiceLine {
             id: i.invoice_id,
-            url: crate::http::invoice_url(app, domain.as_deref(), &i.token),
+            url: crate::http::invoice_url(app, domain.as_deref(), &i.token).unwrap_or_default(),
             order: i.order_description.clone().or(i.order_id.clone()).unwrap_or_default(),
             price: fmt_fiat(i.price_amount, &i.price_currency),
             created: ago(i.created_at),
@@ -338,5 +338,5 @@ async fn create_invoice(State(app): State<App>, p: Proj, Form(f): Form<InvoiceFo
     };
     p.audit(&app, "invoice.create", "invoice", Some(&inv.invoice_id.to_string()), serde_json::json!({})).await;
     let domain = app.store.checkout_domain(p.project.project_id).await?;
-    invoices_view(&app, &p, crate::http::invoice_url(&app, domain.as_deref(), &inv.token)).await
+    invoices_view(&app, &p, crate::http::invoice_url(&app, domain.as_deref(), &inv.token).unwrap_or_default()).await
 }

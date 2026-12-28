@@ -1,0 +1,24 @@
+{% extends "dashboard/base.html" %}
+{% block content %}
+<header class="page-head"><div><h1>Public address</h1><p>Customers pay at this address, and your shop calls the API there.</p></div></header>
+
+<section class="card">
+  {% if editable %}
+  <form class="card-pad form" method="post" action="{{ shell.base }}/dashboard/admin/address">
+    <ol class="steps-plain">
+      <li>Point a domain to this server with HTTPS. At home, a tunnel does this without an open port in your router.</li>
+      <li>Let the tunnel or proxy send the domain to the port of Turmite and keep the <code>Host</code> header.</li>
+      <li>Save the address here.</li>
+    </ol>
+    <div class="field"><label for="address">Address</label><input id="address" class="mono" name="address" value="{{ address }}" placeholder="https://pay.example.com" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" required>{% if !address.is_empty() %}<span class="hint">If you change it, payment links that you already sent stop working.</span>{% endif %}</div>
+    <div class="field field-sm"><label for="totp">Two-factor code</label><input id="totp" class="mono" name="totp" inputmode="numeric" autocomplete="one-time-code"></div>
+    <div><button class="btn" type="submit">Save</button></div>
+  </form>
+  {% else %}
+  <dl class="kv">
+    <dt>Address</dt><dd class="mono">{{ address }}</dd>
+    <dt>Set by</dt><dd><code>TURMITE_SITE_URL</code> on the server</dd>
+  </dl>
+  {% endif %}
+</section>
+{% endblock %}

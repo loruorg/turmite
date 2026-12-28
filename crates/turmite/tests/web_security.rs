@@ -24,7 +24,7 @@ fn setup_form(code: &str) -> [(&str, &str); 4] {
 
 async fn root(t: &TestApp) -> Client {
     let c = browser();
-    let code = turmite::auth::setup_code(&t.app.sealer);
+    let code = turmite::auth::setup_code(&t.app.config);
     assert_eq!(location(&post(t, &c, "/dashboard/setup", &setup_form(&code)).await), "/dashboard");
     c
 }
@@ -36,7 +36,7 @@ async fn setup_needs_the_code() {
     // Without the code there is no form, only the way to get the link.
     let html = c.get(t.url("/dashboard/setup")).send().await.unwrap().text().await.unwrap();
     assert!(html.contains("turmite setup-link") && !html.contains("name=\"password\""), "{html}");
-    let code = turmite::auth::setup_code(&t.app.sealer);
+    let code = turmite::auth::setup_code(&t.app.config);
     assert!(!html.contains(&code));
     for wrong in ["", "wrong", &code[..31]] {
         let r = post(&t, &c, "/dashboard/setup", &setup_form(wrong)).await;
@@ -46,7 +46,7 @@ async fn setup_needs_the_code() {
     assert_eq!(t.app.store.user_count().await.unwrap(), 0);
 
     // The link opens the form, and a mistake in the form keeps the code.
-    let link = turmite::auth::setup_link(&t.app.config);
+    let link = turmite::auth::setup_link(&t.app.config, &t.base);
     assert_eq!(link, format!("{}/dashboard/setup?code={code}", t.base));
     let html = c.get(&link).send().await.unwrap().text().await.unwrap();
     assert!(html.contains("name=\"password\"") && html.contains(&code));
@@ -63,7 +63,7 @@ async fn setup_needs_the_code() {
 #[tokio::test]
 async fn wrong_setup_codes_are_limited_per_address() {
     let t = common::start(Default::default()).await;
-    let code = turmite::auth::setup_code(&t.app.sealer);
+    let code = turmite::auth::setup_code(&t.app.config);
     let get =
         |ip: &'static str, code: String| t.client.get(t.url(&format!("/dashboard/setup?code={code}"))).header("x-forwarded-for", ip).send();
     for _ in 0..10 {

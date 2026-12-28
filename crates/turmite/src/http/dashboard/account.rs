@@ -42,7 +42,8 @@ async fn account(State(app): State<App>, user: User) -> DashResult {
     let (pending, qr, key) = match (&u.totp_secret, u.totp_enabled) {
         (Some(sealed), false) => {
             let secret = app.sealer.open("totp", sealed)?;
-            let uri = totp::otpauth_uri(&secret, &format!("Turmite {}", app.config.site_host()), &u.email);
+            let issuer = app.site.host().map_or("Turmite".to_string(), |host| format!("Turmite {host}"));
+            let uri = totp::otpauth_uri(&secret, &issuer, &u.email);
             (true, qr_svg(&uri), totp::base32(&secret))
         }
         _ => (false, String::new(), String::new()),

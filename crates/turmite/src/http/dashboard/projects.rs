@@ -103,7 +103,7 @@ async fn overview(State(app): State<App>, p: Proj) -> DashResult {
     let wallets = app.store.project_wallets(pid).await?;
     let keys = app.store.list_api_keys(pid).await?;
     let hooks = app.store.list_webhook_endpoints(pid).await?;
-    let steps = vec![
+    let mut steps = vec![
         Step { done: p.user.user.totp_enabled, label: "Turn on two-factor authentication", href: app.path("/dashboard/account") },
         Step {
             done: wallets.iter().any(|w| w.is_enabled),
@@ -113,6 +113,10 @@ async fn overview(State(app): State<App>, p: Proj) -> DashResult {
         Step { done: keys.iter().any(|k| k.revoked_at.is_none()), label: "Create an API key for your shop", href: format!("{base}/keys") },
         Step { done: !hooks.is_empty(), label: "Add a webhook endpoint", href: format!("{base}/webhooks") },
     ];
+    if p.user.is_admin() && app.site.set_in_dashboard() && app.config.mode.is_mainnet() {
+        let href = app.path("/dashboard/admin/address");
+        steps.insert(1, Step { done: app.site.saved().is_some(), label: "Set the public address of this server", href });
+    }
     let setup_done = steps.iter().all(|s| s.done);
     let (rows, _) = app.store.list_payments(pid, &PaymentFilter::default(), Page::new(6, 0)).await?;
     let recent = payment_lines(&app, &rows, &base).await?;
@@ -361,7 +365,7 @@ async fn keys_view(app: &App, p: &Proj, new_key: String) -> DashResult {
             new_key,
             can_create: p.role >= ProjectRole::Admin,
             can_revoke: p.role >= ProjectRole::Developer,
-            api_base: app.config.site_url.clone(),
+            api_base: app.site.url().unwrap_or_default(),
         },
     ))
 }

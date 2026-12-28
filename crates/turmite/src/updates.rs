@@ -334,7 +334,7 @@ async fn notify(app: &App, state: &mut UpdateState) {
     for a in due {
         let subject = format!("Turmite security advisory {} ({})", a.id, a.severity);
         let body = format!(
-            "A security advisory affects the Turmite server at {site}.\n\n\
+            "A security advisory affects your Turmite server{site}.\n\n\
              {id}: {summary}\n\
              Severity: {severity}\n\
              Affected versions: {ranges}\n\
@@ -343,7 +343,7 @@ async fn notify(app: &App, state: &mut UpdateState) {
              This server runs Turmite {cur}. Upgrade on the server with:\n\
              {cmd}\n\n\
              Admins of this server get this email once per advisory.\n",
-            site = app.config.site_url,
+            site = app.site.url().map(|u| format!(" at {u}")).unwrap_or_default(),
             id = a.id,
             summary = a.summary,
             severity = a.severity,

@@ -18,6 +18,7 @@ use crate::{
     identity,
     mail::Mailer,
     rates::{RateProvider, default_rate_provider},
+    site::Site,
 };
 
 /// Logged at start by a worker without `TURMITE_HOT_IDENTITY_FILE`.
@@ -29,6 +30,8 @@ pub struct App(Arc<Inner>);
 
 pub struct Inner {
     pub config: Config,
+    /// The public address.
+    pub site: Site,
     pub store: PgStore,
     pub rates: Arc<dyn RateProvider>,
     pub events: EventBus,
@@ -75,6 +78,7 @@ impl App {
         let role = opts.role.unwrap_or(Role::All);
         let store = PgStore::connect(&config.database_url).await?;
         store.seed_catalog(config.mode).await?;
+        let site = Site::load(&config, &store).await?;
         let sealer = Sealer::new(&config.secret);
         let mailer = Mailer::new(config.smtp.as_ref(), config.mode)?;
 
@@ -133,6 +137,7 @@ impl App {
             fixed_drivers,
             health,
             config,
+            site,
             store,
             sealer,
             mailer,
@@ -188,11 +193,6 @@ impl App {
             return Ok(Some(r));
         }
         identity::published_recipient(&self.store, &self.sealer).await
-    }
-
-    /// Absolute URL of a path under the site URL.
-    pub fn url(&self, path: &str) -> String {
-        format!("{}{}", self.config.site_url, path)
     }
 
     /// Absolute path (for links and redirects) of a path under the site URL.

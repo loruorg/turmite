@@ -284,9 +284,10 @@ async fn domain_page(State(app): State<App>, p: Proj) -> DashResult {
             shell,
             pid,
             tab: "domain",
-            example: crate::http::payment_url(&app, Some(if domain.is_empty() { "pay.example.com" } else { &domain }), "…"),
+            example: crate::http::payment_url(&app, Some(if domain.is_empty() { "pay.example.com" } else { &domain }), "…")
+                .unwrap_or_default(),
             domain,
-            site_host: app.config.site_host(),
+            site_host: app.site.host().unwrap_or_default(),
             is_admin: p.user.is_admin(),
         },
     ))
@@ -313,7 +314,7 @@ async fn save_domain(State(app): State<App>, p: Proj, Form(f): Form<DomainForm>)
         if !branding::valid_host(d) {
             return Ok(err_redirect(&app, &back, "Enter a host name, for example pay.example.com."));
         }
-        if *d == app.config.site_host() {
+        if Some(d) == app.site.host().as_ref() {
             return Ok(err_redirect(&app, &back, "The checkout domain must differ from the site host."));
         }
     }

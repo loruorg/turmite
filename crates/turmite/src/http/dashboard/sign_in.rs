@@ -9,7 +9,7 @@ use axum::{
 use chrono::{Duration, Utc};
 use serde::Deserialize;
 
-use super::{DashResult, SESSION_IDLE_HOURS, User, read_cookie, render, session_cookie};
+use super::{DashResult, SESSION_IDLE_HOURS, User, cookie_path, read_cookie, render, session_cookie};
 use crate::{
     app::App,
     auth,
@@ -38,6 +38,8 @@ struct AuthPage {
     email: String,
     /// The setup code, sent with the setup form.
     setup_code: String,
+    /// The operator chose the setup code with `TURMITE_SETUP_CODE`.
+    chosen_code: bool,
     testnet: bool,
 }
 
@@ -47,7 +49,8 @@ fn auth_page(app: &App, mode: &'static str, error: &str, email: &str) -> Respons
         mode,
         error: error.to_string(),
         email: email.to_string(),
-        setup_code: if mode == "setup" { auth::setup_code(&app.sealer) } else { String::new() },
+        setup_code: if mode == "setup" { auth::setup_code(&app.config) } else { String::new() },
+        chosen_code: app.config.setup_code.is_some(),
         testnet: !app.config.mode.is_mainnet(),
     })
 }
@@ -68,7 +71,7 @@ fn check_setup_code(app: &App, ip: &ClientIp, code: &str) -> Result<(), Box<Resp
     if code.is_empty() {
         return refuse(StatusCode::OK, "");
     }
-    if !crate::crypto::ct_eq(code.as_bytes(), auth::setup_code(&app.sealer).as_bytes()) {
+    if !crate::crypto::ct_eq(code.as_bytes(), auth::setup_code(&app.config).as_bytes()) {
         app.limits.setup.hit(&key);
         return refuse(StatusCode::FORBIDDEN, "This setup code is wrong.");
     }
@@ -191,10 +194,9 @@ fn pending_value(app: &App, user: &UserRow, exp: i64) -> String {
 fn pending_cookie(app: &App, user: &UserRow, max_age: i64) -> HeaderValue {
     let exp = Utc::now().timestamp() + max_age;
     let value = format!(
-        "{PENDING_COOKIE}={}; Path={}; Max-Age={max_age}; HttpOnly; SameSite=Strict{}",
+        "{PENDING_COOKIE}={}; Path={}; Max-Age={max_age}; HttpOnly; SameSite=Strict",
         pending_value(app, user, exp),
-        if app.config.base_path().is_empty() { "/" } else { app.config.base_path() },
-        if app.config.secure_cookies() { "; Secure" } else { "" }
+        cookie_path(app)
     );
     HeaderValue::from_str(&value).expect("ascii")
 }

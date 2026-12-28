@@ -43,6 +43,8 @@ pub struct TestOptions {
     pub demo: bool,
     /// Exchange API base (a stub).
     pub exchange_base: Option<String>,
+    /// Changes the configuration before the start.
+    pub configure: fn(&mut Config),
 }
 
 impl Default for TestOptions {
@@ -53,6 +55,7 @@ impl Default for TestOptions {
             with_hot_identity: true,
             demo: false,
             exchange_base: None,
+            configure: |_| {},
         }
     }
 }
@@ -63,7 +66,8 @@ pub async fn start(opts: TestOptions) -> TestApp {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr: SocketAddr = listener.local_addr().unwrap();
     let base = format!("http://{addr}");
-    let config = Config::for_tests(&db_url, &base);
+    let mut config = Config::for_tests(&db_url, &base);
+    (opts.configure)(&mut config);
     let app = App::start(
         config,
         Options {

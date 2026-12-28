@@ -8,7 +8,7 @@
     {% if !domain.is_empty() %}<span class="badge badge-ok">{{ domain }}</span>{% endif %}</div>
   <form class="card-pad form" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/settings/domain">
     <fieldset {% if !is_admin %}disabled{% endif %} class="form">
-    <div class="field"><label for="dm">Host name</label><input id="dm" class="mono" name="domain" value="{{ domain }}" placeholder="pay.shop.example"><span class="hint">Leave empty to use the site host, <code>{{ site_host }}</code>. Links look like <code>{{ example }}</code>.</span></div>
+    <div class="field"><label for="dm">Host name</label><input id="dm" class="mono" name="domain" value="{{ domain }}" placeholder="pay.shop.example"><span class="hint">{% if site_host.is_empty() %}Without it, the project uses the public address of the server.{% else %}Leave empty to use the site host, <code>{{ site_host }}</code>.{% endif %} Links look like <code>{{ example }}</code>.</span></div>
     <ol class="steps-plain">
       <li>Point a DNS record for the host name to this server.</li>
       <li>Add the host name to your reverse proxy so it gets a TLS certificate. With the bundled Caddy, add it to <code>TURMITE_CADDY_ADDRESS</code> in <code>.env</code> after a comma, then run <code>docker compose up -d</code>.</li>

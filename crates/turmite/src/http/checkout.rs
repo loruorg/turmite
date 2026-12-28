@@ -244,7 +244,7 @@ type PageResult = Result<Response, PageError>;
 
 /// On a checkout domain, show only the pages of its own project.
 async fn check_host(app: &App, headers: &HeaderMap, project_id: i64) -> Result<(), Error> {
-    match crate::http::checkout_domain_project(app, headers).await? {
+    match crate::http::hosts::checkout_domain_project(app, headers).await? {
         Some(pid) if pid != project_id => Err(Error::NotFound),
         _ => Ok(()),
     }

@@ -18,8 +18,12 @@
       <p>This account can do everything on this server. Turn on two-factor authentication right after.</p>
     {% else if mode == "setup-code" %}
       <h1>Set up this server</h1>
+      {% if chosen_code %}
+      <p>Enter the setup code of this server. An app store shows it as the password of the app. On your own server, it is the value of <code>TURMITE_SETUP_CODE</code>.</p>
+      {% else %}
       <p>Open the setup link of this server, or enter the code from it. On the server, this command in the <code>api</code> container prints the link:</p>
       <pre class="cmd"><code>turmite setup-link</code></pre>
+      {% endif %}
     {% else if mode == "code" %}
       <h1>Two-factor code</h1>
       <p>Enter the 6-digit code from your authenticator app.</p>

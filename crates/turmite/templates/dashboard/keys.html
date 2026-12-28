@@ -1,6 +1,6 @@
 {% extends "dashboard/base.html" %}
 {% block content %}
-<header class="page-head"><div><h1>API keys</h1><p>Your shop's server sends a key in the <code>x-api-key</code> header. Base URL: <code>{{ api_base }}</code></p></div></header>
+<header class="page-head"><div><h1>API keys</h1><p>Your shop's server sends a key in the <code>x-api-key</code> header.{% if !api_base.is_empty() %} Base URL: <code>{{ api_base }}</code>{% endif %}</p></div></header>
 
 {% if !new_key.is_empty() %}
 <section class="card card-pad">

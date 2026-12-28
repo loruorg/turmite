@@ -54,7 +54,7 @@ pub fn page_for(app: &App, area: Area, here: &str, resp: &Response) -> Option<Re
         }
         _ if is_html(resp) => return None,
         Area::Checkout | Area::CheckoutFrame => PageError::from(error_for(status)).into_response(),
-        Area::Dashboard | Area::Other => dashboard::DashError(error_for(status)).into_response(),
+        Area::Dashboard | Area::Health | Area::Other => dashboard::DashError(error_for(status)).into_response(),
     };
     *page.status_mut() = status;
     for name in [header::ALLOW, header::RETRY_AFTER] {

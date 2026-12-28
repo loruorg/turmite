@@ -96,6 +96,8 @@ const ROUTES: &[(&str, &str, Min, &str)] = &[
     ("POST", "/admin/users/{uid}/role", Root, "role=member"),
     ("POST", "/admin/users/{uid}/disable", Admin, "disabled=0"),
     ("POST", "/admin/users/{uid}/reset-2fa", Root, "totp="),
+    ("GET", "/admin/address", Admin, ""),
+    ("POST", "/admin/address", Admin, "address=x"),
     ("GET", "/admin/networks", Admin, ""),
     ("POST", "/admin/networks/{nid}", Admin, "confirmations=3&enabled=1"),
     ("POST", "/admin/networks/{nid}/nodes", Admin, "url=http://127.0.0.1:9"),

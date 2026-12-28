@@ -3,7 +3,7 @@
 <div class="crumbs"><a href="{{ shell.base }}/dashboard/p/{{ pid }}/payments">Payments</a> / {{ id }}</div>
 <header class="page-head">
   <div><h1 class="mono-title">Payment {{ id }}</h1><p><span class="badge {{ status_class }}">{{ status_label }}</span></p></div>
-  <div class="actions"><a class="btn btn-2" href="{{ checkout_url }}" target="_blank" rel="noopener">Open checkout</a></div>
+  <div class="actions">{% if !checkout_url.is_empty() %}<a class="btn btn-2" href="{{ checkout_url }}" target="_blank" rel="noopener">Open checkout</a>{% endif %}</div>
 </header>
 
 <section class="card">

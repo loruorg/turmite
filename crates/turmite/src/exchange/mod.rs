@@ -229,7 +229,8 @@ pub async fn start_trade(
     // The checkout domain is public by definition; the site URL can be private (a dashboard
     // on a tailnet name). The hook works on both hosts.
     let domain = app.store.checkout_domain(p.project_id).await?;
-    let webhook = format!("{}/x/hook/{hook_secret}", crate::http::checkout_base(app, domain.as_deref()));
+    let base = crate::http::checkout_base(app, domain.as_deref()).ok_or_else(crate::site::no_address)?;
+    let webhook = format!("{base}/x/hook/{hook_secret}");
     let trade = client
         .new_trade(&trocador::TradeRequest {
             rate: &rate,

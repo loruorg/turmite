@@ -26,7 +26,7 @@ async fn setup_root(t: &common::TestApp) -> Client {
         t,
         "/dashboard/setup",
         &[
-            ("code", &turmite::auth::setup_code(&t.app.sealer)),
+            ("code", &turmite::auth::setup_code(&t.app.config)),
             ("email", "root@example.com"),
             ("password", "a very long password"),
             ("password2", "a very long password"),
