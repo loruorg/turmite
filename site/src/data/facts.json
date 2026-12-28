@@ -2,6 +2,7 @@
   "product": {
     "name": "Turmite",
     "url": "https://turmite.com",
+    "onion": "http://turmitegm4ggyhbnir7oyau7n75i3cgvfliy44c4jzguyhbmos6shayd.onion",
     "oneLiner": "Turmite is a free, MIT-licensed, self-hosted crypto payment gateway for shops and developers.",
     "description": "Turmite is a crypto payment gateway that you run on your own server. Customers pay in Bitcoin, Monero, USDT, USDC and other coins on nine networks, to addresses that your keys control. Your shop gets a signed webhook at each status change. There is no hosted service, no fee and no account.",
     "category": "Self-hosted crypto payment gateway",

@@ -25,6 +25,10 @@ const path = '/privacy/';
       theme stays in your browser.
     </p>
     <p>Cloudflare delivers the website and processes your IP address to do so. If you send us an email, we keep it to answer you.</p>
+    <p>
+      With Tor Browser, you can open the website at <a class="onion" href={product.onion}>{product.onion.replace('http://', '')}</a>.
+      There we count no visits and keep no log, and Cloudflare does not see you.
+    </p>
   </section>
   <section aria-labelledby="server">
     <h2 id="server">Your Turmite server</h2>
@@ -34,8 +38,19 @@ const path = '/privacy/';
       check off under Server, Updates.
     </p>
     <p>
-      The person who runs a server decides what it stores about customers and for how long. If you paid a shop that uses
-      Turmite, ask that shop about your data. We do not have it.
+      So we have no data about your payments or your customers, and nothing to give to other companies or to authorities.
+    </p>
+  </section>
+  <section aria-labelledby="payers">
+    <h2 id="payers">People who pay</h2>
+    <p>
+      A Turmite server stores the payment: the amount, the coin, the addresses, the transactions, and the order number and
+      description that the shop sends. For a swap from another coin, it also stores the refund address that the customer
+      enters. It does not store the IP address or the browser of a customer, and the checkout sets no cookies.
+    </p>
+    <p>
+      The shop decides how long it keeps this and what else it asks for. A proxy in front of the server can keep its own
+      logs. If you paid a shop that uses Turmite, ask that shop about your data.
     </p>
   </section>
   <section aria-labelledby="contact">
@@ -43,3 +58,9 @@ const path = '/privacy/';
     <p><a href={`mailto:${product.email}`}>{product.email}</a></p>
   </section>
 </Page>
+
+<style>
+  .onion {
+    overflow-wrap: anywhere;
+  }
+</style>
