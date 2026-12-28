@@ -1,0 +1,96 @@
+# Bitcoin and Monero nodes for the stack in docker-compose.yml, on the same server. No port is open to the
+# internet or to the host: only Turmite reaches them, through the network of its stack.
+#
+#   TURMITE_NETWORK         the network of the Turmite stack: `docker network ls | grep _default`
+#   BITCOIN_RPC_PASSWORD    openssl rand -hex 24
+#
+# Then add these nodes in the dashboard, under Server, Networks:
+#   Bitcoin   http://turmite:BITCOIN_RPC_PASSWORD@bitcoind:8332
+#   Monero    http://monero-wallet-rpc:18083, then http://monero-wallet-rpc-public:18083
+#
+# The first sync takes a day or more. Bitcoin takes no payments until then. Monero works at once: until monerod
+# is in step, Turmite reads the second wallet RPC, which uses a public node. That node sees your IP address.
+# Turmite 0.3.1 or later is necessary: earlier versions use a node that is still syncing.
+# Disk: about 120 GB for Bitcoin and 120 GB for Monero.
+
+services:
+  bitcoind:
+    image: bitcoin/bitcoin:31.1
+    restart: unless-stopped
+    stop_grace_period: 5m
+    # 100 GB of blocks: enough to scan the last months again for a wallet that you add later.
+    command:
+      - -server=1
+      - -prune=100000
+      - -dbcache=4096
+      - -par=4
+      - -maxmempool=200
+      - -listen=0
+      - -rpcbind=0.0.0.0
+      - -rpcallowip=0.0.0.0/0
+      - -rpcuser=turmite
+      - -rpcpassword=${BITCOIN_RPC_PASSWORD:?set BITCOIN_RPC_PASSWORD}
+    volumes: [bitcoin:/home/bitcoin/.bitcoin]
+    cpus: 4
+    cpu_shares: 256
+    mem_limit: 10g
+    networks: [turmite, out]
+
+  monerod:
+    image: ghcr.io/sethforprivacy/simple-monerod:v0.18.5.5
+    restart: unless-stopped
+    stop_grace_period: 5m
+    command:
+      - --prune-blockchain
+      - --sync-pruned-blocks
+      - --no-igd
+      - --hide-my-port
+      - --in-peers=0
+      - --out-peers=24
+      - --max-concurrency=4
+      - --rpc-bind-ip=0.0.0.0
+      - --rpc-bind-port=18081
+      - --confirm-external-bind
+      - --disable-rpc-ban
+    volumes: [monero:/home/monero]
+    cpus: 4
+    cpu_shares: 256
+    mem_limit: 10g
+    networks: [turmite, out]
+
+  # The wallet files are view-only: they can see the payments and cannot spend them.
+  monero-wallet-rpc: &wallet-rpc
+    image: ghcr.io/sethforprivacy/simple-monero-wallet-rpc:v0.18.5.4
+    restart: unless-stopped
+    environment:
+      RPC_EXPOSE_UNAUTHENTICATED: "1"
+    command:
+      - --daemon-address=monerod:18081
+      - --trusted-daemon
+      - --rpc-bind-port=18083
+      - --disable-rpc-login
+      - --wallet-dir=/home/monero/wallet
+    volumes: [monero-wallets:/home/monero/wallet]
+    networks: [turmite, out]
+
+  monero-wallet-rpc-public:
+    <<: *wallet-rpc
+    command:
+      - --daemon-address=https://node.sethforprivacy.com:443
+      - --untrusted-daemon
+      - --rpc-bind-port=18083
+      - --disable-rpc-login
+      - --wallet-dir=/home/monero/wallet
+    volumes: [monero-wallets-public:/home/monero/wallet]
+
+networks:
+  turmite:
+    external: true
+    name: ${TURMITE_NETWORK:?set TURMITE_NETWORK}
+  out:
+
+volumes:
+  bitcoin:
+  monero:
+  monero-wallets:
+  monero-wallets-public:

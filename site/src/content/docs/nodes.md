@@ -69,6 +69,8 @@ A node of the wrong network does not connect.
 | Tron | The genesis block (block 0) must be mainnet on a mainnet install. A testnet install accepts Nile, Shasta and a local chain, but not mainnet |
 | TON | The masterchain zerostate must be mainnet on a mainnet install. A testnet install accepts the public testnet and a local chain, but not mainnet |
 
+A Bitcoin or Monero node in its first sync does not connect either. The table shows the block that it reached. When it is in step, Turmite connects it without a restart.
+
 ## Failover
 
 The order of the nodes is the order in which you added them.

@@ -20,6 +20,14 @@ An EVM node must allow `eth_getLogs` and keep the state of the last 64 blocks or
 
 Run your own chain nodes on another machine than Turmite. They need much more disk, memory and CPU.
 
+## Bitcoin and Monero with a panel
+
+For an install from the panel Compose file, [`deploy/panel/nodes.yml`](https://github.com/loruorg/turmite/blob/main/deploy/panel/nodes.yml) runs Bitcoin Core and Monero next to it. No port is open. You set two variables: the network of the Turmite stack and an RPC password. The comments in the file show the URLs for the dashboard.
+
+- Disk: about 120 GB for each chain. Both are pruned.
+- The first sync takes a day or more. Bitcoin takes no payments until then.
+- Monero works at once. Until your `monerod` is in step, Turmite uses a second wallet RPC with a public node.
+
 ## How many requests Turmite sends
 
 Turmite checks an open payment every 5 seconds. After it is paid, it checks it every 5 minutes until one day after the payment window. Each check takes 1 to 4 requests. A payment that is paid in a few minutes uses about 1000 requests in total.
