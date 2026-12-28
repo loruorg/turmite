@@ -23,7 +23,18 @@ pub trait RateProvider: Send + Sync {
     async fn price(&self, coingecko_id: &str, vs_currency: &str) -> Result<Decimal>;
 }
 
-/// Amount of the asset that is worth `amount` of `from_currency`, rounded up to `decimals`.
+/// Decimals of an amount that a customer must copy. The last one is worth at most 0.0001 of the price currency:
+/// 0.0120701 ETH in place of 0.012070016325264131 ETH.
+fn useful_decimals(price: Decimal, decimals: u32) -> u32 {
+    let (mut step, mut n) = (price, 0);
+    while n < decimals.min(8) && step > Decimal::new(1, 4) {
+        step /= Decimal::TEN;
+        n += 1;
+    }
+    n
+}
+
+/// Amount of the asset that is worth `amount` of `from_currency`, rounded up. The asset has `decimals`.
 pub async fn estimate(
     provider: &dyn RateProvider,
     amount: Decimal,
@@ -35,7 +46,7 @@ pub async fn estimate(
     if price <= Decimal::ZERO {
         return Err(Error::Rate(format!("no price for {coingecko_id}")));
     }
-    let out = (amount / price).round_dp_with_strategy(decimals.min(18), RoundingStrategy::AwayFromZero);
+    let out = (amount / price).round_dp_with_strategy(useful_decimals(price, decimals), RoundingStrategy::AwayFromZero);
     Ok((out, price))
 }
 
@@ -250,6 +261,18 @@ impl RateProvider for FixedRateProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_amount_has_only_the_decimals_that_matter() {
+        let d = |price: &str, decimals| useful_decimals(price.parse().unwrap(), decimals);
+        assert_eq!(d("1574.15", 18), 8, "ETH");
+        assert_eq!(d("0.0558", 18), 3, "POL");
+        assert_eq!(d("0.28626", 6), 4, "TRX");
+        assert_eq!(d("65000", 8), 8, "BTC keeps each satoshi");
+        assert_eq!((d("1", 6), d("0.92", 18)), (4, 4), "USDT in USD and in EUR");
+        assert_eq!(d("0.00001", 9), 0);
+        assert_eq!(d("150", 2), 2, "never more than the asset has");
+    }
 
     #[tokio::test]
     async fn estimate_rounds_up() {

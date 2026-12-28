@@ -17,7 +17,8 @@
 <footer class="foot">
   {% if look.has_support() %}
   <p class="help">Help:
-    {% if !look.support_email.is_empty() %}<a href="mailto:{{ look.support_email }}">{{ look.support_email }}</a>{% endif %}
+    {# Cloudflare hides an address and shows it again with a script. These pages run none. #}
+    {% if !look.support_email.is_empty() %}<!--email_off--><a href="mailto:{{ look.support_email }}">{{ look.support_email }}</a><!--/email_off-->{% endif %}
     {% if !look.support_email.is_empty() && !look.support_url.is_empty() %}<span aria-hidden="true">·</span>{% endif %}
     {% if !look.support_url.is_empty() %}<a href="{{ look.support_url }}" rel="noopener noreferrer">Support page</a>{% endif %}
   </p>
