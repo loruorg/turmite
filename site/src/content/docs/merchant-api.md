@@ -10,7 +10,7 @@ This page has the rules that apply to every request. For the calls, see [Create 
 
 ## Base URL
 
-The base URL is your site URL (`TURMITE_SITE_URL`). Every path starts with `/v1/`.
+The base URL is the public address of your server, from `TURMITE_SITE_URL` or **Server → Public address**. Every path starts with `/v1/`.
 
 | Site URL | Example request |
 |---|---|

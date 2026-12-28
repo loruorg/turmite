@@ -37,7 +37,7 @@ Report security problems in private. Do not open a public issue. See [Reporting 
    cargo run -- serve --demo
    ```
 
-   The defaults of `TURMITE_DATABASE_URL` and `TURMITE_SITE_URL` point to this database and to `http://localhost:8080`. With `--demo`, Turmite makes a random `TURMITE_SECRET` when none is set.
+   The default of `TURMITE_DATABASE_URL` points to this database. Without `TURMITE_SITE_URL`, a testnet server uses `http://localhost:8080`. With `--demo`, Turmite makes a random `TURMITE_SECRET` when none is set.
 
 4. Open the link that the log shows (`demo mode: open ...`) and create the first user. Without a fixed `TURMITE_SECRET`, the link changes at each start.
 

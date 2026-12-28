@@ -15,7 +15,7 @@ Turmite is one binary, `turmite`, and the entrypoint of the Docker image. On an 
 | `turmite serve` | Runs the server |
 | `turmite init` | Writes `.env` and `secrets/` for a new install |
 | `turmite migrate` | Runs the database migrations |
-| `turmite setup-link` | Prints the link that creates the root account |
+| `turmite setup-link` | Prints the link or the code that creates the root account |
 | `turmite user reset2fa <email>` | Turns off two-factor for one user |
 | `turmite user reset-password <email>` | Sets a new random password for one user |
 | `turmite counters raise --by <n>` | After a database restore, skips deposit address indexes |
@@ -122,14 +122,14 @@ Take a database dump first. See [Upgrades](/docs/upgrades/).
 
 ## turmite setup-link
 
-Prints the link that creates the first account, for example `https://pay.example.com/dashboard/setup?code=...`. The link holds a code that comes from `TURMITE_SECRET`, so it is the same on each run. Anyone with the link can take the root account until the account exists. After that, the code does nothing and the command stops with an error. Needs `TURMITE_DATABASE_URL`, `TURMITE_SITE_URL` and `TURMITE_SECRET`.
+Prints the link that creates the first account, for example `https://pay.example.com/dashboard/setup?code=...`. The link holds the value of `TURMITE_SETUP_CODE`, or a code that comes from `TURMITE_SECRET`, so it is the same on each run. Anyone with the link can take the root account until the account exists. After that, the code does nothing and the command stops with an error. Needs `TURMITE_DATABASE_URL` and `TURMITE_SECRET`. Without a public address, the command prints only the code, and you enter it at the local address of the dashboard.
 
 ```bash
 cd /opt/turmite
 sudo docker compose exec api turmite setup-link
 ```
 
-While no account exists, the `api` process also writes the link to its log at start: `no account yet: open https://... to create the first account`. Use the log when your hosting panel gives no shell. Anyone who can read the log can take the root account until it exists.
+While no account exists, the `api` process also writes the link to its log at start: `no account yet: open https://... to create the first account`. Use the log when your hosting panel gives no shell. With `TURMITE_SETUP_CODE`, the log names the variable and not its value. Anyone who can read the log can take the root account until it exists.
 
 ## turmite user reset2fa
 

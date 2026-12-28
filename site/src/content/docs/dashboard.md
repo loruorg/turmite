@@ -21,7 +21,7 @@ The dashboard is at `/dashboard` under your site URL. This page has the first si
 
 After sign-in, Turmite opens your first project. An admin with no project goes to **New project**. A member with no project goes to **Account**.
 
-The log of the `api` container shows the link too, until the account exists. The setup page needs the code in the link and works only while the database has no users. After 10 wrong codes in 15 minutes, Turmite refuses more codes from that IP address. After the first account exists, sign in at `/dashboard/login`.
+The log of the `api` container shows the link too, until the account exists. In an app store, the setup code is the password that the store shows for the app. See [Home servers and app stores](/docs/home-servers/). The setup page needs the code in the link and works only while the database has no users. After 10 wrong codes in 15 minutes, Turmite refuses more codes from that IP address. After the first account exists, sign in at `/dashboard/login`.
 
 ## Pages
 
@@ -45,6 +45,7 @@ Global admins also see a **Server** section in the sidebar:
 |---|---|
 | Server → Networks | Per network: on or off, confirmations, nodes with status, height and the node in use, last block, assets and tokens |
 | Server → Hot wallets | Make or import hot wallets, see their balances, assign them to projects |
+| Server → Public address | The address for customers and the API. You can change it here when `TURMITE_SITE_URL` is not set |
 | Server → Users | Add users, set the global role, disable users and reset two-factor |
 | Server → Audit log | Every sign-in and sensitive action, 100 entries per page |
 | Server → Updates | The installed version, the latest release, security advisories, **Check now** and the daily check setting |
@@ -101,6 +102,7 @@ A sensitive action needs a new code, also after you signed in with one:
 - Adding or removing an RPC node, lowering the confirmations of a network, turning assets on or off, adding a token.
 - Adding a user, making a user an admin, and resetting two-factor for a user.
 - Adding a project admin to a team.
+- Setting the public address of the server.
 - Turning off update checks.
 - Turning two-factor off for your own account.
 

@@ -105,7 +105,7 @@ Wait one minute. If every user sees this message, Turmite sees one IP address fo
 
 ### "Cross-site request refused."
 
-The form did not come from the address in `TURMITE_SITE_URL`.
+The form did not come from the public address of the server.
 
 - Open the dashboard at the address that the message shows.
 - Check the scheme, the host and the path of `TURMITE_SITE_URL`.

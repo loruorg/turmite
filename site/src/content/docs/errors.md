@@ -36,7 +36,7 @@ The merchant API returns an error as JSON with an HTTP status code. Read `code` 
 | 409 | `CONFLICT` | The request conflicts with an existing object, for example a `unique_external_id` that is used with other fields |
 | 429 | `TOO_MANY_REQUESTS` | Too many requests or too many wrong codes. Wait and retry |
 | 500 | `INTERNAL_ERROR` | An error on the server. The message is `Internal error.` The server log has the details |
-| 503 | `UNAVAILABLE` | A service that the request needs is not available: the exchange rates, a free deposit address or a node of the network. The `message` tells which |
+| 503 | `UNAVAILABLE` | A service that the request needs is not available: the exchange rates, a free deposit address or a node of the network. Or the server has no public address yet. The `message` tells which |
 
 Treat `code` as an open set. Later versions can add values. Handle an unknown code by its HTTP status.
 

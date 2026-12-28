@@ -13,6 +13,7 @@ Turmite is a crypto payment gateway that you run on your own server. Your shop c
 | Try it on your computer, without real coins | [Quick start](/docs/quick-start/) |
 | Install it on an empty server | [Install on a server](/docs/install/) |
 | Install it with Dokploy, Coolify or another panel | [Dokploy and other panels](/docs/panels/) |
+| Run it on a home server, or package it for an app store | [Home servers and app stores](/docs/home-servers/) |
 | Connect a shop that you write yourself | [First payment](/docs/first-payment/) |
 | Connect WooCommerce | [WooCommerce](/docs/woocommerce/) |
 | Give the checkout your colours and logo | [Checkout theme](/docs/checkout-theme/) |

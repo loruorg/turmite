@@ -4,7 +4,7 @@ description: Where each setting is, the environment variables that Turmite reads
 sidebarTitle: Configuration
 ---
 
-Secrets and values that differ between installs are in environment variables. All other settings are in the database, and you change them in the dashboard without a restart. No variable turns a feature on or off.
+Secrets and values that differ between installs are in environment variables. The public address can also be in the dashboard. All other settings are in the database, and you change them in the dashboard without a restart. No variable turns a feature on or off.
 
 ## Change a variable
 
@@ -27,8 +27,9 @@ If you [do not store the passphrase](/docs/install/#run-without-a-stored-passphr
 | Variable | Read by | Default | Purpose |
 |---|---|---|---|
 | `TURMITE_DATABASE_URL` | api, worker | A local test database | PostgreSQL URL |
-| `TURMITE_SITE_URL` | api, worker | `http://localhost:8080` | Public URL. Can have a path |
+| `TURMITE_SITE_URL` | api, worker | None. An admin sets the address in the dashboard | Public URL. Can have a path |
 | `TURMITE_SECRET` | api, worker | None. Required | 64 hex characters. Seals stored secrets |
+| `TURMITE_SETUP_CODE` | api | A code from `TURMITE_SECRET` | Opens the setup page for the first account |
 | `TURMITE_MODE` | api, worker | `testnet` | `mainnet` or `testnet` |
 | `TURMITE_LISTEN` | api | `0.0.0.0:8080` | Bind address |
 | `TURMITE_TRUSTED_PROXIES` | api, Caddy | `api`: private ranges. Caddy: none | Proxies whose `X-Forwarded-For` is trusted |
@@ -75,6 +76,8 @@ The URL can have a path, for example `https://example.com/pay`. Turmite then ser
 
 On mainnet, Turmite refuses to start with an `http://` site URL. Turmite removes a trailing slash. The URL must not have a query or a fragment.
 
+Without the variable, an admin sets the address under **Server → Public address**. That address cannot have a path. Until then, the dashboard opens only at a local address, and a mainnet server creates no payments. A testnet server uses `http://localhost:8080`. See [Home servers and app stores](/docs/home-servers/). When the variable is set, it wins.
+
 ### TURMITE_SECRET
 
 64 hex characters (32 bytes). `turmite init` makes one. To make one by hand:
@@ -86,6 +89,12 @@ openssl rand -hex 32
 It seals the TOTP secrets, the IPN secrets, the webhook endpoint secrets, the node URLs, the Monero view keys and the exchange API keys in the database. It also signs the step between password and code at sign-in, the payout approval codes and the tokens of `POST /v1/auth`.
 
 Keep a copy offline and keep the same value for the life of the install. Turmite has no command to change it. With another value, the sealed data is unreadable: users with two-factor cannot sign in until an operator runs `turmite user reset2fa`, and you must enter nodes, view keys, webhook endpoints and exchange keys again and rotate the IPN secrets.
+
+### TURMITE_SETUP_CODE
+
+The code that opens the setup page while no account exists. It needs 16 characters or more. An app store sets it to a value that it can show to the user. Turmite then does not write the code to its log.
+
+Without the variable, the code comes from `TURMITE_SECRET`, and `turmite setup-link` prints it. After the first account exists, the code does nothing.
 
 ### TURMITE_MODE
 
@@ -182,6 +191,7 @@ Use an address on a domain with SPF and DKIM for your SMTP provider. Otherwise t
 | Users | Server → Users | Install |
 | Audit log | Server → Audit log | Install |
 | Update checks | Server → Updates | Install |
+| Public address, when `TURMITE_SITE_URL` is not set | Server → Public address | Install |
 
 Only `root` and `admin` users see **Server**, and only they can change the checkout domain. [Dashboard and roles](/docs/dashboard/#roles) lists who can change what.
 

@@ -64,7 +64,7 @@ The wallet files of the Monero wallet RPC have no password. A person who can rea
 
 ## Accounts
 
-- The first account needs the setup link, which has a code from `TURMITE_SECRET`. Keep the link and the log of `api` private until the account exists.
+- The first account needs the setup code: the value of `TURMITE_SETUP_CODE`, or a code from `TURMITE_SECRET` in the setup link. Keep it and the log of `api` private until the account exists.
 - Actions that move money or change keys need a [fresh two-factor code](/docs/dashboard/#actions-that-need-a-fresh-code). On mainnet, Turmite refuses them until two-factor authentication is on.
 - Sign-in is limited to 10 attempts per minute, and 5 wrong codes lock the check for up to 15 minutes. Each `api` process counts on its own, and a restart clears the count.
 - The audit log records each sign-in and each sensitive action. It does not record a direct change in the database.
@@ -75,7 +75,7 @@ The wallet files of the Monero wallet RPC have no password. A person who can rea
 
 Turmite sends a content security policy with each page. The checkout policy allows no scripts and nothing from other sites, and other sites cannot put the checkout in a frame. The [checkout page](/docs/checkout/#security) has the policy.
 
-- Each dashboard form must come from the origin of the site URL.
+- Each dashboard form must come from the origin of the site URL, or from the local address that the browser uses. Local addresses work only when `TURMITE_SITE_URL` is not set. See [Home servers and app stores](/docs/home-servers/#security-at-a-local-address).
 - Turmite loads fonts, images and logos from your server only.
 - Turmite decodes each logo and stores it again as PNG. It refuses SVG.
 
