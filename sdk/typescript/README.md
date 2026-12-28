@@ -1,6 +1,6 @@
 # @turmite/sdk
 
-TypeScript client for the [Turmite](https://turmite.com) merchant API, with webhook verification.
+TypeScript client for [Turmite](https://turmite.com), the self-hosted crypto payment gateway, with webhook verification.
 It has no runtime dependencies. It runs on Node.js 20+, Deno, Bun and Cloudflare Workers.
 
 Docs: [SDK](https://turmite.com/docs/sdk/), [merchant API](https://turmite.com/docs/merchant-api/),

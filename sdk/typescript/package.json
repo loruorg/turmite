@@ -1,7 +1,7 @@
 {
   "name": "@turmite/sdk",
-  "version": "0.2.1",
-  "description": "Client and webhook verification for the Turmite merchant API",
+  "version": "0.2.2",
+  "description": "TypeScript client for Turmite, the self-hosted crypto payment gateway: payments, invoices, payouts and webhook verification",
   "keywords": [
     "turmite",
     "crypto",
