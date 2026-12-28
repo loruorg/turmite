@@ -8,7 +8,7 @@ const path = '/terms/';
 <Page
   title="Terms for the Turmite website and software"
   h1="Terms"
-  description="Turmite is free MIT-licensed software without warranty. The person who runs a Turmite server is responsible for it and for the law in their country."
+  description="Turmite never asks for an ID, holds no funds and has no accounts. It is free MIT-licensed software without warranty, and you are responsible for your server."
   dates={pageDates(path)}
   trail={[{ name: 'Terms', path }]}
 >
@@ -19,11 +19,40 @@ const path = '/terms/';
       use, change and share it. The software comes as it is, without warranty of any kind.
     </p>
   </section>
+  <section aria-labelledby="identity">
+    <h2 id="identity">No identity checks</h2>
+    <p>
+      We never ask for your name, an ID document, a selfie, a proof of address or the source of your funds, and we never
+      will. You need no account with us to download, install or use Turmite.
+    </p>
+    <p>
+      The software has no identity check for the people who pay. It does not screen transactions, and it has no function
+      that holds a payment until somebody shows an ID.
+    </p>
+    <p>
+      A shop decides what it asks its own customers. It can also let them pay with another coin through an exchange that
+      Trocador finds. This option is off by default. The exchange is not part of Turmite and has its own terms.
+    </p>
+  </section>
+  <section aria-labelledby="coins">
+    <h2 id="coins">Your coins</h2>
+    <p>
+      Payments go to addresses that your keys control. We never have your coins or your keys, so we cannot freeze, take or
+      send back a payment. There is no account that we can suspend or close.
+    </p>
+  </section>
+  <section aria-labelledby="refunds">
+    <h2 id="refunds">Refunds</h2>
+    <p>
+      Turmite is free, so there is nothing that we can refund. If you paid a shop that uses Turmite, the shop makes the
+      refund. Turmite needs only an address for it, and no ID or other personal data.
+    </p>
+  </section>
   <section aria-labelledby="server">
     <h2 id="server">Your server</h2>
     <p>
-      {product.company} publishes Turmite. We run no payment service. We do not hold funds, see payments or have access to
-      your server.
+      {product.company} publishes Turmite. We run no payment service. We do not see payments and have no access to your
+      server.
     </p>
     <p>
       If you run a Turmite server, you are responsible for it: its security, its keys and backups, the payments and refunds,

@@ -59,7 +59,7 @@ export async function indexedPages(): Promise<IndexedPage[]> {
     })),
     { path: '/about/', title: 'About Turmite', description: 'What Turmite is, the key facts and who makes it', group: 'about', updated: pageDates('/about/').updated },
     { path: '/privacy/', title: 'Privacy', description: 'What this website records, and what a Turmite server sends', group: 'about', updated: pageDates('/privacy/').updated },
-    { path: '/terms/', title: 'Terms', description: 'License, warranty and who is responsible for a server', group: 'about', updated: pageDates('/terms/').updated },
+    { path: '/terms/', title: 'Terms', description: 'No identity checks, no custody, license and warranty', group: 'about', updated: pageDates('/terms/').updated },
     ...docs.map((e) => ({
       path: docsHref(e.id),
       title: e.data.title,
