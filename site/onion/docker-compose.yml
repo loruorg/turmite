@@ -19,7 +19,8 @@ services:
       ONION_KEY: ${ONION_KEY:?set ONION_KEY}
     mem_limit: 256m
     cpus: 0.5
-    depends_on: [web]
+    # Tor looks up a host name only once, at its start. In one network it needs no name.
+    network_mode: service:web
 
   # The settings are in the image: Compose does not restart a container when only a mounted file changes.
   web:
