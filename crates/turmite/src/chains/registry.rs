@@ -120,7 +120,7 @@ async fn connect(network: &Network, url: &str, deposit_seed: Option<&str>, store
             let (url, user, pass) = split_credentials(url);
             Arc::new(crate::chains::btc::BtcDriver::connect(&url, user, pass, network.is_testnet).await?)
         }
-        "monero" => Arc::new(crate::chains::xmr::XmrDriver::connect(url).await?),
+        "monero" => Arc::new(crate::chains::xmr::XmrDriver::connect(url, network.is_testnet).await?),
         #[cfg(feature = "evm")]
         "ethereum" | "base" | "polygon" | "bsc" => Arc::new(crate::chains::evm::EvmDriver::connect(network, url, store.clone()).await?),
         #[cfg(feature = "sol")]

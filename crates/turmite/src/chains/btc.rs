@@ -86,6 +86,7 @@ impl BtcDriver {
         };
         let info = driver.node("getblockchaininfo", json!([])).await?;
         check_chain(info["chain"].as_str().unwrap_or_default(), testnet)?;
+        check_synced(&info)?;
         if let Ok(dir) = driver.node("listwalletdir", json!([])).await {
             let names = dir["wallets"].as_array().into_iter().flatten().filter_map(|w| w["name"].as_str());
             for name in names.filter(|n| n.starts_with("turmite-p")) {
@@ -380,7 +381,9 @@ impl PaymentDriver for BtcDriver {
     }
 
     async fn tip_height(&self) -> Result<i64> {
-        self.node("getblockcount", json!([])).await?.as_i64().ok_or_else(|| Error::Driver("getblockcount: no height".into()))
+        let info = self.node("getblockchaininfo", json!([])).await?;
+        check_synced(&info)?;
+        info["blocks"].as_i64().ok_or_else(|| Error::Driver("getblockchaininfo: no height".into()))
     }
 }
 
@@ -427,6 +430,15 @@ fn check_chain(chain: &str, testnet: bool) -> Result<()> {
     if (chain == "main") == testnet {
         let mode = if testnet { "testnet" } else { "mainnet" };
         return Err(Error::Driver(format!("bitcoin: this node is on the chain `{chain}`, but this install is in {mode} mode")));
+    }
+    Ok(())
+}
+
+/// Refuse a node during its first sync: it cannot see a payment of today. A local test chain has no new
+/// blocks for days, and bitcoind reports that in the same way.
+fn check_synced(info: &Value) -> Result<()> {
+    if info["initialblockdownload"] == true && info["chain"] != "regtest" {
+        return Err(Error::Driver(format!("bitcoin: the node is still syncing, block {} of {}", info["blocks"], info["headers"])));
     }
     Ok(())
 }
@@ -620,6 +632,16 @@ mod tests {
         assert_eq!(import_timestamp(false, Some(created)), json!(1_790_000_000));
         assert_eq!(import_timestamp(true, Some(created)), json!("now"), "a longer range scans nothing old");
         assert_eq!(import_timestamp(false, None), json!("now"), "a key check before the wallet is saved");
+    }
+
+    #[test]
+    fn a_node_in_its_first_sync_does_not_connect() {
+        let info = |chain: &str, ibd: bool| json!({ "chain": chain, "blocks": 209_858, "headers": 929_000, "initialblockdownload": ibd });
+        let e = check_synced(&info("main", true)).unwrap_err().to_string();
+        assert!(e.contains("still syncing, block 209858 of 929000"), "{e}");
+        assert!(check_synced(&info("signet", true)).is_err());
+        assert!(check_synced(&info("main", false)).is_ok());
+        assert!(check_synced(&info("regtest", true)).is_ok());
     }
 
     #[test]

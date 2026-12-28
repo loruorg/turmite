@@ -607,7 +607,7 @@ async fn monero() {
     const PRIMARY: &str = "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A";
     const VIEW_KEY: &str = "f359631075708155cc3d92a32b75a7d02a5dcf27756707b47a2b31b21c389501";
     const DONATIONS: &str = "888tNkZrPN6JsEgekjMnABU4TBzc2Dt29EPAvkRxbANsAnjyPbb3iQ1YBRk1UXcdRsiKc9dhwMVgN5S9cQUiyoogDavup3H";
-    let driver = XmrDriver::connect(WALLET_RPC).await.expect("a wallet RPC on 127.0.0.1:28088, see the comment of this test");
+    let driver = XmrDriver::connect(WALLET_RPC, false).await.expect("a wallet RPC on 127.0.0.1:28088, see the comment of this test");
     let height = ask(&format!("{NODE}/get_info"), None).await.unwrap()["height"].as_i64().unwrap();
     let w = WalletContext {
         project_id: 1,

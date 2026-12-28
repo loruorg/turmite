@@ -35,6 +35,7 @@ pub struct XmrDriver {
     /// switch from happening in the middle of a call sequence.
     open: tokio::sync::Mutex<Option<String>>,
     unconfirmed: Unconfirmed,
+    testnet: bool,
 }
 
 struct RpcError {
@@ -72,13 +73,14 @@ pub fn wallet_file(project_id: i64, address: &str, restore_height: u64) -> Strin
 }
 
 impl XmrDriver {
-    pub async fn connect(wallet_rpc_url: &str) -> Result<Self> {
+    pub async fn connect(wallet_rpc_url: &str, testnet: bool) -> Result<Self> {
         let client = reqwest::Client::builder().timeout(Duration::from_secs(600)).build().map_err(|e| Error::Internal(e.to_string()))?;
         let driver = Self {
             client,
             url: format!("{}/json_rpc", wallet_rpc_url.trim_end_matches('/')),
             open: Default::default(),
             unconfirmed: Default::default(),
+            testnet,
         };
         driver.rpc("get_version", json!({})).await?;
         Ok(driver)
@@ -342,13 +344,28 @@ impl PaymentDriver for XmrDriver {
         let busy = || Error::Driver("tip height is not available while the wallet scans".into());
         let _open = self.open.try_lock().map_err(|_| busy())?;
         match self.call("get_height", json!({})).await? {
-            Ok(v) => Ok(v["height"].as_i64().unwrap_or(0) - 1),
+            Ok(v) => {
+                let height = v["height"].as_i64().unwrap_or(0) - 1;
+                let least = least_mainnet_height(chrono::Utc::now().timestamp());
+                if !self.testnet && height < least {
+                    return Err(Error::Driver(format!("monero: the daemon is still syncing, block {height} of {least} or more")));
+                }
+                Ok(height)
+            }
             Err(_) => {
                 self.rpc("get_version", json!({})).await?;
                 Err(Error::Driver("tip height is not available until a project has a Monero wallet".into()))
             }
         }
     }
+}
+
+/// The height that a daemon in step has at `now` at least. The wallet RPC does not tell if its daemon is still
+/// in the first sync, but the clock does: Monero makes a block each 2 minutes. One day and 1 % of slack.
+fn least_mainnet_height(now: i64) -> i64 {
+    const HEIGHT: i64 = 3_837_440;
+    const TIME: i64 = 1_798_415_094;
+    HEIGHT + (now - TIME).max(0) * 99 / 100 / 120 - 720
 }
 
 // ---- addresses and keys ------------------------------------------------------
@@ -484,6 +501,16 @@ mod tests {
     const SUB2: &str = "86MVvJFSoYv1ZALQeCtp7b4ybUREndXZBaxaqQ7iRipEbRsCNyDATBYbfgjJEiVdz76VT3aQGAqx5Dqru6qYHnbi9vEnDp2";
     // Another wallet.
     const OTHER: &str = "45ifodRPQT71A5QN8Sc8DAMqkEnErJK1QWLA9fGEx2NLDrheJvVfz8x6a57D1Zry93gnzAN5saWK3EhQguTcDszV46r876j";
+
+    #[test]
+    fn a_daemon_in_its_first_sync_is_too_low() {
+        let made = 1_798_415_094;
+        assert_eq!(least_mainnet_height(made), 3_836_720);
+        // 262,800 blocks took 31,577,036 seconds. A daemon in step at that rate must pass, one 3 weeks behind not.
+        let (next, tip) = (least_mainnet_height(made + 31_577_036), 3_837_440 + 262_800);
+        assert!(next < tip && next > tip - 15_000, "{next}");
+        assert!(1_280_728 < least_mainnet_height(made));
+    }
 
     #[test]
     fn piconero() {
