@@ -39,7 +39,10 @@ const { trail } = Astro.props;
     content: '/';
     padding-inline: var(--space-2);
   }
+  /* At least 24 px high, so a finger can hit it. */
   a {
+    display: inline-block;
+    padding-block: 4px;
     text-decoration: none;
   }
   a:hover {
