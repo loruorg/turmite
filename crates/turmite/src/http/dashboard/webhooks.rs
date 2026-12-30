@@ -110,7 +110,7 @@ async fn add(State(app): State<App>, p: Proj, Form(f): Form<AddForm>) -> DashRes
     p.require(ProjectRole::Developer)?;
     let back = format!("{}/webhooks", p.base(&app));
     let url = f.url.trim().to_string();
-    if let Err(e) = crate::payments::check_url(&app, "url", &Some(url.clone())) {
+    if let Err(e) = crate::payments::check_url(app.config.mode, "url", &Some(url.clone())) {
         return Ok(err_redirect(&app, &back, &e.public_message()));
     }
     if let Err(e) = crate::netguard::check_target(&app, &url).await {

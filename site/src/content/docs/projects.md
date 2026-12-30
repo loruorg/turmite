@@ -40,6 +40,27 @@ Then set up the project:
 5. Open **Webhooks** and add the shop's endpoint.
 6. Open **Team** and add the people who work on this shop.
 
+## Add a shop from the command line
+
+[`turmite project`](/docs/cli/#turmite-project) does the same steps from the shell of the server. In this example, project 1 has the wallets and the new shop gets the ID 2.
+
+```bash
+cd /opt/turmite
+sudo docker compose exec api turmite project create "Shop Two" --wallets-from 1
+sudo docker compose exec api turmite project set 2 --support-email help@shop-two.com --return-url https://shop-two.com/
+sudo docker compose exec -T api turmite project theme 2 < theme.json
+sudo docker compose exec -T api turmite project logo 2 < logo.png
+```
+
+Then print the two values that the shop needs. Each command prints only the value, so you can pipe it into the shop's secret store:
+
+```bash
+sudo docker compose exec api turmite project api-key 2 --label "Shop Two"
+sudo docker compose exec api turmite project ipn-secret 2
+```
+
+The two shops then pay into the same wallets, and each payment still gets its own address. On all chains except Bitcoin and Monero, anyone can see on the blockchain that the sweeps of both shops go to one cold wallet. For a shop that must show no link to another one, use other wallets, a checkout domain and a theme with `"credit": false`.
+
 ## Project settings
 
 **Settings** has four tabs. Global admins have the `project_admin` role in every project.

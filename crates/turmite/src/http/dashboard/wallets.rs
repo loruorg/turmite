@@ -291,9 +291,8 @@ async fn save_monero(State(app): State<App>, p: Proj, Path((_pid, nid)): Path<(i
     }
     let driver = app.drivers().get(&network.chain);
     let pid = p.project.project_id;
-    // Same address again: keep the wallet file and its height.
-    let saved_height =
-        app.store.project_wallet(pid, nid).await?.filter(|w| w.address.as_deref() == Some(address)).and_then(|w| w.restore_height);
+    // Same address again, here or in another project: keep the wallet file and its height.
+    let saved_height = app.store.monero_restore_height(pid, nid, address).await?;
     let restore_height = match f.restore_height.trim().replace([',', '_', ' '], "") {
         h if h.is_empty() && saved_height.is_some() => saved_height.unwrap_or_default(),
         h if h.is_empty() => match &driver {
@@ -317,6 +316,7 @@ async fn save_monero(State(app): State<App>, p: Proj, Path((_pid, nid)): Path<(i
     if let Some(driver) = &driver {
         let w = WalletContext {
             project_id: pid,
+            file_project: Some(app.store.monero_file_project(pid, nid, address, restore_height).await?),
             address: Some(address.to_string()),
             view_key: Some(view_key.clone()),
             restore_height: Some(restore_height),

@@ -109,6 +109,8 @@ pub struct WalletContext {
     /// Monero private view key.
     pub view_key: Option<zeroize::Zeroizing<String>>,
     pub restore_height: Option<i64>,
+    /// The project whose Monero wallet file this wallet uses. `None`: its own.
+    pub file_project: Option<i64>,
     /// When the project wallet was saved. No deposit to it can be older.
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Derivation indexes below this one are handed out.

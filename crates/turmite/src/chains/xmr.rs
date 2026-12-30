@@ -1,7 +1,7 @@
 //! Monero driver over monero-wallet-rpc. View-only: the server holds no spend key.
 //!
-//! Each project has a view-only wallet file made from its primary address and private view
-//! key (`generate_from_keys` without a spend key). A payment's deposit address is a new
+//! Each wallet has a view-only wallet file made from its primary address and private view
+//! key (`generate_from_keys` without a spend key). Projects with the same wallet share the file. A payment's deposit address is a new
 //! subaddress of account 0, so the coins land in the merchant's own wallet and nothing is
 //! swept. Detection is `get_transfers` (pool and chain) for that subaddress. Monero locks
 //! received outputs for 10 blocks, so the network requires 10 confirmations.
@@ -65,7 +65,7 @@ fn keys(w: &WalletContext) -> Result<Keys<'_>> {
     })
 }
 
-/// File name of a project's view-only wallet. wallet-rpc cannot change the keys or the
+/// File name of a view-only wallet that `project_id` was the first to use. wallet-rpc cannot change the keys or the
 /// restore height of a file, so a new address or height gets a new file.
 pub fn wallet_file(project_id: i64, address: &str, restore_height: u64) -> String {
     let h = crate::crypto::sha256_hex(format!("{address}:{restore_height}").as_bytes());
@@ -118,7 +118,7 @@ impl XmrDriver {
     /// Open the project's view-only wallet, making it on first use. The caller holds `open`.
     async fn open_wallet<'a>(&self, open: &mut Option<String>, w: &'a WalletContext) -> Result<Keys<'a>> {
         let k = keys(w)?;
-        let file = wallet_file(w.project_id, k.address, k.restore_height);
+        let file = wallet_file(w.file_project.unwrap_or(w.project_id), k.address, k.restore_height);
         if open.as_deref() == Some(file.as_str()) && self.primary().await.ok().as_deref() == Some(k.address) {
             return Ok(k);
         }

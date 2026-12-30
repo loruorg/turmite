@@ -19,6 +19,7 @@ Turmite is one binary, `turmite`, and the entrypoint of the Docker image. On an 
 | `turmite setup-link` | Prints the link or the code that creates the root account |
 | `turmite user reset2fa <email>` | Turns off two-factor for one user |
 | `turmite user reset-password <email>` | Sets a new random password for one user |
+| `turmite project <command>` | Makes a shop, brands its checkout and prints its API key |
 | `turmite counters raise --by <n>` | After a database restore, skips deposit address indexes |
 | `turmite version` | Prints the version |
 | `turmite healthcheck` | Checks that the local server answers |
@@ -161,6 +162,35 @@ Sets a new random password for the user with this email and prints it. Use it wh
 cd /opt/turmite
 sudo docker compose exec api turmite user reset-password ops@example.com
 ```
+
+## turmite project
+
+Sets up shops without the dashboard. Each command needs `TURMITE_DATABASE_URL` and `TURMITE_SECRET`, asks for no two-factor code and writes to the audit log. Anyone who can run it has shell access to the server.
+
+A command prints only its result, so you can pipe a key into the secret store of the shop. `list`, `create`, `api-key` and `ipn-secret` print JSON with `--json`.
+
+| Command | Does |
+|---|---|
+| `turmite project list` | Prints the ID, the name, the tickers and the checkout domain of each project |
+| `turmite project create <name> [--wallets-from <ID>]` | Makes a project and prints its ID. `--wallets-from` copies the wallets and the hot wallets of another project |
+| `turmite project set <ID> [options]` | Changes the settings below. The others stay as they are |
+| `turmite project theme <ID>` | Saves the [checkout theme](/docs/checkout-theme/#copy-a-theme). Reads the JSON from standard input |
+| `turmite project logo <ID>` | Saves the logo. Reads a PNG, JPEG or WebP image from standard input |
+| `turmite project api-key <ID> [--label <name>]` | Makes an API key and prints it. Turmite does not show it again |
+| `turmite project ipn-secret <ID>` | Prints the IPN secret |
+
+Options of `turmite project set`. An empty value, for example `--checkout-domain ""`, removes a setting that is not required.
+
+| Option | Setting |
+|---|---|
+| `--name` | Project name, which is the store name on the checkout |
+| `--checkout-domain` | Host name of the [checkout domain](/docs/projects/#give-a-project-a-checkout-domain) |
+| `--message`, `--support-email`, `--support-url` | [Text and links](/docs/checkout/#text-and-links) on the checkout |
+| `--return-url`, `--return-hosts` | Return URL and the allowed return hosts, separated by commas |
+| `--signature-header` | Name of the [IPN signature header](/docs/webhooks/#headers) |
+| `--payment-window`, `--invoice-window` | Time limits in minutes |
+
+[Add a shop from the command line](/docs/projects/#add-a-shop-from-the-command-line) has the commands in order.
 
 ## turmite counters raise
 

@@ -1,0 +1,39 @@
+---
+import Page from '../layouts/Page.astro';
+import { integrationFaqs, integrationGroups } from '../data/integrations';
+import { pageDates } from '../lib/site';
+
+const path = '/integrations/';
+---
+
+<Page
+  title="Integrations: shop plugins, SDK and API"
+  h1="Integrations"
+  description="Take crypto payments in WooCommerce or in your own code. Shop plugins, a TypeScript SDK, an OpenAPI file and signed webhooks for your self-hosted Turmite server."
+  answer="Connect your Turmite server to a shop with a plugin, or to your own code with the SDK and the merchant API. All of them are free and open source."
+  dates={pageDates(path)}
+  trail={[{ name: 'Integrations', path }]}
+  faqs={integrationFaqs}
+>
+  {
+    integrationGroups.map((g) => (
+      <section aria-labelledby={g.id}>
+        <h2 id={g.id}>{g.title}</h2>
+        {g.items.map((i) => (
+          <>
+            <h3><a href={i.docs}>{i.name}</a></h3>
+            <p>
+              {i.text}
+              {i.source && (
+                <>
+                  {' '}
+                  <a href={i.source}>{i.source.startsWith('/') ? 'OpenAPI file' : 'Source code'}</a>
+                </>
+              )}
+            </p>
+          </>
+        ))}
+      </section>
+    ))
+  }
+</Page>

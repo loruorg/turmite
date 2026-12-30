@@ -50,6 +50,7 @@ The logo has its own form on the same tab.
 - Use PNG, JPEG or WebP, at most 2 MB and 8192 pixels on each side. SVG is refused.
 - Turmite scales the image to fit 512 x 512 pixels and stores it as PNG.
 - With an image URL, Turmite downloads the image once. The customer's browser loads the logo from Turmite, not from your site.
+- The browser tab shows the logo too.
 - Without a logo, the page shows the first letter of the project name on the accent colour.
 
 ## Copy a theme

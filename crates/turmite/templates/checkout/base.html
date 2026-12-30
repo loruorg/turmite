@@ -6,7 +6,10 @@
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="{{ look.schemes }}">
 <title>{{ title }}</title>
-<link rel="icon" href="{{ base }}/favicon.svg" type="image/svg+xml">
+{% if !look.logo.is_empty() %}<link rel="icon" href="{{ look.logo }}" type="image/png">
+{% else if look.credit %}<link rel="icon" href="{{ base }}/favicon.svg" type="image/svg+xml">
+{% else %}<link rel="icon" href="data:,">
+{% endif %}
 <link rel="stylesheet" href="{{ base }}/assets/transitions.css?v={{ crate::http::assets::version() }}">
 <link rel="stylesheet" href="{{ base }}/assets/checkout.css?v={{ crate::http::assets::version() }}">
 {% if !look.stylesheet.is_empty() %}<link rel="stylesheet" href="{{ look.stylesheet }}">

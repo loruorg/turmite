@@ -49,13 +49,15 @@ Projects with the same key share one address counter. Two installs do not, so gi
    |---|---|
    | **Primary address** | 95 characters. It starts with `4` on mainnet and with `5` on Stagenet |
    | **Private view key** | 64 hex characters |
-   | **Restore height** | Leave it empty to start at the current block |
+   | **Restore height** | Leave it empty to start at the current block, or at the height that another project saved for this address |
 
 3. Enter a two-factor code and click **Save**. The card shows the address and that the view key is saved.
 
 Turmite checks that the view key belongs to the address. It can then see payments, but it cannot spend. The key is stored encrypted and never shown again, so each save needs it again.
 
-Open payments stay with the wallet of the time when they were made. Use a wallet for one install only.
+Projects can use one Monero wallet together: enter the same address, the same view key and leave the restore height empty. Two installs cannot, so give each install its own wallet.
+
+Open payments stay with the wallet of the time when they were made.
 
 ## Ethereum, Base, Polygon and BNB Smart Chain
 

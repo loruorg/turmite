@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app::App,
+    config::Mode,
     db::{InvoiceRow, NewPayment, PaymentRow},
     domain::{AssetNetwork, PaymentStatus},
     error::{Error, Result},
@@ -183,10 +184,10 @@ fn check_text(name: &str, v: &Option<String>, max: usize) -> Result<()> {
 }
 
 /// `http(s)` URL check for callback and redirect URLs.
-pub fn check_url(app: &App, name: &str, v: &Option<String>) -> Result<()> {
+pub fn check_url(mode: Mode, name: &str, v: &Option<String>) -> Result<()> {
     let Some(raw) = v.as_deref().filter(|s| !s.is_empty()) else { return Ok(()) };
     let u = url::Url::parse(raw).map_err(|_| Error::BadRequest(format!("`{name}` is not a valid URL.")))?;
-    let ok_scheme = u.scheme() == "https" || (u.scheme() == "http" && !app.config.mode.is_mainnet());
+    let ok_scheme = u.scheme() == "https" || (u.scheme() == "http" && !mode.is_mainnet());
     if !ok_scheme || u.host_str().is_none() || !u.username().is_empty() || u.password().is_some() {
         return Err(Error::BadRequest(format!("`{name}` must be an https:// URL without credentials.")));
     }
@@ -252,9 +253,9 @@ pub async fn create_payment(app: &App, project_id: i64, req: CreatePayment) -> R
     check_text("order_description", &req.order_description, 1000)?;
     check_text("purchase_id", &req.purchase_id, 255)?;
     check_text("idempotency_key", &req.idempotency_key, 255)?;
-    check_url(app, "ipn_callback_url", &req.ipn_callback_url)?;
-    check_url(app, "success_url", &req.success_url)?;
-    check_url(app, "cancel_url", &req.cancel_url)?;
+    check_url(app.config.mode, "ipn_callback_url", &req.ipn_callback_url)?;
+    check_url(app.config.mode, "success_url", &req.success_url)?;
+    check_url(app.config.mode, "cancel_url", &req.cancel_url)?;
     if req.invoice_id.is_none() {
         crate::branding::check_return_hosts(app, project_id, &[("success_url", &req.success_url), ("cancel_url", &req.cancel_url)]).await?;
     }
@@ -351,9 +352,9 @@ pub async fn create_invoice(app: &App, project_id: i64, req: CreateInvoice) -> R
     }
     check_text("order_id", &req.order_id, 255)?;
     check_text("order_description", &req.order_description, 1000)?;
-    check_url(app, "ipn_callback_url", &req.ipn_callback_url)?;
-    check_url(app, "success_url", &req.success_url)?;
-    check_url(app, "cancel_url", &req.cancel_url)?;
+    check_url(app.config.mode, "ipn_callback_url", &req.ipn_callback_url)?;
+    check_url(app.config.mode, "success_url", &req.success_url)?;
+    check_url(app.config.mode, "cancel_url", &req.cancel_url)?;
     crate::branding::check_return_hosts(app, project_id, &[("success_url", &req.success_url), ("cancel_url", &req.cancel_url)]).await?;
     check_address(app, project_id).await?;
     let pay_currency = match req.pay_currency.as_deref().map(str::trim).filter(|s| !s.is_empty()) {

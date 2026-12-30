@@ -69,6 +69,7 @@ export const useCases: UseCase[] = [
     limits: ['Turmite has no store and does not host your files. Your shop does that part.', 'It has no recurring payments. A renewal is a new invoice.'],
     links: [
       ['Accept your first payment', '/docs/first-payment/'],
+      ['Integrations for shop systems', '/integrations/'],
       ['Verify webhooks', '/docs/verify-webhooks/'],
       ['Payment statuses', '/docs/statuses/'],
     ],
@@ -163,6 +164,7 @@ export const useCases: UseCase[] = [
     ],
     limits: ['Turmite has no subscriptions and cannot take a payment without the customer.', 'No Lightning.'],
     links: [
+      ['Integrations', '/integrations/'],
       ['Dokploy and other panels', '/docs/panels/'],
       ['Merchant API', '/docs/merchant-api/'],
       ['Dashboard and roles', '/docs/dashboard/'],

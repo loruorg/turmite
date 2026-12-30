@@ -14,6 +14,7 @@ use crate::{
     crypto::random_hex,
     db::{ApiKeyRow, MemberRow, Page, PaymentFilter},
     http::views::{PaymentLine, StuckLine, payment_lines, stuck_lines},
+    projects::{self, PaymentSettings},
 };
 
 pub fn routes() -> Router<App> {
@@ -50,12 +51,11 @@ struct NewForm {
 
 async fn create(State(app): State<App>, user: User, Form(f): Form<NewForm>) -> DashResult {
     user.require_admin()?;
-    let name = f.name.trim();
-    if name.is_empty() || name.chars().count() > 80 {
-        return Ok(err_redirect(&app, &app.path("/dashboard/projects/new"), "Use a name of 1 to 80 characters."));
-    }
-    let secret = app.sealer.seal_str("ipn_secret", &random_hex(24));
-    let id = app.store.create_project(name, &secret).await?;
+    let name = match projects::check_name(&f.name) {
+        Ok(n) => n,
+        Err(e) => return Ok(err_redirect(&app, &app.path("/dashboard/projects/new"), &e.public_message())),
+    };
+    let id = projects::create(&app.store, &app.sealer, name, None).await?;
     user.audit(&app, Some(id), "project.create", "project", Some(&id.to_string()), serde_json::json!({ "name": name })).await;
     Ok(ok_redirect(&app, &app.path(&format!("/dashboard/p/{id}/wallets")), "Project created. Add a wallet to start taking payments."))
 }
@@ -206,54 +206,19 @@ struct SettingsForm {
     invoice_expiry: i32,
 }
 
-/// Headers that HTTP or Turmite sets on each delivery. A signature in one of them breaks the request.
-const RESERVED_HEADERS: [&str; 14] = [
-    "accept",
-    "accept-encoding",
-    "connection",
-    "content-encoding",
-    "content-length",
-    "content-type",
-    "expect",
-    "host",
-    "keep-alive",
-    "te",
-    "trailer",
-    "transfer-encoding",
-    "upgrade",
-    "user-agent",
-];
-
-fn valid_header_name(h: &str) -> bool {
-    !h.is_empty()
-        && !RESERVED_HEADERS.contains(&h)
-        && h.len() <= 64
-        && h.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        && axum::http::HeaderName::from_bytes(h.as_bytes()).is_ok()
-}
-
 async fn save_settings(State(app): State<App>, p: Proj, Form(f): Form<SettingsForm>) -> DashResult {
     p.require(ProjectRole::Admin)?;
     let back = format!("{}/settings", p.base(&app));
-    let name = f.name.trim();
-    let header = f.signature_header.trim().to_ascii_lowercase();
-    if name.is_empty() || name.chars().count() > 80 {
-        return Ok(err_redirect(&app, &back, "Use a name of 1 to 80 characters."));
-    }
-    if !valid_header_name(&header) || header.starts_with("x-turmite-") && header != "x-turmite-sig" {
-        return Ok(err_redirect(
-            &app,
-            &back,
-            "Use a header name of letters, digits and dashes that HTTP does not use itself, for example x-turmite-sig.",
-        ));
-    }
-    if !(5..=10080).contains(&f.payment_expiry) || !(5..=43200).contains(&f.invoice_expiry) {
-        return Ok(err_redirect(&app, &back, "Payment expiry is 5 to 10080 minutes; invoice expiry is 5 to 43200 minutes."));
-    }
+    let settings =
+        PaymentSettings { signature_header: f.signature_header, payment_expiry: f.payment_expiry, invoice_expiry: f.invoice_expiry };
+    let (name, s) = match projects::check_name(&f.name).and_then(|n| Ok((n, settings.checked()?))) {
+        Ok(v) => v,
+        Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
+    };
     let pid = p.project.project_id;
     app.store.rename_project(pid, name).await?;
-    app.store.set_project_payment_settings(pid, &header, f.payment_expiry, f.invoice_expiry).await?;
-    p.audit(&app, "project.settings", "project", Some(&pid.to_string()), serde_json::json!({ "name": name, "signature_header": header, "payment_expiry": f.payment_expiry, "invoice_expiry": f.invoice_expiry })).await;
+    app.store.set_project_payment_settings(pid, &s.signature_header, s.payment_expiry, s.invoice_expiry).await?;
+    p.audit(&app, "project.settings", "project", Some(&pid.to_string()), serde_json::json!({ "name": name, "signature_header": s.signature_header, "payment_expiry": s.payment_expiry, "invoice_expiry": s.invoice_expiry })).await;
     Ok(ok_redirect(&app, &back, "Settings saved."))
 }
 
