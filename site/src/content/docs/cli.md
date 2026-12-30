@@ -110,7 +110,7 @@ The files get mode `600`. `turmite init` refuses to overwrite an existing `.env`
 To run it from the image:
 
 ```bash
-sudo docker run --rm -it --user 0:0 -v /opt/turmite:/data loruorg/turmite:0.6.0 \
+sudo docker run --rm -it --user 0:0 -v /opt/turmite:/data loruorg/turmite:0.7.0 \
   init --mode mainnet --site-url https://pay.example.com
 ```
 
@@ -239,7 +239,7 @@ Prints the coins that each project accepts now. Below them, it lists what is sti
 
 ```text
 $ turmite check
-Turmite 0.6.0, testnet, https://pay.example.com
+Turmite 0.7.0, testnet, https://pay.example.com
 
 Project 1, My shop
 Accepts: ethbase, usdcbase
@@ -267,7 +267,7 @@ The command writes a `counters.raise` entry to the audit log.
 
 ## turmite version
 
-Prints `turmite` and the version, for example `turmite 0.6.0`, and exits.
+Prints `turmite` and the version, for example `turmite 0.7.0`, and exits.
 
 ```bash
 sudo docker compose exec api turmite version

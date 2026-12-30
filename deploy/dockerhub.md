@@ -23,15 +23,25 @@ Read [Install on a server](https://turmite.com/docs/install/) first.
 
 Demo mode uses simulated chains. No real coins move, and you need no nodes or wallets. The Compose file is in [Quick start](https://turmite.com/docs/quick-start/).
 
+## Set it up with a coding agent
+
+The image prints its guide for agents. Each step from the install to the first paid order has a command:
+
+```sh
+docker run --rm loruorg/turmite instructions
+```
+
+The same guide is at https://turmite.com/docs/agents.md. Each server has an MCP server at `/v1/mcp`.
+
 ## Tags
 
 - `latest`: the newest stable release.
-- `X.Y.Z`: one release, for example `0.6.0`. Use this in production.
+- `X.Y.Z`: one release, for example `0.7.0`. Use this in production.
 
 Platforms: `linux/amd64` and `linux/arm64`. Each release has an SBOM and a build attestation. To check it:
 
 ```sh
-gh attestation verify oci://index.docker.io/loruorg/turmite:0.6.0 --repo loruorg/turmite
+gh attestation verify oci://index.docker.io/loruorg/turmite:0.7.0 --repo loruorg/turmite
 ```
 
 ## Processes
