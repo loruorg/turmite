@@ -80,7 +80,7 @@ export const useCases: UseCase[] = [
     faqs: [
       { q: 'How long does a customer wait for the product?', a: 'Until the payment has the confirmations of its network. The defaults are 2 on Bitcoin, 10 on Base, 12 on Ethereum, 19 on Tron, 32 on Solana and 1 on TON.' },
       { q: 'Can a customer take the money back after the download?', a: 'No. A confirmed blockchain payment has no chargeback. You can send a refund yourself with a payout or from your wallet.' },
-      { q: 'Does it work with my shop system?', a: 'There are plugins for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce and Medusa. In WooCommerce, the plugin sets the order to the status that you choose when the payment is finished, and WooCommerce can then release the download.' },
+      { q: 'Does it work with my shop system?', a: 'There are plugins for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce, Medusa and Bagisto. In WooCommerce, the plugin sets the order to the status that you choose when the payment is finished, and WooCommerce can then release the download.' },
       { q: 'Can I test the flow without real coins?', a: 'Yes. Demo mode runs on your computer with simulated chains, and a testnet install uses free test coins.' },
     ],
   },
@@ -138,12 +138,13 @@ export const useCases: UseCase[] = [
     h1: 'Crypto payments for hosting companies',
     name: 'Hosting companies',
     description: 'Take Bitcoin, Monero and stablecoins for servers, domains and VPN plans on a server that you run. Renewals, API, team roles, and where the keys are.',
-    answer: 'A hosting company runs servers already, and this is one more. Your billing system creates an invoice for each period, and the signed webhook turns the service on.',
+    answer: 'A hosting company runs servers already, and this is one more. Your billing system creates an invoice for each period, and the signed webhook turns the service on. Paymenter and FOSSBilling have a plugin for this. Another system uses the API.',
     steps: {
       h: 'Connect your billing',
       items: [
         'Install Turmite with the install script, Kubernetes files or a panel such as Dokploy or Coolify.',
         'Create an API key for the billing system and keep it on that server only.',
+        'With Paymenter or FOSSBilling, install the Turmite plugin and enter the key. The plugin does the next two steps.',
         'For each invoice of your billing, call POST /v1/invoice with the invoice number as order_id.',
         'Turn the service on, or add the next period, when the webhook has the status finished.',
       ],
@@ -170,12 +171,15 @@ export const useCases: UseCase[] = [
     ],
     limits: ['Turmite has no subscriptions and cannot take a payment without the customer.', 'No Lightning.'],
     links: [
+      ['Paymenter extension', '/docs/paymenter/'],
+      ['FOSSBilling payment gateway', '/docs/fossbilling/'],
       ['Integrations', '/integrations/'],
       ['Dokploy and other panels', '/docs/panels/'],
       ['Merchant API', '/docs/merchant-api/'],
       ['Dashboard and roles', '/docs/dashboard/'],
     ],
     faqs: [
+      { q: 'Which billing systems have a plugin?', a: 'Paymenter 1.6 and FOSSBilling 0.8.9, and later versions. Paymenter activates or renews the service after the payment. In FOSSBilling, the payment goes to the balance of the client, which pays the invoice. There is no plugin for WHMCS.' },
       { q: 'Can I run it on my own hardware?', a: 'Yes. The image runs on amd64 and arm64 Linux. The repository has files for Docker Compose and Kubernetes.' },
       { q: 'Which nodes do I need?', a: 'Bitcoin Core for Bitcoin and monero-wallet-rpc for Monero. For the other seven networks, the URL of an RPC provider is enough.' },
       { q: 'What happens to payments while the server is down?', a: 'Customers cannot open the checkout in that time. When the worker starts again, it finds the deposits that arrived.' },

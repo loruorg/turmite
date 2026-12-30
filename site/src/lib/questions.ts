@@ -28,7 +28,7 @@ export const questions: Question[] = [
   },
   {
     q: 'How do I connect my shop?',
-    a: 'WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce and Medusa have a plugin. Another shop calls the merchant API or uses the SDK for TypeScript or PHP: one request creates an invoice, and a webhook tells you when it is paid. <a href="/integrations/">Integrations</a>',
+    a: 'WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce, Medusa, Bagisto, Paymenter and FOSSBilling have a plugin. Another shop calls the merchant API or uses the SDK for TypeScript or PHP: one request creates an invoice, and a webhook tells you when it is paid. <a href="/integrations/">Integrations</a>',
   },
   {
     q: 'Can a coding agent set it up?',

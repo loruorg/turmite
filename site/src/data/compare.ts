@@ -269,7 +269,7 @@ export const versus: VersusPage[] = [
       },
       {
         q: 'Which one has a WHMCS module?',
-        a: 'SHKeeper. Turmite has none, but a billing system can call the merchant API. Both have plugins for WooCommerce, OpenCart and PrestaShop: SHKeeper for OpenCart 3 and PrestaShop 8, Turmite for OpenCart 3 and 4 and PrestaShop 8 and 9. Turmite also has them for Magento, Shopware, Odoo, Drupal Commerce and Medusa.',
+        a: 'SHKeeper. Turmite has none for WHMCS. It has them for Paymenter and FOSSBilling, and another billing system can call the merchant API. Both have plugins for WooCommerce, OpenCart and PrestaShop: SHKeeper for OpenCart 3 and PrestaShop 8, Turmite for OpenCart 3 and 4 and PrestaShop 8 and 9. Turmite also has them for Magento, Shopware, Odoo and others.',
       },
     ],
   },
@@ -383,7 +383,7 @@ export const versus: VersusPage[] = [
         h: 'What Turmite does not have',
         p: [
           'Cryptomus converts each payment to the coin that you choose, at no charge. It has recurring payments, payouts to thousands of addresses in one call, and discounts or extra fees for each coin. Its plugins cover WooCommerce, Magento, OpenCart, PrestaShop, WHMCS and BillManager.',
-          'Turmite has plugins for WooCommerce, Magento, OpenCart, PrestaShop and four other shop systems, invoices, payment links and payouts with approvals. It has none for WHMCS and BillManager. It does not convert, and it has no subscriptions.',
+          'Turmite has plugins for WooCommerce, Magento, OpenCart, PrestaShop and other shop systems, invoices, payment links and payouts with approvals. It has none for WHMCS and BillManager. It does not convert, and it has no subscriptions.',
         ],
       },
       {
@@ -470,7 +470,7 @@ export const versus: VersusPage[] = [
       { q: 'What does NOWPayments cost?', a: 'Its site gives a service fee of 1% per payment to start with, and discounts for volume. The network fees come on top. We read this in December 2026.' },
       { q: 'Does Turmite have a fee?', a: 'No. It has the MIT license and no paid edition.' },
       { q: 'Do both take Monero?', a: 'Yes. Turmite uses a view-only wallet, so the server sees the payments and cannot spend them.' },
-      { q: 'Which shop systems do they work with?', a: 'Both have plugins for WooCommerce, PrestaShop, Magento 2, OpenCart and Shopware. NOWPayments also has them for WHMCS, Shopify, Ecwid and Zen Cart. Turmite also has them for Odoo, Drupal Commerce and Medusa, and an SDK for TypeScript and one for PHP.' },
+      { q: 'Which shop systems do they work with?', a: 'Both have plugins for WooCommerce, PrestaShop, Magento 2, OpenCart and Shopware. NOWPayments also has them for WHMCS, Shopify, Ecwid and Zen Cart. Turmite also has them for Odoo, Drupal Commerce, Medusa, Bagisto, Paymenter and FOSSBilling, and an SDK for TypeScript and one for PHP.' },
       { q: 'Can Turmite convert a payment to USDT?', a: 'No. The coin of the customer goes to your wallet. To avoid price changes, accept only USDT and USDC.' },
       { q: 'Do I need an account for Turmite?', a: 'No. You install it on your server, and the only account is the one that you create there.' },
     ],
@@ -644,7 +644,7 @@ export const versus: VersusPage[] = [
       { q: 'Can Turmite send Monero?', a: 'No. It has only the view key. Send refunds from your own wallet.' },
       { q: 'Which licenses do they have?', a: 'MoneroPay has GPL-3.0. Turmite has the MIT license.' },
       { q: 'Do I need my own Monero node?', a: 'Turmite needs your own monero-wallet-rpc. It can use a public node behind it, but your own monerod is better, because a public node sees the IP address of your server.' },
-      { q: 'Does MoneroPay have a WooCommerce plugin?', a: 'We found none in its repositories in December 2026. Turmite has plugins for WooCommerce and seven other shop systems.' },
+      { q: 'Does MoneroPay have a WooCommerce plugin?', a: 'We found none in its repositories in December 2026. Turmite has plugins for WooCommerce and other shop systems.' },
       { q: 'Which database do they use?', a: 'MoneroPay uses PostgreSQL or SQLite. Turmite uses PostgreSQL.' },
     ],
   },
@@ -1043,7 +1043,7 @@ export const alternatives: AlternativesPage[] = [
       {
         name: 'Turmite',
         text: [
-          'Turmite takes USDT and USDC on five networks each, and Bitcoin, Monero, TON and the native coins. It is free under the MIT license. It has a hosted checkout with your logo, payouts with approvals, plugins for eight shop systems and an API.',
+          'Turmite takes USDT and USDC on five networks each, and Bitcoin, Monero, TON and the native coins. It is free under the MIT license. It has a hosted checkout with your logo, payouts with approvals, plugins for shop and billing systems, and an API.',
           'It does not convert coins and has no subscriptions. The first release was in October 2026, and there is no third-party audit.',
         ],
       },
@@ -1149,7 +1149,7 @@ export const best = {
     {
       name: 'Turmite',
       best: 'Best for stablecoins with fewer keys on the server',
-      text: 'Turmite has nine networks, with USDT and USDC on five each. The server has no spending key for Bitcoin, Monero and EVM deposits. The checkout works with JavaScript off, and the API has the paths and fields of the common hosted-gateway API. It is the newest project here: 0.1.0 came out on 25 October 2026. It has plugins for eight shop systems. It has no Lightning and no audit.',
+      text: 'Turmite has nine networks, with USDT and USDC on five each. The server has no spending key for Bitcoin, Monero and EVM deposits. The checkout works with JavaScript off, and the API has the paths and fields of the common hosted-gateway API. It is the newest project here: 0.1.0 came out on 25 October 2026. It has plugins for WooCommerce, Magento, PrestaShop and other shop systems. It has no Lightning and no audit.',
     },
     {
       name: 'SHKeeper',
