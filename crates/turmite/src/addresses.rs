@@ -20,8 +20,13 @@ pub async fn wallet_context(app: &App, project_id: i64, network_id: i64) -> Resu
         Some(sealed) => Some(app.sealer.open_str("view_key", &sealed)?),
         None => None,
     };
+    let file_project = match (&w.address, &view_key, w.restore_height) {
+        (Some(address), Some(_), Some(height)) => Some(app.store.monero_file_project(project_id, network_id, address, height).await?),
+        _ => None,
+    };
     Ok(WalletContext {
         project_id,
+        file_project,
         address: w.address,
         address_extra_id: w.address_extra_id,
         xpub: w.xpub,
@@ -45,7 +50,14 @@ pub async fn wallet_for_payment(app: &App, p: &PaymentRow, network: &Network) ->
     for (address, view_key, restore_height) in app.store.retired_monero_wallets(p.project_id, p.network_id, p.created_at).await? {
         let view_key = app.sealer.open_str("view_key", &view_key)?;
         if xmr::check_view_key(&address, &view_key).is_ok() && xmr::is_subaddress_of(&address, &view_key, &p.pay_address) {
-            return Ok(WalletContext { address: Some(address), view_key: Some(view_key), restore_height: Some(restore_height), ..w });
+            let file_project = Some(app.store.monero_file_project(p.project_id, p.network_id, &address, restore_height).await?);
+            return Ok(WalletContext {
+                address: Some(address),
+                view_key: Some(view_key),
+                restore_height: Some(restore_height),
+                file_project,
+                ..w
+            });
         }
     }
     Ok(w)
