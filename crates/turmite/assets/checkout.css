@@ -209,6 +209,7 @@ code.sel::selection,code.sel ::selection{background:var(--accent);color:var(--ac
 
 /* ---- message pages ---- */
 .card-msg{text-align:center;padding:40px 24px}
+.card-msg .store{justify-content:center;margin-bottom:22px}
 .viz-static{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 18px;border-radius:calc(var(--radius)*8/9);background:var(--fg);color:var(--card)}
 .viz-static svg{width:22px;height:22px;fill:currentColor}
 .msg-title{margin:0;font-size:20px}

@@ -5,10 +5,13 @@ mod common;
 use common::{TestApp, TestOptions};
 use serde_json::{Value, json};
 use turmite::{
+    App, Options,
     chains::{
         AssetContext, DriverRegistry, PaymentDriver,
         driver::{DerivedAddress, Observation, SweepRequest, SweepResult, WalletContext},
+        registry,
     },
+    config::Role,
     error::Error,
     setup_cli::{Cli, SetupCommand},
 };
@@ -39,6 +42,10 @@ enum Commands {
 
 /// Run a command line and return what it prints, or its error.
 async fn run(t: &TestApp, line: &str, stdin: &str) -> Result<String, String> {
+    run_in(&t.app, line, stdin).await
+}
+
+async fn run_in(app: &App, line: &str, stdin: &str) -> Result<String, String> {
     let words = std::iter::once("turmite").chain(line.split_whitespace());
     let command = match <Line as clap::Parser>::try_parse_from(words).map_err(|e| e.to_string())?.command {
         Commands::Node { command } => SetupCommand::Node(command),
@@ -46,7 +53,7 @@ async fn run(t: &TestApp, line: &str, stdin: &str) -> Result<String, String> {
         Commands::HotWallet { command } => SetupCommand::HotWallet(command),
         Commands::Check(args) => SetupCommand::Check(args),
     };
-    Cli { app: t.app.clone() }.run(command, &mut stdin.as_bytes()).await.map_err(|e| e.to_string())
+    Cli { app: app.clone() }.run(command, &mut stdin.as_bytes()).await.map_err(|e| e.to_string())
 }
 
 async fn json(t: &TestApp, line: &str) -> Value {
@@ -178,6 +185,41 @@ async fn a_real_server_has_no_demo_deposits() {
     assert_eq!(status, 404);
     let message = e["message"].as_str().unwrap();
     assert!(message.contains("GET /v1/invoices.") && !message.contains("secret"), "{message}");
+}
+
+/// The address of a Base Sepolia node that only tells its chain.
+async fn base_node() -> String {
+    let answer = async |axum::Json(r): axum::Json<Value>| axum::Json(json!({ "jsonrpc": "2.0", "id": r["id"], "result": "0x14a34" }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let router = axum::Router::new().route("/", axum::routing::post(answer));
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    url
+}
+
+#[tokio::test]
+async fn the_server_soon_uses_a_node_of_the_command_line() {
+    let t = common::start(TestOptions { drivers: None, ..Default::default() }).await;
+    tokio::spawn(registry::follow_nodes(t.app.clone()));
+    // The command line is another process on the same database.
+    let options = Options { role: Some(Role::Api), ..Default::default() };
+    let shell = App::start(t.app.config.clone(), options).await.unwrap();
+
+    let id = empty_project(&t).await;
+    let (key, _) = t.app.store.create_api_key(id, "shop", None).await.unwrap();
+    run_in(&shell, &format!("wallet set {id} evm --address {EVM}"), "").await.unwrap();
+    let added = run_in(&shell, &format!("node add base {}", base_node().await), "").await.unwrap();
+    assert_eq!(added, "Node added. Base Sepolia is connected.");
+
+    let coin = json!("ethbase");
+    for _ in 0..40 {
+        let (_, r) = t.get("/v1/currencies", &key).await;
+        if r["currencies"].as_array().unwrap().contains(&coin) {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    }
+    panic!("the API does not offer {coin} 10 seconds after the command");
 }
 
 /// A Tron node that takes the address and then fails on the wallet.
