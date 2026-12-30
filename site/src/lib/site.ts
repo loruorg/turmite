@@ -96,7 +96,7 @@ export const us = {
   shops: 'WooCommerce (classic and block checkout)',
   server: 'A Linux server with Docker, and an RPC node for each network',
   since: '2026',
-  release: `${product.version}, ${longDate(product.firstRelease)}`,
+  release: product.version,
 };
 
 const ROWS: [keyof typeof us, string][] = [
