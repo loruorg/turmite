@@ -212,7 +212,8 @@ function build(doc: Json): ApiModel {
       bodyExample: body ? mediaExample(body.content) : undefined,
       responses: Object.entries<Json>(op.responses ?? {}).map(([code, r]) => {
         const res = resolve(r);
-        return { code, description: (res?.description ?? '').trim(), example: mediaExample(res?.content) };
+        // Every error has the same form. The page links to it in place of an example for each one.
+        return { code, description: (res?.description ?? '').trim(), example: code.startsWith('2') ? mediaExample(res?.content) : undefined };
       }),
     };
   };

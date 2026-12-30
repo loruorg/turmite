@@ -1,19 +1,13 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
+import { docsMarkdown } from '../lib/docs-markdown';
 import { docsOrder } from '../lib/docs-nav';
-import { apiMarkdown, loadApi } from '../lib/openapi';
-import { stripVerifyText } from '../lib/markdown-plugins.mjs';
+import { SITE } from '../lib/site';
 
-export const GET: APIRoute = async ({ site }) => {
-  const base = (site ?? new URL('https://turmite.com')).href.replace(/\/$/, '');
+export const GET: APIRoute = async () => {
   const entries = (await getCollection('docs'))
     .filter((e) => docsOrder.includes(e.id))
     .sort((a, b) => docsOrder.indexOf(a.id) - docsOrder.indexOf(b.id));
-  let out = `# Turmite documentation\n\nEvery page of ${base}/docs/ in one file. Index: ${base}/llms.txt\n`;
-  for (const e of entries) {
-    const url = e.id === 'index' ? `${base}/docs/` : `${base}/docs/${e.id}/`;
-    out += `\n\n# ${e.data.title}\n\n> ${e.data.description}\n\nSource: ${url}\n\n${stripVerifyText(e.body ?? '').trim()}\n`;
-    if (e.id === 'api-reference') out += apiMarkdown(loadApi());
-  }
+  const out = `# Turmite documentation\n\nEvery page of ${SITE}/docs/ in one file. Index: ${SITE}/llms.txt\n\n${entries.map(docsMarkdown).join('\n\n')}`;
   return new Response(out, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };

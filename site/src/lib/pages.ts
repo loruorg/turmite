@@ -51,6 +51,13 @@ export async function indexedPages(): Promise<IndexedPage[]> {
       group: 'home',
       updated: gitDate('src/pages/index.astro', 'src/components/home'),
     },
+    {
+      path: '/pricing/',
+      title: 'Pricing',
+      description: 'Turmite is free. What you pay to others, with an example',
+      group: 'about',
+      updated: pageDates('/pricing/').updated,
+    },
     { path: best.path, title: best.h1, description: best.description, group: 'compare', updated: pageDates(best.path, best.competitors).updated },
     ...versus.map((p) => ({
       path: p.path,

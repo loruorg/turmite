@@ -10,6 +10,8 @@ const docs = defineCollection({
     seoTitle: z.string().max(50).optional(),
     description: z.string(),
     sidebarTitle: z.string().optional(),
+    /** Shows the key facts at the end of the page. */
+    keyFacts: z.boolean().default(false),
   }),
 });
 

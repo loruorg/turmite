@@ -2,6 +2,7 @@
 title: Quick start
 seoTitle: Try a crypto payment gateway locally with Docker
 description: Run Turmite on your computer in demo mode with Docker Compose and create a test payment.
+keyFacts: true
 ---
 
 Start Turmite on your computer in demo mode, create an invoice and simulate its payment. Demo mode has simulated chains. No real coins move, and you need no nodes or wallets.

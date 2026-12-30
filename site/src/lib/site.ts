@@ -58,6 +58,26 @@ function list(names: string[]): string {
 export const usdtNetworks = list(networksWith('usdt'));
 export const usdcNetworks = list(networksWith('usdc'));
 
+/** The same words on the home page, pricing, docs home, quick start and in the README. check-docs.mjs compares the README. */
+export const keyFacts: { label: string; text: string }[] = [
+  {
+    label: 'What it is',
+    text: `A self-hosted crypto payment gateway for shops and developers. It takes ${list(product.networks.map((n) => n.name))}, with USDT and USDC.`,
+  },
+  {
+    label: 'Price',
+    text: `Free, with the ${product.license} license. No fee per payment, no account and no paid edition. You pay for your server and the network fees.`,
+  },
+  {
+    label: 'How to start',
+    text: 'Try demo mode on your computer with Docker. Then install Turmite on a Linux server with one command.',
+  },
+  {
+    label: 'Main difference',
+    text: 'Customers pay to addresses that your keys control. No other company holds the money or sees your orders.',
+  },
+];
+
 /** The Turmite side of each comparison table. */
 export const us = {
   hosting: 'Self-hosted',

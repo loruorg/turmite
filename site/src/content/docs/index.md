@@ -3,6 +3,7 @@ title: Turmite documentation
 seoTitle: 'Turmite docs: install, wallets, API and webhooks'
 description: Install Turmite, connect your wallets and nodes, and take crypto payments in your shop.
 sidebarTitle: Overview
+keyFacts: true
 ---
 
 Turmite is a crypto payment gateway that you run on your own server. Your shop creates an invoice, the customer pays, and the coins go to your own wallet. It is free, with the MIT license.
