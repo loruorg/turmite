@@ -73,6 +73,7 @@ export async function indexedPages(): Promise<IndexedPage[]> {
       group: 'compare' as const,
       updated: pageDates(p.path, [p.competitor, ...p.options.flatMap((o) => o.slug ?? [])]).updated,
     })),
+    { path: '/integrations/', title: 'Integrations', description: 'Shop plugins, SDK, API and hosting panels that work with Turmite', group: 'about', updated: pageDates('/integrations/').updated },
     { path: '/about/', title: 'About Turmite', description: 'What Turmite is, the key facts and who makes it', group: 'about', updated: pageDates('/about/').updated },
     ...legal.map((p) => ({
       path: `/${p.id}/`,
