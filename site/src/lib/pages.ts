@@ -15,8 +15,16 @@ export interface IndexedPage {
   updated?: string;
 }
 
+const dates = new Map<string, string | undefined>();
+
 /** The date of the last commit that changed one of the files. Never the build time. */
 export function gitDate(...files: string[]): string | undefined {
+  const key = files.join('\n');
+  if (!dates.has(key)) dates.set(key, readGitDate(files));
+  return dates.get(key);
+}
+
+function readGitDate(files: string[]): string | undefined {
   try {
     return execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { encoding: 'utf8' }).trim() || undefined;
   } catch {
