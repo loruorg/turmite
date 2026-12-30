@@ -1,5 +1,6 @@
 ---
 title: Architecture
+seoTitle: 'Architecture: api, worker and PostgreSQL'
 description: How the two processes and PostgreSQL work together, what each one does on a timer, and where the code is.
 sidebarTitle: Architecture
 ---

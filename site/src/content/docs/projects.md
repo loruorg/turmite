@@ -1,6 +1,7 @@
 ---
 title: Projects and checkout domains
-description: Run several shops on one install, and give each shop its own checkout domain.
+seoTitle: Several shops on one crypto payment server
+description: Run several shops on one install. Each shop gets its own wallets, API keys, team, branding and checkout domain.
 sidebarTitle: Projects and domains
 ---
 

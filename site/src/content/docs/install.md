@@ -1,5 +1,6 @@
 ---
 title: Install on a server
+seoTitle: Install a crypto payment gateway on your server
 description: Install Turmite on a Linux server with the install script, set up DNS and TLS, and create the root user.
 sidebarTitle: Install on a server
 ---

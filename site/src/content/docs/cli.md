@@ -1,6 +1,7 @@
 ---
 title: CLI
-description: Reference for the turmite command and its subcommands.
+seoTitle: Command line reference for the server
+description: 'Each subcommand of the turmite binary with its options, from serve and init to user, counters and healthcheck.'
 ---
 
 Turmite is one binary, `turmite`, and the entrypoint of the Docker image. On an install made with `install.sh`, run commands as root in `/opt/turmite` through `docker compose`:
@@ -109,7 +110,7 @@ The files get mode `600`. `turmite init` refuses to overwrite an existing `.env`
 To run it from the image:
 
 ```bash
-sudo docker run --rm -it --user 0:0 -v /opt/turmite:/data loruorg/turmite:0.5.0 \
+sudo docker run --rm -it --user 0:0 -v /opt/turmite:/data loruorg/turmite:0.6.0 \
   init --mode mainnet --site-url https://pay.example.com
 ```
 
@@ -266,7 +267,7 @@ The command writes a `counters.raise` entry to the audit log.
 
 ## turmite version
 
-Prints `turmite` and the version, for example `turmite 0.5.0`, and exits.
+Prints `turmite` and the version, for example `turmite 0.6.0`, and exits.
 
 ```bash
 sudo docker compose exec api turmite version

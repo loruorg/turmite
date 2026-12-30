@@ -1,6 +1,7 @@
 ---
 title: Errors
-description: The error format of the merchant API, the error codes, and when to retry a request.
+seoTitle: Crypto payment API errors and retries
+description: The error format of the merchant API, each error code with its cause, and when to send a request again.
 sidebarTitle: Errors
 ---
 

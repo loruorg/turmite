@@ -1,5 +1,6 @@
 ---
 title: Accept your first payment
+seoTitle: Accept your first crypto payment with the API
 description: Create an API key, create an invoice, send the customer to checkout and mark the order paid from the webhook.
 sidebarTitle: First payment
 ---
@@ -215,7 +216,7 @@ app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, 
 });
 ```
 
-[Verify webhooks](/docs/verify-webhooks/) has PHP, Python, Go and Ruby code, and the signature with a timestamp.
+[Verify webhooks](/docs/verify-webhooks/) has PHP, Python, Go, Ruby and Rust code, and the signature with a timestamp.
 
 Rules for the handler:
 

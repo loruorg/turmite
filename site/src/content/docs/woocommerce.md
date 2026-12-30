@@ -1,5 +1,6 @@
 ---
 title: WooCommerce plugin
+seoTitle: WooCommerce crypto payment plugin, self-hosted
 description: Install the Turmite payment gateway plugin for WooCommerce and connect it to your Turmite server.
 sidebarTitle: WooCommerce
 ---

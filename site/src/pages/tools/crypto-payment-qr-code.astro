@@ -1,0 +1,80 @@
+---
+import ToolPage from '../../layouts/ToolPage.astro';
+import CoinSelect from '../../components/CoinSelect.astro';
+import { qrTool } from '../../data/tools';
+---
+
+<ToolPage tool={qrTool}>
+  <section aria-label="Tool">
+    <form class="tool" data-qr>
+      <div class="pair">
+        <div class="field">
+          <label for="coin">Coin and network</label>
+          <CoinSelect id="coin" />
+        </div>
+        <div class="field">
+          <label for="amount">Amount in coins (optional)</label>
+          <input id="amount" inputmode="decimal" autocomplete="off" placeholder="25" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="address">Your address</label>
+        <input id="address" class="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" />
+      </div>
+      <fieldset>
+        <legend>The code holds</legend>
+        <label><input type="radio" name="holds" value="link" checked /> Address and amount</label>
+        <label><input type="radio" name="holds" value="address" /> Address only</label>
+      </fieldset>
+      <p class="error" role="alert" data-error hidden></p>
+    </form>
+  </section>
+  <section class="result" data-result aria-live="polite" hidden>
+    <h2>Your QR code</h2>
+    <div class="qr" data-code></div>
+    <p data-warning></p>
+    <p><code data-text></code></p>
+    <div class="actions">
+      <a class="btn btn-primary" data-download download="payment-qr.svg" href="#main">Download SVG</a>
+      <button class="btn btn-plain" type="button" data-copy-link>Copy the text</button>
+    </div>
+  </section>
+  <section>
+    <h2>Link formats</h2>
+    <p>Each network has its own format. These are the ones that the Turmite checkout uses.</p>
+    <table class="facts">
+      <thead><tr><th scope="col">Network</th><th scope="col">Format</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Bitcoin (BIP21)</th><td><code>bitcoin:ADDRESS?amount=0.001</code></td></tr>
+        <tr><th scope="row">Monero</th><td><code>monero:ADDRESS?tx_amount=0.1</code></td></tr>
+        <tr><th scope="row">EVM coins (EIP-681)</th><td><code>ethereum:ADDRESS@CHAIN?value=UNITS</code></td></tr>
+        <tr><th scope="row">EVM tokens (EIP-681)</th><td><code>ethereum:CONTRACT@CHAIN/transfer?address=ADDRESS&uint256=UNITS</code></td></tr>
+        <tr><th scope="row">Solana (Solana Pay)</th><td><code>solana:ADDRESS?amount=25&spl-token=MINT</code></td></tr>
+        <tr><th scope="row">TON</th><td><code>ton://transfer/ADDRESS?amount=UNITS</code></td></tr>
+        <tr><th scope="row">Tron</th><td><code>tron:ADDRESS?amount=25&token=CONTRACT</code></td></tr>
+      </tbody>
+    </table>
+    <p>
+      UNITS is the amount in the smallest unit. 25 USDC is 25000000 on Base and 25000000000000000000 on BNB Smart Chain,
+      because the token has 6 decimals on one network and 18 on the other. See{' '}
+      <a href="/docs/networks/#tickers">Tickers and networks</a>.
+    </p>
+  </section>
+  <section>
+    <h2>For a shop, make the code per order</h2>
+    <p>
+      <a href="/docs/checkout/">The Turmite checkout</a> shows a new address and QR code for each payment, with the exact
+      amount, the network and the time that is left.
+    </p>
+  </section>
+</ToolPage>
+
+<style>
+  td code {
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  import '../../scripts/tools/qr';
+</script>

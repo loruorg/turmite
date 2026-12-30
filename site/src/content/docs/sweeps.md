@@ -1,5 +1,6 @@
 ---
 title: Sweeps
+seoTitle: How crypto deposits sweep to your cold wallet
 description: How deposits on EVM, Tron, Solana and TON move to your wallet, who pays the fee and what to do when they wait.
 sidebarTitle: Sweeps
 ---

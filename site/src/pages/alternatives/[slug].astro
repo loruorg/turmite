@@ -15,7 +15,7 @@ const versusOf = (slug?: string) => versus.find((p) => p.competitor === slug);
 const head = versusOf(page.competitor);
 ---
 
-<Page {...page} dates={dates} trail={[{ name: best.h1, path: best.path }, { name: page.h1, path: page.path }]} type="Article">
+<Page {...page} dates={dates} trail={[{ name: 'Compare gateways', path: best.path }, { name: page.h1, path: page.path }]} type="Article" current="compare">
   <section>
     <h2>{page.why.h}</h2>
     {page.why.p.map((t) => <p>{t}</p>)}
@@ -40,6 +40,16 @@ const head = versusOf(page.competitor);
     <h2 id="table">Side by side, {monthYear(dates.updated)}</h2>
     <Options slugs={[page.competitor, ...others]} />
   </section>
+  {
+    page.sections?.map((s) => (
+      <section>
+        <h2>{s.h}</h2>
+        {s.p.map((t) => (
+          <p>{t}</p>
+        ))}
+      </section>
+    ))
+  }
   <Fragment slot="end">
     <section aria-labelledby="more">
       <h2 id="more">More comparisons</h2>
@@ -47,6 +57,7 @@ const head = versusOf(page.competitor);
         {head && <li><a href={head.path}>{head.h1}</a></li>}
         <li><a href={best.path}>{best.h1}</a></li>
         {alternatives.filter((p) => p !== page).map((p) => <li><a href={p.path}>{p.h1}</a></li>)}
+        {page.articles?.map((a) => <li><a href={a.url}>{a.title}</a></li>)}
       </ul>
     </section>
     <Sources slugs={[page.competitor, ...others]} />

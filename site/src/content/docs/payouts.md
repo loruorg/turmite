@@ -1,5 +1,6 @@
 ---
 title: Payouts
+seoTitle: Crypto payouts with limits and approvals
 description: Send funds from a hot wallet in the dashboard, set the limits, and approve a payout that a limit holds.
 sidebarTitle: Payouts
 ---

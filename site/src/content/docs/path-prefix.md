@@ -1,5 +1,6 @@
 ---
 title: Run under a path
+seoTitle: Run the payment server under a path
 description: Serve Turmite under a path of an existing site, such as https://example.com/turmite, behind your own reverse proxy.
 ---
 

@@ -454,13 +454,21 @@ x-turmite-signature: v1=5f0c1be7a9…
       overflow-wrap: anywhere;
     }
   }
+  /* Without the stage, its picture keeps its place under the hero, so nothing moves. */
+  @media (max-width: 860px) {
+    .story:global(.no-stage) .stage {
+      grid-row: 2;
+      top: 0;
+    }
+    .story:global(.no-stage) :global(.still) {
+      margin-top: var(--space-6);
+    }
+  }
   @media (max-width: 860px) and (prefers-reduced-motion: reduce), (max-width: 860px) and (scripting: none) {
     .stage {
       grid-row: 2;
       position: relative;
-    }
-    .story > .step:nth-of-type(2) {
-      margin-top: 0;
+      top: 0;
     }
     .step :global(.still) {
       margin-top: var(--space-6);

@@ -1,0 +1,101 @@
+/* Forms and results of the free tools. */
+.tool {
+  display: grid;
+  gap: var(--space-5);
+}
+.tool .field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.tool .pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-5);
+}
+.tool label,
+.tool legend {
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 550;
+  color: var(--fg);
+}
+.tool fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tool legend {
+  margin-bottom: var(--space-2);
+}
+.tool fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  font-weight: 400;
+}
+.tool input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--fg);
+}
+.tool :is(input:not([type='radio']), select, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--faint);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1rem/1.5 var(--sans);
+}
+.tool :is(.code-input) {
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+.tool textarea {
+  resize: vertical;
+}
+.tool .hint {
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.tool .error {
+  font-weight: 550;
+  color: var(--fg);
+}
+.tool [hidden] {
+  display: none;
+}
+.result {
+  display: grid;
+  gap: var(--space-4);
+}
+.result .qr {
+  width: min(280px, 100%);
+  padding: 16px;
+  background: #fff;
+}
+.result .qr svg {
+  width: 100%;
+  height: auto;
+}
+.result code {
+  overflow-wrap: anywhere;
+}
+.result .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.result .verdict {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--fg);
+}

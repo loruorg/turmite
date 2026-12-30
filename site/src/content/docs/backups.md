@@ -1,5 +1,6 @@
 ---
 title: Backups and restore
+seoTitle: Back up and restore a payment server
 description: Back up the database, the .env file and the secrets folder, keep a copy off the server, and test a restore.
 sidebarTitle: Backups and restore
 ---

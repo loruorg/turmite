@@ -1,5 +1,6 @@
 ---
 title: Rotate secrets
+seoTitle: Rotate API keys, webhook secrets and passwords
 description: Replace an API key, a webhook secret, a password or another secret after a leak or when a person leaves.
 sidebarTitle: Rotate secrets
 ---

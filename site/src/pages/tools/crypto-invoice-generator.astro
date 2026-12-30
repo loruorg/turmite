@@ -1,0 +1,218 @@
+---
+import ToolPage from '../../layouts/ToolPage.astro';
+import CoinSelect from '../../components/CoinSelect.astro';
+import { invoiceTool } from '../../data/tools';
+---
+
+<ToolPage tool={invoiceTool}>
+  <section aria-label="Tool" data-md-skip>
+    <form class="tool" data-invoice>
+      <div class="pair">
+        <div class="field">
+          <label for="seller">Seller</label>
+          <textarea id="seller" rows="3" placeholder="Name, address, tax number"></textarea>
+        </div>
+        <div class="field">
+          <label for="customer">Customer</label>
+          <textarea id="customer" rows="3" placeholder="Name, address"></textarea>
+        </div>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="number">Invoice number</label>
+          <input id="number" value="2027-001" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" type="date" />
+        </div>
+        <div class="field">
+          <label for="currency">Currency of the price</label>
+          <input id="currency" value="USD" maxlength="5" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="items">Items, one per line, with the price after a comma</label>
+        <textarea id="items" rows="3">Logo design, 400</textarea>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="coin">Coin and network</label>
+          <CoinSelect id="coin" />
+        </div>
+        <div class="field">
+          <label for="amount">Amount in coins</label>
+          <input id="amount" inputmode="decimal" value="400" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="address">Your address</label>
+        <input id="address" class="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" />
+      </div>
+      <div class="field">
+        <label for="note">Payment terms</label>
+        <textarea id="note" rows="2">The amount in coins is valid for 60 minutes. Ask for a new amount after that.</textarea>
+      </div>
+      <p class="error" role="alert" data-error hidden></p>
+      <div><button class="btn btn-primary" type="submit">Print or save as PDF</button></div>
+    </form>
+  </section>
+  <section aria-labelledby="preview" data-print data-md-skip>
+    <h2 id="preview">Preview</h2>
+    <div class="sheet" data-sheet>
+      <div class="top">
+        <p class="title">Invoice <span data-from="number"></span></p>
+        <p data-from="date"></p>
+      </div>
+      <div class="top">
+        <div><p class="cap">Seller</p><p class="lines" data-from="seller" data-empty="Your name and address"></p></div>
+        <div><p class="cap">Customer</p><p class="lines" data-from="customer" data-empty="Name and address of the customer"></p></div>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Item</th><th scope="col">Price</th></tr></thead>
+        <tbody data-items></tbody>
+        <tfoot><tr><th scope="row">Total</th><td data-total></td></tr></tfoot>
+      </table>
+      <div class="pay">
+        <div class="qr" data-code></div>
+        <div>
+          <p class="cap">Pay in crypto</p>
+          <p class="due" data-due></p>
+          <p data-coin></p>
+          <p class="address" data-from="address" data-empty="Your address"></p>
+          <p data-only></p>
+        </div>
+      </div>
+      <p class="lines" data-from="note"></p>
+    </div>
+  </section>
+  <section>
+    <h2>The template</h2>
+    <p>
+      The same fields as a text file, for your own editor:{' '}
+      <a href="/files/crypto-invoice-template.md" download>crypto-invoice-template.md</a>.
+    </p>
+    <table class="facts">
+      <thead><tr><th scope="col">Field</th><th scope="col">What to write</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Seller and customer</th><td>Name, address and, if your country asks for it, the tax number</td></tr>
+        <tr><th scope="row">Number and date</th><td>A number that you use one time, and the day of the invoice</td></tr>
+        <tr><th scope="row">Items and total</th><td>Each item with its price in your currency</td></tr>
+        <tr><th scope="row">Coin and network</th><td>Both, because the same coin exists on several networks. USDT on Tron and USDT on Ethereum are different payments</td></tr>
+        <tr><th scope="row">Amount in coins</th><td>The total at the current rate, with the time until which it is valid</td></tr>
+        <tr><th scope="row">Address</th><td>A new address for each invoice, so you can see who paid</td></tr>
+        <tr><th scope="row">Terms</th><td>What happens after a late or a partial payment, and how you send a refund</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>When you send many invoices</h2>
+    <p>
+      With <a href="/use-cases/invoices/">Turmite on your server</a> you enter a price and send a link. The customer selects
+      a coin, the page shows the current amount and a new address, and the invoice changes to paid by itself.
+    </p>
+  </section>
+</ToolPage>
+
+<style>
+  .sheet {
+    display: grid;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    border: 1px solid var(--line-strong);
+    background: #fff;
+    color: #111;
+  }
+  .sheet p,
+  .sheet :global(:is(td, th)) {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .sheet p + p {
+    margin-top: 0;
+  }
+  .sheet .top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+  }
+  .sheet .title {
+    font-size: 1.375rem;
+    font-weight: 640;
+  }
+  .sheet .cap {
+    font-weight: 600;
+  }
+  .sheet .lines {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .sheet :global(:is(th, td)) {
+    padding: 8px 0;
+    text-align: left;
+    vertical-align: top;
+  }
+  .sheet :global(:is(th, td):last-child) {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .sheet :global(tr) {
+    border-bottom: 1px solid #ddd;
+  }
+  .pay {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .pay .qr :global(svg) {
+    width: 140px;
+    height: 140px;
+  }
+  .pay .qr:empty {
+    width: 140px;
+    height: 140px;
+    background: #eee;
+  }
+  .pay .due {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .pay .address {
+    font-family: var(--mono);
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 560px) {
+    .sheet {
+      padding: var(--space-4);
+    }
+    .pay {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media print {
+    :global(.site-header),
+    :global(.site-footer),
+    :global(.page > :not([data-print])),
+    #preview {
+      display: none;
+    }
+    :global(.page),
+    :global(.page > [data-print]) {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+    .sheet {
+      padding: 0;
+      border: 0;
+    }
+  }
+</style>
+
+<script>
+  import '../../scripts/tools/invoice';
+</script>

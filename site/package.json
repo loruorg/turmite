@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
-    "check": "astro check && node scripts/check-theme.ts && node --test worker/",
+    "check": "astro check && node scripts/check-theme.ts && node scripts/check-tools.ts && node --test worker/",
     "seo": "node scripts/check-seo.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "brand": "node scripts/brand.mjs",
@@ -15,7 +15,12 @@
   "dependencies": {
     "@astrojs/markdown-satteri": "0.5.1",
     "@micaforge/sdk-server": "1.1.0",
+    "@noble/hashes": "2.5.0",
+    "@scure/base": "2.5.1",
+    "@scure/bip32": "2.5.0",
+    "@turmite/sdk": "0.2.0",
     "astro": "7.5.3",
+    "qr": "0.7.2",
     "yaml": "2.9.1"
   },
   "devDependencies": {

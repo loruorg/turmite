@@ -1,5 +1,6 @@
 ---
 title: Choose nodes
+seoTitle: Which RPC nodes to use for crypto payments
 description: Which node to use for each network in production, and which public endpoints work for a trial.
 sidebarTitle: Choose nodes
 ---

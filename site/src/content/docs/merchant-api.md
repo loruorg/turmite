@@ -1,5 +1,6 @@
 ---
 title: Merchant API
+seoTitle: 'Crypto payment API: keys, requests, endpoints'
 description: Connect a shop to the merchant API with the base URL, the API key, the request format and the list of endpoints.
 sidebarTitle: Merchant API
 ---

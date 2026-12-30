@@ -1,5 +1,6 @@
 ---
 title: Private dashboard
+seoTitle: Keep the payment dashboard private
 description: Keep the checkout and the merchant API public, and make the dashboard reachable only for your team.
 ---
 

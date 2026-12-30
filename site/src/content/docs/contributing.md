@@ -1,6 +1,7 @@
 ---
 title: Contributing
-description: Build Turmite from source, run the tests and send a pull request.
+seoTitle: Build from source and contribute
+description: Build Turmite from source with Rust and Docker, run the tests, and send a pull request that passes the checks.
 ---
 
 Turmite is a community project. The code, the issues and the pull requests are on [GitHub](https://github.com/loruorg/turmite). Contributions are under the MIT license.

@@ -1,5 +1,6 @@
 ---
 title: Create payments and invoices
+seoTitle: Create crypto invoices and payments by API
 description: Create an invoice for the hosted checkout or a payment for your own page, then read its status and your totals.
 sidebarTitle: Payments and invoices
 ---
@@ -171,3 +172,4 @@ This is a total of payments. It is not the balance of a wallet, and payouts do n
 - [Webhooks](/docs/webhooks/): mark the order as paid.
 - [Payment statuses](/docs/statuses/): what to do for each status.
 - [Checkout](/docs/checkout/): what the customer sees.
+- [Accept USDC payments on Base](https://blog.turmite.com/accept-usdc-payments-base): one address per invoice, step by step.

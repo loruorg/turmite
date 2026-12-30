@@ -1,6 +1,7 @@
 ---
 title: Upgrades
-description: Update Turmite to a new release, with a database dump before each upgrade.
+seoTitle: Upgrade the payment server safely
+description: Update Turmite to a new release with one command. A database dump runs before each upgrade, so you can go back.
 ---
 
 One command makes a database dump, installs the new version and starts it. Admins see a banner in the dashboard when a new release exists.
@@ -51,7 +52,7 @@ sudo docker compose logs --since 10m worker
 ## Upgrade by hand
 
 1. Take a dump: `sudo /opt/turmite/backup.sh`.
-2. Set the new version in `/opt/turmite/.env`, for example `TURMITE_VERSION=0.5.0`. Docker Compose reads the image tag from this variable.
+2. Set the new version in `/opt/turmite/.env`, for example `TURMITE_VERSION=0.6.0`. Docker Compose reads the image tag from this variable.
 3. Pull the image and restart the services:
 
    ```bash
@@ -129,3 +130,4 @@ Checks are on by default. To turn them off, clear **Check for updates every day*
 
 - [Backups and restore](/docs/backups/)
 - [Monitoring and logs](/docs/monitoring/)
+- [Release notes of 0.1.0](/blog/turmite-0-1-0/), the first release

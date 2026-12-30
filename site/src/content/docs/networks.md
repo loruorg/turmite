@@ -1,6 +1,7 @@
 ---
 title: Tickers and networks
-description: Supported networks, tickers, token contracts, chain IDs and default confirmations.
+seoTitle: Crypto networks, tickers and confirmations
+description: The nine supported networks with their tickers, token contracts, chain IDs and the default number of confirmations.
 sidebarTitle: Tickers and networks
 ---
 
