@@ -184,6 +184,26 @@ async fn xmr_view_only_payment_lands_in_the_merchant_wallet() {
         .sum();
     assert_eq!(got, piconero);
 
+    // A second shop with the same wallet: it uses the same file, so a payment of one shop never makes the
+    // file of the other one scan the chain again.
+    let second = t.app.store.create_project_from("Second", &t.app.sealer.seal_str("ipn_secret", "s"), Some(pid)).await.unwrap();
+    let (second_key, _) = t.app.store.create_api_key(second, "k", None).await.unwrap();
+    let mut deposits = Vec::new();
+    for key in [&second_key, &key, &second_key] {
+        let (code, p) = t.post("/v1/payment", key, &json!({ "price_amount": 100, "price_currency": "usd", "pay_currency": "xmr" })).await;
+        assert_eq!(code, 201, "{p}");
+        let (index, _) = t.app.store.deposit_address_for_payment(common::pid(&p)).await.unwrap().unwrap();
+        deposits.push((common::pid(&p), p["pay_address"].as_str().unwrap().to_string(), index));
+    }
+    let indexes: Vec<i64> = deposits.iter().map(|d| d.2).collect();
+    assert_eq!(indexes, [index + 1, index + 2, index + 3], "one subaddress each, in order");
+    funded_payer(&http, 5_000_000_000_000).await;
+    let (id, address, _) = &deposits[2];
+    rpc(&http, PAYER_RPC, "transfer", json!({ "destinations": [{ "amount": piconero, "address": address }], "account_index": 0 })).await;
+    mine(&http, 11, &payer).await;
+    tick_until(&t, &second_key, *id, "finished").await;
+    open(&http, &merchant).await;
+
     // Another wallet-rpc after a failover: its new wallet file has no subaddresses, and 250 is past the range
     // that a wallet watches by itself. A new project id gives a new file on this wallet-rpc.
     for _ in 0..4 {
@@ -198,6 +218,7 @@ async fn xmr_view_only_payment_lands_in_the_merchant_wallet() {
     let other = turmite::chains::driver::WalletContext {
         project_id: pid + 1_000_000 + i64::from(uuid::Uuid::new_v4().as_fields().1),
         next_index: 250,
+        file_project: None,
         ..turmite::addresses::wallet_context(&t.app, pid, net.network_id).await.unwrap()
     };
     let seen = driver.observe(&other, &far, None, &turmite::chains::AssetContext::native(12)).await.unwrap();
