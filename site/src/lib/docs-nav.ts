@@ -24,7 +24,7 @@ export const docsNav: { section: string; items: string[] }[] = [
   },
   {
     section: 'Shop plugins',
-    items: ['woocommerce', 'prestashop', 'opencart', 'magento', 'shopware', 'odoo', 'drupal-commerce', 'medusa'],
+    items: ['woocommerce', 'prestashop', 'opencart', 'magento', 'shopware', 'odoo', 'drupal-commerce', 'medusa', 'bagisto', 'paymenter', 'fossbilling'],
   },
   { section: 'Payouts', items: ['payouts', 'payouts-api'] },
   {

@@ -72,6 +72,30 @@ export const integrationGroups: IntegrationGroup[] = [
         docs: '/docs/medusa/',
         source: `${REPO}-medusa`,
       },
+      {
+        name: 'Bagisto',
+        text: 'A Composer package for Bagisto 2 and Laravel 13. A paid order gets its invoice, and a refund in Turmite becomes a refund of the order.',
+        docs: '/docs/bagisto/',
+        source: `${REPO}-bagisto`,
+      },
+    ],
+  },
+  {
+    id: 'billing',
+    title: 'Hosting and client billing',
+    items: [
+      {
+        name: 'Paymenter',
+        text: 'A gateway extension for Paymenter 1.6 and later. The customer pays each invoice, and Paymenter then activates or renews the service.',
+        docs: '/docs/paymenter/',
+        source: `${REPO}-paymenter`,
+      },
+      {
+        name: 'FOSSBilling',
+        text: 'A payment adapter for FOSSBilling 0.8.9 and later. A payment goes to the balance of the client, and FOSSBilling pays the invoice from it.',
+        docs: '/docs/fossbilling/',
+        source: `${REPO}-fossbilling`,
+      },
     ],
   },
   {

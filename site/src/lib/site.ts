@@ -93,7 +93,7 @@ export const us = {
   payouts: 'On the EVM networks, Solana, Tron and TON, with limits and two-factor approval',
   fiat: 'No',
   account: 'None. An account on your own server',
-  shops: 'WooCommerce (classic and block checkout), PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce and Medusa',
+  shops: 'WooCommerce (classic and block checkout), PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce, Medusa, Bagisto, Paymenter and FOSSBilling',
   server: 'A Linux server with Docker, and an RPC node for each network',
   since: '2026',
   release: product.version,
