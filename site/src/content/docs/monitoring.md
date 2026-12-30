@@ -1,5 +1,6 @@
 ---
 title: Monitoring and logs
+seoTitle: 'Monitor a payment server: health and logs'
 description: Check the health endpoint, read the JSON logs, and alert on the events that need a person.
 sidebarTitle: Monitoring and logs
 ---

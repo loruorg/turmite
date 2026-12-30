@@ -1,5 +1,6 @@
 ---
 title: Deploy on Dokploy, Coolify or another panel
+seoTitle: Crypto payment gateway on Dokploy or Coolify
 description: Run Turmite from one Compose file with environment variables, behind the reverse proxy of a hosting panel.
 sidebarTitle: Dokploy and other panels
 ---

@@ -1,6 +1,7 @@
 ---
 // A text page: one heading, then prose. About, privacy, terms and the comparison pages use it.
 import Base from './Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import '../styles/page.css';
 import { article, breadcrumbs, faqPage, software, webPage, type Crumb } from '../lib/schema';
 import { longDate, type Faq, type PageDates } from '../lib/site';
@@ -15,8 +16,10 @@ interface Props {
   answer?: string;
   faqs?: Faq[];
   type?: 'Article' | 'AboutPage' | 'WebPage';
+  /** The entry of the main navigation that this page belongs to. */
+  current?: 'home' | 'compare';
 }
-const { title, h1, description, dates, trail, answer, faqs, type = 'WebPage' } = Astro.props;
+const { title, h1, description, dates, trail, answer, faqs, type = 'WebPage', current } = Astro.props;
 const path = Astro.url.pathname;
 const schema = [
   webPage(path, title, description, dates.updated, type === 'AboutPage' ? type : undefined),
@@ -27,8 +30,9 @@ const schema = [
 ];
 ---
 
-<Base title={title} description={description} themed mono={false} type={type === 'Article' ? 'article' : 'website'} schema={schema} ownImage>
+<Base title={title} description={description} current={current} themed mono={false} type={type === 'Article' ? 'article' : 'website'} schema={schema} ownImage>
   <main id="main" class="page wrap">
+    <Breadcrumbs trail={trail} />
     <header class="page-head">
       <h1>{h1}</h1>
       {answer && <p class="answer">{answer}</p>}

@@ -1,6 +1,7 @@
 ---
 title: CLI
-description: Reference for the turmite command and its subcommands.
+seoTitle: Command line reference for the server
+description: 'Each subcommand of the turmite binary with its options, from serve and init to user, counters and healthcheck.'
 ---
 
 Turmite is one binary, `turmite`, and the entrypoint of the Docker image. On an install made with `install.sh`, run commands as root in `/opt/turmite` through `docker compose`:

@@ -1,9 +1,10 @@
 ---
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
+import { best } from '../data/compare';
 
 interface Props {
-  current?: 'home' | 'docs' | 'blog';
+  current?: 'home' | 'docs' | 'compare' | 'blog';
   tools?: boolean;
 }
 const { current = 'home', tools = false } = Astro.props;
@@ -14,7 +15,7 @@ const { current = 'home', tools = false } = Astro.props;
     <a class="brand" href="/" aria-label="Turmite home"><Logo /></a>
     {
       tools && (
-        <button class="search-trigger" type="button" data-search-open aria-haspopup="dialog" hidden>
+        <button class="search-trigger" type="button" data-search-open aria-haspopup="dialog" aria-label="Search docs" hidden>
           <Icon name="search" size={16} />
           <span>Search docs</span>
           <kbd>/</kbd>
@@ -23,6 +24,7 @@ const { current = 'home', tools = false } = Astro.props;
     }
     <nav class="site-nav" aria-label="Main">
       <a href="/docs/" aria-current={current === 'docs' ? 'page' : undefined}>Docs</a>
+      <a href={best.path} class="more" aria-current={current === 'compare' ? 'page' : undefined}>Compare</a>
       <a href="https://blog.turmite.com/" aria-current={current === 'blog' ? 'page' : undefined}>Blog</a>
       <a href="https://github.com/loruorg/turmite" class="gh" aria-label="GitHub"><Icon name="github" /><span>GitHub</span></a>
       {
@@ -86,6 +88,11 @@ const { current = 'home', tools = false } = Astro.props;
   }
   :global(:root[data-theme='dark']) .icon-btn :global(.i-moon) {
     display: none;
+  }
+  @media (max-width: 560px) {
+    .more {
+      display: none;
+    }
   }
   @media (max-width: 900px) {
     .search-trigger {

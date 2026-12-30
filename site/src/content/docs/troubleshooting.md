@@ -1,5 +1,6 @@
 ---
 title: Troubleshooting
+seoTitle: Fix crypto payment, sweep and webhook problems
 description: Find the cause of a problem with the install, sign-in, payments, sweeps, payouts or webhooks, and fix it.
 sidebarTitle: Troubleshooting
 ---

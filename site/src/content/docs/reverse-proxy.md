@@ -1,5 +1,6 @@
 ---
 title: Reverse proxy, Cloudflare and firewall
+seoTitle: 'Reverse proxy setup: Caddy, nginx, Cloudflare'
 description: Put Turmite behind Caddy, nginx or Cloudflare, keep the real client IP, and close every other port.
 sidebarTitle: Reverse proxy and firewall
 ---

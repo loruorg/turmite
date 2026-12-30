@@ -1,5 +1,6 @@
 ---
 title: Checkout theme
+seoTitle: 'Crypto checkout theme: colours, logo and CSS'
 description: Set the colours, corners, font, background and logo of the payment pages, copy a theme between projects, and add your own CSS.
 sidebarTitle: Checkout theme
 ---

@@ -1,5 +1,6 @@
 ---
 title: Wallets per chain
+seoTitle: 'Connect your wallets: xpub, view key, cold wallet'
 description: Set where each network sends your money, and check the first deposit address before you take payments.
 sidebarTitle: Wallets
 ---
@@ -26,6 +27,8 @@ Use a hardware wallet or a multisig. Turmite never needs its private key.
 1. In your wallet, export the account public key of a native SegWit (BIP84) account. On mainnet it starts with `zpub` or `xpub`. On Signet it starts with `vpub` or `tpub`.
 2. Open **Wallets**. In the Bitcoin card, paste the key in **Account key**. Enter a two-factor code and click **Save**.
 3. Compare the three addresses that the card shows with the first three receive addresses of your wallet. They must be the same.
+
+[How to generate Bitcoin addresses from an xpub](https://blog.turmite.com/generate-bitcoin-addresses-xpub) shows how to check them with Bitcoin Core.
 
 If they are different, do not take payments with this key. An `xpub` can come from a legacy account, and your wallet does not look for payments at these addresses. If the card shows no addresses, connect a node and save again.
 

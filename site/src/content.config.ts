@@ -6,6 +6,8 @@ const docs = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/content/docs' }),
   schema: z.object({
     title: z.string(),
+    /** The <title> for search results. The heading of the page stays `title`. */
+    seoTitle: z.string().max(50).optional(),
     description: z.string(),
     sidebarTitle: z.string().optional(),
   }),

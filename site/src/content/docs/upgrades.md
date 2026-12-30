@@ -1,6 +1,7 @@
 ---
 title: Upgrades
-description: Update Turmite to a new release, with a database dump before each upgrade.
+seoTitle: Upgrade the payment server safely
+description: Update Turmite to a new release with one command. A database dump runs before each upgrade, so you can go back.
 ---
 
 One command makes a database dump, installs the new version and starts it. Admins see a banner in the dashboard when a new release exists.
@@ -129,3 +130,4 @@ Checks are on by default. To turn them off, clear **Check for updates every day*
 
 - [Backups and restore](/docs/backups/)
 - [Monitoring and logs](/docs/monitoring/)
+- [Release notes of 0.1.0](/blog/turmite-0-1-0/), the first release

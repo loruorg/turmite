@@ -13,6 +13,8 @@ interface ComparePage {
   description: string;
   answer: string;
   faqs: Faq[];
+  /** Articles on the blog about the same products. */
+  articles?: { title: string; url: string }[];
 }
 
 export interface VersusPage extends ComparePage {
@@ -32,11 +34,14 @@ export interface AlternativesPage extends ComparePage {
   competitor: string;
   why: Section;
   options: Option[];
+  /** Sections after the table. */
+  sections?: Section[];
 }
 
 export const versus: VersusPage[] = [
   {
     path: '/vs/btcpay-server/',
+    articles: [{ title: 'BTCPay Server vs Bitcart', url: 'https://blog.turmite.com/btcpay-server-vs-bitcart' }],
     competitor: 'btcpay-server',
     title: 'Turmite vs BTCPay Server: coins, keys and setup',
     h1: 'Turmite vs BTCPay Server',
@@ -115,6 +120,7 @@ export const versus: VersusPage[] = [
   },
   {
     path: '/vs/bitcart/',
+    articles: [{ title: 'BTCPay Server vs Bitcart', url: 'https://blog.turmite.com/btcpay-server-vs-bitcart' }],
     competitor: 'bitcart',
     title: 'Turmite vs Bitcart: tokens, plugins and server size',
     h1: 'Turmite vs Bitcart',
@@ -423,6 +429,7 @@ export const versus: VersusPage[] = [
 export const alternatives: AlternativesPage[] = [
   {
     path: '/alternatives/btcpay-server/',
+    articles: [{ title: 'BTCPay Server vs Bitcart', url: 'https://blog.turmite.com/btcpay-server-vs-bitcart' }],
     competitor: 'btcpay-server',
     title: 'BTCPay Server alternatives for stablecoins and Monero',
     h1: 'BTCPay Server alternatives',
@@ -475,6 +482,16 @@ export const alternatives: AlternativesPage[] = [
         ],
       },
     ],
+    sections: [
+      {
+        h: 'Before you leave BTCPay Server',
+        p: [
+          'Look for a plugin first. The Monero plugin and the USDt plugin add coins to the server that you already run. If one of them covers your customers, you do not need to move.',
+          'If you move, run the new gateway next to the old one on its own subdomain. Pay a test order, and check that the webhook arrives and the order changes to paid. Then switch the checkout. Keep BTCPay Server on until its open invoices are paid or expired, and keep watching the old wallet, because a customer can still send money to an old address.',
+          'Code that calls the Greenfield API of BTCPay Server needs changes for each of these gateways. Turmite has the paths and fields of the common hosted-gateway API.',
+        ],
+      },
+    ],
     faqs: [
       {
         q: 'What is the best BTCPay Server alternative for USDT?',
@@ -500,6 +517,7 @@ export const alternatives: AlternativesPage[] = [
   },
   {
     path: '/alternatives/bitcart/',
+    articles: [{ title: 'BTCPay Server vs Bitcart', url: 'https://blog.turmite.com/btcpay-server-vs-bitcart' }],
     competitor: 'bitcart',
     title: 'Bitcart alternatives: four self-hosted gateways',
     h1: 'Bitcart alternatives',

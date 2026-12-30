@@ -1,5 +1,6 @@
 ---
 title: TypeScript SDK
+seoTitle: TypeScript SDK for crypto payments
 description: Call the merchant API and verify webhooks from TypeScript or JavaScript with the @turmite/sdk package.
 sidebarTitle: TypeScript SDK
 ---

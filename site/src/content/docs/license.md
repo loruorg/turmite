@@ -1,6 +1,7 @@
 ---
 title: License
-description: Turmite is free software under the MIT license.
+seoTitle: MIT license
+description: Turmite has the MIT license. You can run it for your own shops or for other people, and change the code without publishing it.
 ---
 
 Turmite is free software under the MIT license. You can use and change it for any purpose, including commercial use. There is no paid edition and no fee.

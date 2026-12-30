@@ -1,6 +1,7 @@
 ---
 title: The payment object
-description: Each field of a payment in API responses and webhooks, with its type and meaning.
+seoTitle: 'The crypto payment object: every field'
+description: Each field of a payment in API responses and webhooks, with its type, its meaning and an example.
 sidebarTitle: Payment object
 ---
 

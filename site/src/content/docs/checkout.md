@@ -1,5 +1,6 @@
 ---
 title: Checkout
+seoTitle: Crypto checkout page without JavaScript
 description: The invoice page and the payment page that customers see, the states they show, and where customers go after the payment.
 sidebarTitle: Checkout
 ---

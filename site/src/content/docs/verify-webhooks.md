@@ -1,5 +1,6 @@
 ---
 title: Verify webhooks
+seoTitle: Verify webhook HMAC signatures in five languages
 description: Check the signature of a webhook in Node.js, PHP, Python, Go or Ruby before your shop uses the body.
 sidebarTitle: Verify webhooks
 ---

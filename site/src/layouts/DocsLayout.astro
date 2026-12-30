@@ -5,6 +5,7 @@ import Sidebar from '../components/docs/Sidebar.astro';
 import Toc from '../components/docs/Toc.astro';
 import PrevNext from '../components/docs/PrevNext.astro';
 import Icon from '../components/Icon.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import '../styles/docs.css';
 import { article, breadcrumbs, webPage } from '../lib/schema';
 import { longDate } from '../lib/site';
@@ -16,6 +17,7 @@ interface Item {
 interface Props {
   slug: string;
   title: string;
+  seoTitle?: string;
   description: string;
   section?: string;
   headings: MarkdownHeading[];
@@ -26,14 +28,15 @@ interface Props {
   /** The date the text last changed. */
   updated?: string;
 }
-const { slug, title, description, section, headings, labels, prev, next, markdownUrl, updated } = Astro.props;
+const { slug, title, seoTitle, description, section, headings, labels, prev, next, markdownUrl, updated } = Astro.props;
 const editUrl = `https://github.com/loruorg/turmite/edit/main/site/src/content/docs/${slug}.md`;
-const pageTitle = slug === 'index' ? 'Docs' : title;
+const pageTitle = seoTitle ?? title;
 const path = Astro.url.pathname;
+const trail = slug === 'index' ? [{ name: 'Docs', path }] : [{ name: 'Docs', path: '/docs/' }, { name: title, path }];
 const schema = [
   webPage(path, pageTitle, description, updated),
   article(path, title, description, { updated }, 'TechArticle'),
-  breadcrumbs(path, slug === 'index' ? [{ name: 'Docs', path }] : [{ name: 'Docs', path: '/docs/' }, { name: title, path }]),
+  breadcrumbs(path, trail),
 ];
 ---
 
@@ -51,6 +54,7 @@ const schema = [
         </summary>
         <nav aria-label="Documentation"><Sidebar current={slug} labels={labels} /></nav>
       </details>
+      <Breadcrumbs trail={trail} />
       <article data-pagefind-body>
         <header class="doc-head">
           <h1>{title}</h1>

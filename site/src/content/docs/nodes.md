@@ -1,5 +1,6 @@
 ---
 title: Networks and nodes
+seoTitle: Connect RPC nodes for nine crypto networks
 description: Connect Turmite to each chain with an RPC node, add a second node for failover, and set confirmations and tokens.
 sidebarTitle: Networks and nodes
 ---

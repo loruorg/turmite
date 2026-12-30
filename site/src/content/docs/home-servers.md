@@ -1,5 +1,6 @@
 ---
 title: Home servers and app stores
+seoTitle: Crypto payments from a home server
 description: Start Turmite at a local address, set the public address in the dashboard, and package Turmite for the app store of a home server.
 sidebarTitle: Home servers and app stores
 ---

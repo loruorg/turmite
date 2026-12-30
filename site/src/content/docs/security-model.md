@@ -1,5 +1,6 @@
 ---
 title: Security model
+seoTitle: 'Security model: what a hacked server can lose'
 description: What an attacker can and cannot do with full control of your server, on each chain, and how to keep the damage small.
 sidebarTitle: Security model
 ---

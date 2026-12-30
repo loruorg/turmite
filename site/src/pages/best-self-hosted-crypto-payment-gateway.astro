@@ -8,7 +8,7 @@ import { monthYear, pageDates } from '../lib/site';
 const dates = pageDates(best.path, best.competitors);
 ---
 
-<Page {...best} dates={dates} trail={[{ name: best.h1, path: best.path }]} type="Article">
+<Page {...best} dates={dates} trail={[{ name: best.h1, path: best.path }]} type="Article" current="compare">
   <section class="wide" aria-labelledby="table">
     <h2 id="table">Six projects, {monthYear(dates.updated)}</h2>
     <Options slugs={best.competitors} />

@@ -1,5 +1,6 @@
 ---
 title: Pay with any coin
+seoTitle: Let customers pay with any coin through a swap
 description: Let customers pay with any coin that Trocador lists, while the payment arrives at its own deposit address in a coin that your project accepts.
 sidebarTitle: Pay with any coin
 ---

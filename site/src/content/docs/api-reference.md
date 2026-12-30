@@ -1,5 +1,6 @@
 ---
 title: API reference
+seoTitle: Crypto payment API reference
 description: Every merchant endpoint, request field, response and webhook payload, generated from openapi.yaml.
 ---
 
