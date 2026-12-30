@@ -6,6 +6,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { graph, ogPath, software, webPage, type Node } from '../lib/schema';
 import { product } from '../lib/site';
+import { markdownHref } from '../lib/markdown-href.mjs';
 
 interface Props {
   title: string;
@@ -17,7 +18,6 @@ interface Props {
   tools?: boolean;
   type?: 'website' | 'article';
   footer?: boolean;
-  markdownUrl?: string;
   /** The first view has JetBrains Mono text (code, labels): preload it. */
   mono?: boolean;
   /** JSON-LD nodes of this page. Organization and WebSite are on every page. */
@@ -34,7 +34,6 @@ const {
   tools = false,
   type = 'website',
   footer = true,
-  markdownUrl,
   mono = true,
   schema,
   ownImage = false,
@@ -60,7 +59,7 @@ const nodes = schema ?? [webPage(Astro.url.pathname, fullTitle, description), so
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title="Turmite blog" href="https://blog.turmite.com/rss.xml" />
-    {markdownUrl && <link rel="alternate" type="text/markdown" href={markdownUrl} />}
+    {!noindex && <link rel="alternate" type="text/markdown" href={markdownHref(Astro.url.pathname)} />}
     <link rel="sitemap" href="/sitemap.xml" />
     <meta http-equiv="onion-location" content={`${product.onion}${Astro.url.pathname}`} />
     <meta name="theme-color" content="#ffffff" media={themed ? '(prefers-color-scheme: light)' : undefined} />

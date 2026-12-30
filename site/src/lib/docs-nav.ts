@@ -36,10 +36,6 @@ export function docsHref(slug: string): string {
   return slug === 'index' ? '/docs/' : `/docs/${slug}/`;
 }
 
-export function docsMdHref(slug: string): string {
-  return slug === 'index' ? '/docs/index.md' : `/docs/${slug}.md`;
-}
-
 export function sectionOf(slug: string): string | undefined {
   return docsNav.find((s) => s.items.includes(slug))?.section;
 }

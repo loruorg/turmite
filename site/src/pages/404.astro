@@ -19,6 +19,7 @@ let d = '';
     <svg class="nf-grid" viewBox="0 0 11 5" aria-hidden="true"><path d={d} /></svg>
     <h1>Page not found</h1>
     <p>The turmite walked off the grid. The page you asked for does not exist or has moved.</p>
+    <div class="nf-near"><Fragment set:html="<!--closest-->" /></div>
     <div class="nf-actions">
       <a class="btn btn-primary" href="/">Home</a>
       <a class="btn" href="/docs/">Docs</a>
@@ -46,6 +47,27 @@ let d = '';
   p {
     margin-top: var(--space-4);
     font-size: 1.125rem;
+    color: var(--muted);
+  }
+  /* The Worker writes the closest pages here (worker/index.ts). */
+  .nf-near :global(h2) {
+    margin-top: var(--space-7);
+    font-size: var(--step-2);
+  }
+  .nf-near :global(ul) {
+    display: grid;
+    gap: var(--space-4);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nf-near :global(a) {
+    font-weight: 600;
+    color: var(--fg);
+    text-underline-offset: 3px;
+  }
+  .nf-near :global(span) {
+    display: block;
     color: var(--muted);
   }
   .nf-actions {

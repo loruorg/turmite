@@ -48,7 +48,8 @@ export function textPath(str, { weight = 600, size = 100, x = 0, y = 0, tracking
 }
 
 export function png(svg, width, background) {
-  return new Resvg(svg, { fitTo: { mode: 'width', value: width }, background }).render().asPng();
+  // All text is outlines, so the renderer does not need to scan the system fonts.
+  return new Resvg(svg, { fitTo: { mode: 'width', value: width }, background, font: { loadSystemFonts: false } }).render().asPng();
 }
 
 function wrap(text, options, max) {

@@ -2,7 +2,8 @@
 import { getCollection, render } from 'astro:content';
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import ApiReference from '../../components/docs/ApiReference.astro';
-import { docsOrder, docsMdHref, sectionOf } from '../../lib/docs-nav';
+import KeyFacts from '../../components/KeyFacts.astro';
+import { docsOrder, sectionOf } from '../../lib/docs-nav';
 import { loadApi, slugify } from '../../lib/openapi';
 import { docsUpdated } from '../../lib/pages';
 
@@ -39,7 +40,9 @@ const allHeadings =
           ...g.ops.map((op) => ({ depth: 3, slug: slugify(op.id), text: `${op.method} ${op.path}` })),
         ]),
       ]
-    : headings;
+    : entry.data.keyFacts
+      ? [...headings, { depth: 2, slug: 'key-facts', text: 'Key facts' }]
+      : headings;
 ---
 
 <DocsLayout
@@ -51,9 +54,16 @@ const allHeadings =
   labels={labels}
   prev={prev}
   next={next}
-  markdownUrl={docsMdHref(entry.id)}
   updated={docsUpdated(entry.id)}
 >
   <Content />
   {isApi && <ApiReference api={api} />}
+  {
+    entry.data.keyFacts && (
+      <>
+        <h2 id="key-facts">Key facts</h2>
+        <KeyFacts />
+      </>
+    )
+  }
 </DocsLayout>

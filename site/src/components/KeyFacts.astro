@@ -1,0 +1,30 @@
+---
+import { keyFacts } from '../lib/site';
+---
+
+<dl class="key-facts">
+  {
+    keyFacts.map((f) => (
+      <div>
+        <dt>{f.label}</dt>
+        <dd>{f.text}</dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  dl {
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+  }
+  dt {
+    font-weight: 600;
+    color: var(--fg);
+  }
+  dd {
+    margin: var(--space-1) 0 0;
+    line-height: 1.6;
+  }
+</style>

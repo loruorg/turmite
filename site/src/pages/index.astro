@@ -7,6 +7,7 @@ import Work from '../components/home/Work.astro';
 import Move from '../components/home/Move.astro';
 import Code from '../components/home/Code.astro';
 import Dashboard from '../components/home/Dashboard.astro';
+import KeyFacts from '../components/home/KeyFacts.astro';
 import Questions from '../components/home/Questions.astro';
 import Install from '../components/home/Install.astro';
 import { questions } from '../lib/questions';
@@ -31,6 +32,7 @@ const faqs = questions.map(({ q, a }) => ({ q, a: a.replace(/ <a .*?<\/a>$/, '')
     <Move />
     <Code />
     <Dashboard />
+    <KeyFacts />
     <Questions />
     <Install />
   </main>

@@ -15,8 +15,16 @@ export interface IndexedPage {
   updated?: string;
 }
 
+const dates = new Map<string, string | undefined>();
+
 /** The date of the last commit that changed one of the files. Never the build time. */
 export function gitDate(...files: string[]): string | undefined {
+  const key = files.join('\n');
+  if (!dates.has(key)) dates.set(key, readGitDate(files));
+  return dates.get(key);
+}
+
+function readGitDate(files: string[]): string | undefined {
   try {
     return execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { encoding: 'utf8' }).trim() || undefined;
   } catch {
@@ -34,6 +42,7 @@ export async function indexedPages(): Promise<IndexedPage[]> {
   const docs = (await getCollection('docs')).filter((e) => docsOrder.includes(e.id));
   docs.sort((a, b) => docsOrder.indexOf(a.id) - docsOrder.indexOf(b.id));
   const posts = await getCollection('blog');
+  const legal = await getCollection('legal');
   return [
     {
       path: '/',
@@ -41,6 +50,13 @@ export async function indexedPages(): Promise<IndexedPage[]> {
       description: 'Self-hosted crypto payment gateway',
       group: 'home',
       updated: gitDate('src/pages/index.astro', 'src/components/home'),
+    },
+    {
+      path: '/pricing/',
+      title: 'Pricing',
+      description: 'Turmite is free. What you pay to others, with an example',
+      group: 'about',
+      updated: pageDates('/pricing/').updated,
     },
     { path: best.path, title: best.h1, description: best.description, group: 'compare', updated: pageDates(best.path, best.competitors).updated },
     ...versus.map((p) => ({
@@ -58,8 +74,13 @@ export async function indexedPages(): Promise<IndexedPage[]> {
       updated: pageDates(p.path, [p.competitor, ...p.options.flatMap((o) => o.slug ?? [])]).updated,
     })),
     { path: '/about/', title: 'About Turmite', description: 'What Turmite is, the key facts and who makes it', group: 'about', updated: pageDates('/about/').updated },
-    { path: '/privacy/', title: 'Privacy', description: 'What this website records, and what a Turmite server sends', group: 'about', updated: pageDates('/privacy/').updated },
-    { path: '/terms/', title: 'Terms', description: 'No identity checks, no custody, license and warranty', group: 'about', updated: pageDates('/terms/').updated },
+    ...legal.map((p) => ({
+      path: `/${p.id}/`,
+      title: p.data.h1,
+      description: p.data.summary,
+      group: 'about' as const,
+      updated: p.data.updated,
+    })),
     ...docs.map((e) => ({
       path: docsHref(e.id),
       title: e.data.title,

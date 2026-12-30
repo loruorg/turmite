@@ -1,8 +1,10 @@
 // Checks the docs against the built site and the source code. Run after `pnpm build`. Exits 1 on a failure.
 // - each link to a page or an anchor of this site works, from the docs and from the other pages;
+// - each page has a Markdown copy that is not too long, and the README has the key facts of the site;
 // - each environment variable and each `turmite` command in a code block exists in the code.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { markdownHref } from '../src/lib/markdown-href.mjs';
 
 const path = (p) => new URL(`../${p}`, import.meta.url).pathname;
 const DIST = path('dist/');
@@ -51,6 +53,24 @@ for (const file of walk(DIST, '.html')) {
     if (!found) fail(page, `broken link ${href}`);
     else if (anchor && found.endsWith('.html') && !idsOf(found).has(decodeURIComponent(anchor))) fail(page, `no anchor for ${href}`);
   }
+}
+
+// ---- Markdown copies and key facts ---------------------------------------------------
+
+/** Coding agents cut a longer page. */
+const MAX_MARKDOWN = 50_000;
+let copies = 0;
+for (const file of walk(DIST, '.html')) {
+  const page = `/${relative(DIST, file).replace(/index\.html$/, '')}`;
+  if (read(file).includes('<meta name="robots" content="noindex"')) continue;
+  const copy = join(DIST, markdownHref(page));
+  if (!existsSync(copy)) fail(page, 'no Markdown copy');
+  else if (statSync(copy).size > MAX_MARKDOWN) fail(page, `the Markdown copy has ${statSync(copy).size} bytes, more than ${MAX_MARKDOWN}`);
+  copies += 1;
+}
+const readme = read(join(REPO, 'README.md'));
+for (const fact of read(join(DIST, 'docs/index.md')).split('## Key facts')[1].match(/^- .+$/gm)) {
+  if (!readme.includes(fact)) fail('README.md', `the key facts differ from the site: ${fact}`);
 }
 
 // ---- variables and commands in code blocks ------------------------------------------
@@ -163,4 +183,4 @@ if (problems.length) {
   console.error(`${problems.length} problems:\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`Docs check passed: ${links} links, ${commands} commands, ${known.size} known variables.`);
+console.log(`Docs check passed: ${links} links, ${copies} Markdown copies, ${commands} commands, ${known.size} known variables.`);

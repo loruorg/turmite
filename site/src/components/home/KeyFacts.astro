@@ -1,0 +1,31 @@
+---
+import KeyFacts from '../KeyFacts.astro';
+---
+
+<section class="facts" aria-labelledby="facts-title">
+  <div class="wrap cols">
+    <h2 id="facts-title">Key facts</h2>
+    <KeyFacts />
+  </div>
+</section>
+
+<style>
+  .facts {
+    padding-top: var(--space-10);
+    font-size: 1.125rem;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) minmax(0, 42rem);
+    gap: var(--space-8);
+  }
+  @media (max-width: 960px) {
+    .facts {
+      padding-top: var(--space-9);
+    }
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+  }
+</style>

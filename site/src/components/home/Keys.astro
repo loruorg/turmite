@@ -90,6 +90,7 @@ const key = 'M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM0 2h1v
                 </div>
               </div>
               <h3>{m.title}</h3>
+              <p class="visually-hidden">{networks.filter((n) => group[n.code] === m.id).map((n) => n.name).join(', ')}</p>
               <p>{m.text}</p>
               <p class="risk">{m.risk}</p>
             </div>

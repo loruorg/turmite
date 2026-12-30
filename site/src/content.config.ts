@@ -8,6 +8,8 @@ const docs = defineCollection({
     title: z.string(),
     description: z.string(),
     sidebarTitle: z.string().optional(),
+    /** Shows the key facts at the end of the page. */
+    keyFacts: z.boolean().default(false),
   }),
 });
 
@@ -20,4 +22,17 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { docs, blog };
+const legal = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/legal' }),
+  schema: z.object({
+    title: z.string(),
+    h1: z.string(),
+    description: z.string(),
+    /** The line in llms.txt. */
+    summary: z.string(),
+    /** The day of the last edit. */
+    updated: z.iso.date(),
+  }),
+});
+
+export const collections = { docs, blog, legal };

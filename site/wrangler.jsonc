@@ -1,13 +1,20 @@
-// turmite.com: the static Astro build on Cloudflare Workers static assets. There is no Worker code.
+// turmite.com: the static Astro build on Cloudflare Workers static assets, with a small Worker in front (worker/index.ts).
 // public/_headers and public/_redirects set the headers and redirects.
 // www.turmite.com redirects to turmite.com with a redirect rule of the zone.
+// The secret MICAFORGE_INGEST_KEY signs the counts of crawler requests. Without it, nothing is counted.
 {
   "name": "turmite-web",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "preview_urls": false,
+  "observability": { "enabled": false },
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Every request of a page or a text file. The files that only a browser loads do not need the Worker.
+    "run_worker_first": ["/*", "!/_astro/*", "!/fonts/*", "!/pagefind/*", "!/og/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },
