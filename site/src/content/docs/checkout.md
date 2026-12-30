@@ -111,7 +111,7 @@ The time limits are in **Settings → General**:
 
 ## Checkout domains
 
-A project can show its checkout on its own host name, for example `pay.shop-two.com`. On that host, Turmite serves only `/pay/`, `/i/`, `/x/`, `/v1/`, `/assets/`, `/branding/`, `/healthz` and `/favicon.svg`. The pages of other projects answer `404`. See [Projects and checkout domains](/docs/projects/#give-a-project-a-checkout-domain).
+A project can show its checkout on its own host name, for example `pay.shop-two.com`. On that host, Turmite serves only `/pay/`, `/i/`, `/x/`, `/v1/`, `/assets/`, `/branding/`, `/healthz` and `/favicon.svg`. The pages of other projects answer `404`. A wrong link shows an error page with the name and the logo of the project. See [Projects and checkout domains](/docs/projects/#give-a-project-a-checkout-domain).
 
 ## Security
 

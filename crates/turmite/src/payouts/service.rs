@@ -170,7 +170,7 @@ async fn prepare(
     let amount_usd = usd_value(app, &an, amount).await;
     limits.check_minimum(amount_usd)?;
     let ipn = clean(w.ipn_callback_url).or_else(|| batch_ipn.clone());
-    crate::payments::check_url(app, "ipn_callback_url", &ipn)?;
+    crate::payments::check_url(app.config.mode, "ipn_callback_url", &ipn)?;
     let description = clean(w.description);
     if description.as_ref().is_some_and(|d| d.len() > 500) {
         return Err(Error::BadRequest("`payout_description` is longer than 500 characters.".into()));
@@ -239,7 +239,7 @@ pub async fn create_batch(
         }
     }
     let batch_ipn = clean(batch_ipn);
-    crate::payments::check_url(app, "ipn_callback_url", &batch_ipn)?;
+    crate::payments::check_url(app.config.mode, "ipn_callback_url", &batch_ipn)?;
     let limits = app.store.payout_limits(project_id).await?;
     for attempt in 0..2 {
         let mut prepared = Vec::with_capacity(withdrawals.len());

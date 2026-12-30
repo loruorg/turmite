@@ -180,6 +180,37 @@ impl PgStore {
         .await?)
     }
 
+    /// The project whose wallet file holds a Monero wallet: the first one that used it. Projects with the same
+    /// wallet share the file. With a file each, the file of one project misses the subaddresses that another
+    /// one handed out, and catching up scans the chain again.
+    pub async fn monero_file_project(&self, project_id: i64, network_id: i64, address: &str, restore_height: i64) -> Result<i64> {
+        Ok(sqlx::query_scalar(
+            "SELECT LEAST($1, MIN(project_id)) FROM ( \
+               SELECT project_id FROM project_wallets WHERE network_id = $2 AND address = $3 AND restore_height = $4 \
+               UNION ALL \
+               SELECT project_id FROM retired_monero_wallets WHERE network_id = $2 AND address = $3 AND restore_height = $4) w",
+        )
+        .bind(project_id)
+        .bind(network_id)
+        .bind(address)
+        .bind(restore_height)
+        .fetch_one(&self.pool)
+        .await?)
+    }
+
+    /// The restore height that this project, or else another one, saved for a Monero address.
+    pub async fn monero_restore_height(&self, project_id: i64, network_id: i64, address: &str) -> Result<Option<i64>> {
+        Ok(sqlx::query_scalar(
+            "SELECT restore_height FROM project_wallets WHERE network_id = $2 AND address = $3 AND restore_height IS NOT NULL \
+             ORDER BY project_id <> $1, project_id LIMIT 1",
+        )
+        .bind(project_id)
+        .bind(network_id)
+        .bind(address)
+        .fetch_optional(&self.pool)
+        .await?)
+    }
+
     /// Monero wallets that the project replaced after `since`, oldest first: (address, sealed view key,
     /// restore height).
     pub async fn retired_monero_wallets(

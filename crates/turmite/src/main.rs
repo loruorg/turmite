@@ -33,6 +33,11 @@ enum Command {
         #[command(subcommand)]
         command: UserCommand,
     },
+    /// Shops: make one, brand its checkout and get its API key.
+    Project {
+        #[command(subcommand)]
+        command: turmite::project_cli::ProjectCommand,
+    },
     /// Deposit address counters.
     Counters {
         #[command(subcommand)]
@@ -181,6 +186,7 @@ async fn run(cli: Cli) -> turmite::Result<()> {
             println!("two-factor is off for {email}; they sign in with their password and set it up again");
             Ok(())
         }
+        Command::Project { command } => turmite::project_cli::run(command).await,
         Command::Counters { command: CounterCommand::Raise { by } } => {
             if !(1..=1_000_000).contains(&by) {
                 return Err(turmite::Error::BadRequest("--by must be 1 to 1000000".into()));

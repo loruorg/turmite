@@ -46,6 +46,38 @@ impl PgStore {
             .await?)
     }
 
+    /// A new project with the wallets and hot wallets of the project `wallets_from`.
+    pub async fn create_project_from(&self, name: &str, ipn_secret_sealed: &[u8], wallets_from: Option<i64>) -> Result<i64> {
+        let Some(from) = wallets_from else { return self.create_project(name, ipn_secret_sealed).await };
+        self.project(from).await?;
+        let mut tx = self.pool.begin().await?;
+        let id: i64 = sqlx::query_scalar("INSERT INTO projects (name, ipn_secret) VALUES ($1,$2) RETURNING project_id")
+            .bind(name.trim())
+            .bind(ipn_secret_sealed)
+            .fetch_one(&mut *tx)
+            .await?;
+        sqlx::query(
+            "INSERT INTO project_wallets (project_id, network_id, address, address_extra_id, xpub, view_key, restore_height, \
+               factory_address, next_index, is_enabled, check_addresses) \
+             SELECT $1, network_id, address, address_extra_id, xpub, view_key, restore_height, factory_address, next_index, \
+               is_enabled, check_addresses FROM project_wallets WHERE project_id = $2",
+        )
+        .bind(id)
+        .bind(from)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO project_hot_wallets (project_id, family, hot_wallet_id) \
+             SELECT $1, family, hot_wallet_id FROM project_hot_wallets WHERE project_id = $2",
+        )
+        .bind(id)
+        .bind(from)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(id)
+    }
+
     pub async fn project(&self, project_id: i64) -> Result<ProjectRow> {
         let row = sqlx::query(sqlx::AssertSqlSafe(format!("SELECT {PROJECT_COLS} FROM projects WHERE project_id = $1")))
             .bind(project_id)

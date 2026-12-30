@@ -14,9 +14,9 @@ use crate::{
     app::App,
     branding,
     db::{BrandingRow, BrandingUpdate, ExchangeSettings},
-    error::Error,
     exchange,
     http::middleware::Country,
+    projects,
 };
 
 pub fn routes() -> Router<App> {
@@ -77,41 +77,24 @@ pub(super) fn opt(s: &str) -> Option<String> {
     Some(s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
-pub(super) fn check_link(app: &App, name: &str, v: &Option<String>) -> Result<(), Error> {
-    crate::payments::check_url(app, name, v)
-}
-
 async fn save_checkout(State(app): State<App>, p: Proj, Form(f): Form<CheckoutForm>) -> DashResult {
     p.require(ProjectRole::Admin)?;
     let back = format!("{}/settings/checkout", p.base(&app));
-    let message = opt(&f.message);
-    if message.as_ref().is_some_and(|m| m.chars().count() > branding::MAX_MESSAGE) {
-        return Ok(err_redirect(&app, &back, "The checkout message has more than 280 characters."));
-    }
-    let support_email = opt(&f.support_email);
-    if support_email
-        .as_ref()
-        .is_some_and(|e| e.len() > 254 || !e.contains('@') || e.contains(char::is_whitespace) || e.contains(['<', '>', '"']))
-    {
-        return Ok(err_redirect(&app, &back, "Enter a valid support email address."));
-    }
-    let (support_url, return_url) = (opt(&f.support_url), opt(&f.return_url));
-    for (name, v) in [("Support URL", &support_url), ("Return URL", &return_url)] {
-        if check_link(&app, name, v).is_err() {
-            return Ok(err_redirect(&app, &back, &format!("{name}: enter an https:// URL.")));
-        }
-    }
     let return_hosts = match branding::parse_hosts(&f.return_hosts) {
         Ok(h) => h,
         Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
     };
-    if let Some(u) = &return_url
-        && !branding::host_allowed(&return_hosts, u)
-    {
-        return Ok(err_redirect(&app, &back, "The return URL must use one of the allowed return hosts."));
+    let update = BrandingUpdate {
+        message: opt(&f.message),
+        support_email: opt(&f.support_email),
+        support_url: opt(&f.support_url),
+        return_url: opt(&f.return_url),
+        return_hosts,
+    };
+    if let Err(e) = projects::check_checkout(app.config.mode, &update) {
+        return Ok(err_redirect(&app, &back, &e.public_message()));
     }
     let pid = p.project.project_id;
-    let update = BrandingUpdate { message, support_email, support_url, return_url, return_hosts };
     app.store.save_branding(pid, &update).await?;
     p.audit(
         &app,
@@ -331,17 +314,10 @@ async fn save_domain(State(app): State<App>, p: Proj, Form(f): Form<DomainForm>)
     if let Err(e) = p.user.check_totp(&app, Some(&f.totp)).await {
         return Ok(err_redirect(&app, &back, &e.public_message()));
     }
-    let raw = f.domain.trim().trim_end_matches('.').to_ascii_lowercase();
-    let raw = raw.strip_prefix("https://").unwrap_or(&raw).trim_end_matches('/').to_string();
-    let domain = (!raw.is_empty()).then_some(raw);
-    if let Some(d) = &domain {
-        if !branding::valid_host(d) {
-            return Ok(err_redirect(&app, &back, "Enter a host name, for example pay.example.com."));
-        }
-        if Some(d) == app.site.host().as_ref() {
-            return Ok(err_redirect(&app, &back, "The checkout domain must differ from the site host."));
-        }
-    }
+    let domain = match projects::parse_checkout_domain(&f.domain, app.site.host().as_deref()) {
+        Ok(d) => d,
+        Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
+    };
     let pid = p.project.project_id;
     if let Err(e) = app.store.set_checkout_domain(pid, domain.as_deref()).await {
         return Ok(err_redirect(&app, &back, &e.public_message()));

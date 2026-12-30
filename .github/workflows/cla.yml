@@ -1,0 +1,31 @@
+name: CLA
+
+# Fails while the box of the contributor license agreement in the description is not ticked. It reads only
+# the event, so it needs no permission and runs no code of the pull request.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: cla-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cla:
+    name: CLA
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Look for the ticked box
+        run: |
+          author=$(jq -r .pull_request.user.login "$GITHUB_EVENT_PATH")
+          if [ "$author" = "dependabot[bot]" ]; then
+            exit 0
+          fi
+          if jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" |
+            grep -Eqi '^[[:space:]]*[-*] \[x\] I agree to the \[Turmite Contributor License Agreement\]'; then
+            exit 0
+          fi
+          echo "::error::Tick the box of the Contributor License Agreement in the description of the pull request."
+          exit 1
