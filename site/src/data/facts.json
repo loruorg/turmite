@@ -39,7 +39,7 @@
       "Projects with their own API keys, wallets, branding and checkout domain",
       "Team roles, two-factor sign-in and an audit log",
       "Merchant API with the paths, fields, statuses and IPN signature of the common hosted-gateway API",
-      "Plugins for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce, Medusa, Bagisto, Paymenter and FOSSBilling",
+      "Plugins for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce, Medusa, Bagisto, HikaShop, VirtueMart, Paymenter, FOSSBilling and Moodle",
       "Optional payment with any coin that Trocador lists, with your own Trocador API key"
     ],
     "limits": [

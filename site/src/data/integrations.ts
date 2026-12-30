@@ -78,6 +78,12 @@ export const integrationGroups: IntegrationGroup[] = [
         docs: '/docs/bagisto/',
         source: `${REPO}-bagisto`,
       },
+      {
+        name: 'HikaShop and VirtueMart',
+        text: 'One Joomla package with a payment plugin for each shop: HikaShop 6 on Joomla 5.4 and 6, and VirtueMart 4.8 on Joomla 5.4.',
+        docs: '/docs/joomla/',
+        source: `${REPO}-joomla`,
+      },
     ],
   },
   {
@@ -95,6 +101,18 @@ export const integrationGroups: IntegrationGroup[] = [
         text: 'A payment adapter for FOSSBilling 0.8.9 and later. A payment goes to the balance of the client, and FOSSBilling pays the invoice from it.',
         docs: '/docs/fossbilling/',
         source: `${REPO}-fossbilling`,
+      },
+    ],
+  },
+  {
+    id: 'courses',
+    title: 'Online courses',
+    items: [
+      {
+        name: 'Moodle',
+        text: 'A payment gateway for Moodle 4.5 to 5.3. Moodle enrols the user when the payment is finished.',
+        docs: '/docs/moodle/',
+        source: `${REPO}-moodle`,
       },
     ],
   },
