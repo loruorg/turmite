@@ -1,7 +1,7 @@
 ---
 title: Verify webhooks
-seoTitle: Verify webhook HMAC signatures in five languages
-description: Check the signature of a webhook in Node.js, PHP, Python, Go or Ruby before your shop uses the body.
+seoTitle: Verify webhook HMAC signatures in six languages
+description: Check the signature of a webhook in Node.js, PHP, Python, Go, Ruby or Rust before your shop uses the body.
 sidebarTitle: Verify webhooks
 ---
 
@@ -183,6 +183,56 @@ post "/turmite/webhook" do
   # Update the order here. Make this step idempotent.
   status 200
 end
+```
+
+### Rust
+
+With the crates `axum`, `hex`, `hmac` 0.13, `serde_json`, `sha2` 0.11 and `tokio`:
+
+```rust
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use axum::{Router, body::Bytes, http::{HeaderMap, StatusCode}, routing::post};
+use hmac::{Hmac, KeyInit, Mac};
+use sha2::Sha256;
+
+fn verify_v1(secret: &[u8], headers: &HeaderMap, body: &[u8]) -> bool {
+    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let ts = header("x-turmite-timestamp");
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    if !ts.parse::<u64>().is_ok_and(|t| t.abs_diff(now) <= 300) {
+        return false;
+    }
+    let Some(Ok(signature)) = header("x-turmite-signature").strip_prefix("v1=").map(hex::decode) else {
+        return false;
+    };
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret).expect("HMAC takes a key of any size");
+    mac.update(ts.as_bytes());
+    mac.update(b".");
+    mac.update(body);
+    mac.verify_slice(&signature).is_ok()
+}
+
+async fn webhook(headers: HeaderMap, body: Bytes) -> StatusCode {
+    let secret = std::env::var("TM_IPN_SECRET").expect("TM_IPN_SECRET is not set");
+    if !verify_v1(secret.as_bytes(), &headers, &body) {
+        return StatusCode::UNAUTHORIZED;
+    }
+    let Ok(event) = serde_json::from_slice::<serde_json::Value>(&body) else {
+        return StatusCode::BAD_REQUEST;
+    };
+    if event["payment_status"] == "finished" {
+        // Update the order event["order_id"] here. Make this step idempotent.
+    }
+    StatusCode::OK
+}
+
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/turmite/webhook", post(webhook));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
 ```
 
 ## Verify the compatible signature
