@@ -48,7 +48,7 @@ Docker Compose and Caddy read three more values from `.env`. Turmite does not re
 
 | Variable | Purpose |
 |---|---|
-| `TURMITE_VERSION` | The image tag, for example `0.4.0`. `install.sh --upgrade` changes it |
+| `TURMITE_VERSION` | The image tag, for example `0.5.0`. `install.sh --upgrade` changes it |
 | `POSTGRES_PASSWORD` | The password of the `turmite` database user |
 | `TURMITE_CADDY_ADDRESS` | The Caddy site address: the host name of the site URL, or `http://:80` for plain HTTP |
 
@@ -106,7 +106,7 @@ The address and port that the `api` process binds to. Default `0.0.0.0:8080`. `t
 
 ### TURMITE_TRUSTED_PROXIES
 
-The proxies whose `X-Forwarded-For` header Turmite trusts. Turmite takes the client IP address from that header only when the connection comes from one of these ranges. Rate limits and the audit log use the client IP address.
+The proxies whose `X-Forwarded-For` header Turmite trusts. Turmite takes the client IP address from that header only when the connection comes from one of these ranges. Rate limits and the audit log use the client IP address. The visitor's country, in `CF-IPCountry`, is trusted from the same ranges.
 
 The default is `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `::1/128` and `fc00::/7`. That fits the bundled Caddy on the Docker network. A list that you set replaces the default.
 
@@ -178,7 +178,7 @@ Use an address on a domain with SPF and DKIM for your SMTP provider. Otherwise t
 | IPN signature header, IPN secret | Settings → General | Project |
 | Colours, corners, font, background, logo, custom CSS | Settings → Theme | Project |
 | Message, support links, return URL, allowed return hosts | Settings → Checkout | Project |
-| Trocador API key, markup, lowest KYC rating, allowed coins | Settings → Exchange | Project |
+| Trocador API key, markup, lowest KYC rating, allowed coins, hidden countries | Settings → Exchange | Project |
 | Checkout domain | Settings → Domain | Project |
 | Wallets per network | Wallets | Project |
 | API keys | API keys | Project |

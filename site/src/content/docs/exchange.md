@@ -90,7 +90,7 @@ You need the `project_admin` role and a Trocador API key.
 3. Select **Show "Pay with another coin" on the checkout**.
 4. Enter the **Trocador API key**.
 5. Select **Your markup** and **Lowest KYC rating**.
-6. Optional: enter **Allowed coins**.
+6. Optional: enter **Allowed coins** and **Hidden in these countries**.
 7. Enter a fresh code in **Two-factor code** and click **Save**.
 
 On a mainnet install, Turmite checks a new key: it downloads the coin list with it. When Trocador refuses the key, Turmite does not save it.
@@ -105,6 +105,7 @@ Turmite seals the API key with `TURMITE_SECRET` before it stores it in the datab
 | **Your markup** | 0, 1, 1.65 or 3 %. Default 0 | Your commission on each swap |
 | **Lowest KYC rating** | A, B, C or D. Default A | Trocador uses only exchanges with this rating or a better one |
 | **Allowed coins** | Empty, or tickers separated by commas: `btc, xmr, ltc`. Add a network with a colon: `usdt:trc20` | Empty allows every coin that Trocador lists |
+| **Hidden in these countries** | Empty, or country codes separated by commas: `us, ca`. `europe` means all of Europe | Visitors from these countries do not see the option. Empty shows it to everyone |
 
 At 0 % markup, Trocador shares its fee with you. A higher markup gives customers worse rates. Trocador pays the commission under the terms of your Trocador account. Turmite does not record it.
 
@@ -119,6 +120,20 @@ Trocador gives each exchange a KYC rating from A to D.
 | D | The exchange can hold the customer's coins until the customer passes an identity check |
 
 The default, A, protects your customers from held funds. A lower rating can give more quotes and better rates.
+
+### Hide it in some countries
+
+Trocador does not offer its partner program to people in Europe, and its terms exclude more countries. Ask Trocador which countries you must block, and enter them in **Hidden in these countries**.
+
+Use the two-letter codes of [ISO 3166-1](https://www.iso.org/obp/ui/#search), for example `gb` for the United Kingdom. The word `europe` includes the EU and its overseas territories, the other countries of the European Economic Area, Switzerland, the United Kingdom, the Balkans, Belarus, Moldova, Russia and Ukraine. It does not include Turkey, Georgia, Armenia or Azerbaijan.
+
+A visitor from a listed country does not see **Pay with another coin**, and the server refuses a swap from there. Direct payment stays open to everyone. A customer who already started a swap can still open its page.
+
+Turmite takes the country from the `CF-IPCountry` header. In Cloudflare, open your domain, then **Network**, and turn **IP Geolocation** on. Cloudflare then adds the header to each request. Another proxy can set the same header from its own IP database. Turmite reads the header only from a proxy in `TURMITE_TRUSTED_PROXIES`.
+
+When the list has a country, the option is also hidden from visitors whose country is unknown. This includes visitors who use Tor. On a server without the header, a list hides the option from everyone. The settings page shows your own country as the server sees it, so you can check the header there.
+
+A visitor can send a false header to a server that also answers without Cloudflare. Let only Cloudflare reach ports 80 and 443. See [Firewall](/docs/reverse-proxy/#firewall).
 
 ## Swap statuses
 

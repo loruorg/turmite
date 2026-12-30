@@ -195,6 +195,7 @@ Then click **Retry**.
 - It works on mainnet installs only.
 - The project needs a Trocador API key, and the option must be on. See [Pay with any coin](/docs/exchange/#turn-it-on).
 - The payment must still be open.
+- **Hidden in these countries** hides it from visitors in the listed countries, and from everyone when the server does not get the visitor's country. See [Hide it in some countries](/docs/exchange/#hide-it-in-some-countries).
 
 ### Errors on the swap page
 

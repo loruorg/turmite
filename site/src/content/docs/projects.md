@@ -49,7 +49,7 @@ Then set up the project:
 | **General** | IPN secret: **Show secret** | `developer` | Yes |
 | **General** | IPN secret: **Rotate** | `project_admin` | Yes |
 | **Checkout** | Logo, theme, accent colour, message, support links, **Return URL**, **Allowed return hosts** | `project_admin` | No |
-| **Exchange** | Trocador API key, markup, KYC rating, allowed coins | `project_admin` | Yes |
+| **Exchange** | Trocador API key, markup, KYC rating, allowed coins, hidden countries | `project_admin` | Yes |
 | **Domain** | **Host name** of the checkout domain | `root` or `admin` | Yes |
 
 General settings:

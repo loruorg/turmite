@@ -142,6 +142,8 @@ cd /opt/turmite && sudo docker compose up -d
 
 Keep only one `TURMITE_TRUSTED_PROXIES` line in `.env`. Cloudflare changes its ranges rarely. Run the command again from time to time, and remove the old line.
 
+Cloudflare also adds the visitor's country, in the `CF-IPCountry` header. Turmite uses it to [hide the exchange option in some countries](/docs/exchange/#hide-it-in-some-countries).
+
 ### Certificates behind Cloudflare
 
 Caddy still gets its own certificate behind Cloudflare with **Full (strict)**. Cloudflare challenges and "Under Attack" mode can block the certificate check. The certificate then fails to renew, and visitors see error 525 or 526.
