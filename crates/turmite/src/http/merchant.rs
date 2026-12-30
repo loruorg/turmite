@@ -427,7 +427,7 @@ async fn validate_address(State(app): State<App>, _key: ApiKey, Body(b): Body<Va
 
 #[derive(Deserialize)]
 struct DemoDepositBody {
-    #[serde(deserialize_with = "de_opt_string")]
+    #[serde(default, deserialize_with = "de_opt_string")]
     payment_id: Option<String>,
     #[serde(default, deserialize_with = "de_opt_decimal")]
     amount: Option<Decimal>,
@@ -442,8 +442,12 @@ async fn demo_deposit(State(app): State<App>, key: ApiKey, Body(b): Body<DemoDep
     if !app.demo {
         return Err(Error::NoEndpoint("POST /v1/demo/deposit on this server. It works only with `turmite serve --demo`".into()));
     }
-    let id: i64 =
-        b.payment_id.as_deref().and_then(|s| s.trim().parse().ok()).ok_or_else(|| Error::BadRequest("`payment_id` is required.".into()))?;
+    let id: i64 = b.payment_id.as_deref().and_then(|s| s.trim().parse().ok()).ok_or_else(|| {
+        Error::BadRequest(
+            "`payment_id` is required. An invoice has no payment until the customer selects a coin: `POST /v1/invoice-payment` does that."
+                .into(),
+        )
+    })?;
     let payment = app.store.payment(key.project_id, id).await?.ok_or(Error::NotFound)?;
     crate::demo::deposit(&app, &payment, b.amount, b.confirmations.unwrap_or(DEMO_CONFIRMATIONS)).await?;
     let payment = app.store.payment(key.project_id, id).await?.ok_or(Error::NotFound)?;

@@ -37,6 +37,10 @@ enum Commands {
         #[command(subcommand)]
         command: turmite::setup_cli::HotWalletCommand,
     },
+    Webhook {
+        #[command(subcommand)]
+        command: turmite::setup_cli::WebhookCommand,
+    },
     Check(turmite::setup_cli::CheckArgs),
 }
 
@@ -51,6 +55,7 @@ async fn run_in(app: &App, line: &str, stdin: &str) -> Result<String, String> {
         Commands::Node { command } => SetupCommand::Node(command),
         Commands::Wallet { command } => SetupCommand::Wallet(command),
         Commands::HotWallet { command } => SetupCommand::HotWallet(command),
+        Commands::Webhook { command } => SetupCommand::Webhook(command),
         Commands::Check(args) => SetupCommand::Check(args),
     };
     Cli { app: app.clone() }.run(command, &mut stdin.as_bytes()).await.map_err(|e| e.to_string())
@@ -169,12 +174,23 @@ async fn a_program_can_pay_on_a_demo_server() {
     let (status, p) = t.post("/v1/demo/deposit", &key, &json!({ "payment_id": payment })).await;
     assert_eq!(status, 400, "nothing is due any more: {p}");
 
+    // A deposit without confirmations waits. A later call confirms it.
+    let waiting = common::pid(&t.post("/v1/payment", &key, &order).await.1);
+    let (_, p) = t.post("/v1/demo/deposit", &key, &json!({ "payment_id": waiting, "confirmations": 0 })).await;
+    assert_eq!(p["payment_status"], "confirming", "{p}");
+    let (status, p) = t.post("/v1/demo/deposit", &key, &json!({ "payment_id": waiting })).await;
+    assert_eq!((status, p["payment_status"].as_str()), (200, Some("finished")), "{p}");
+    assert_eq!(p["actually_paid"], json!(0.001), "it confirms the deposit and pays nothing more: {p}");
+    let (status, e) = t.post("/v1/demo/deposit", &key, &json!({ "invoice_id": 1 })).await;
+    assert!(status == 400 && e["message"].as_str().unwrap().contains("/v1/invoice-payment"), "{e}");
+
     // The command line sees the simulated chains of the other process.
     assert!(!turmite::demo::is_demo(&t.app.store).await.unwrap());
     turmite::demo::remember(&t.app).await.unwrap();
     assert!(turmite::demo::is_demo(&t.app.store).await.unwrap());
     let todo = json(&t, &format!("check {id}")).await["projects"][0]["todo"].clone();
     assert_eq!(todo, json!([]), "the demo needs no hot wallet");
+    assert!(run(&t, &format!("hot-wallet create {id} evm"), "").await.unwrap_err().contains("the demo needs no hot wallet"));
 }
 
 #[tokio::test]
@@ -267,4 +283,23 @@ async fn a_saved_wallet_is_in_the_audit_log_when_its_check_fails() {
     let saved: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM audit_log WHERE action = 'wallet.set'").fetch_one(&t.app.store.pool).await.unwrap();
     assert_eq!(saved, 1);
+}
+
+#[tokio::test]
+async fn the_list_of_webhooks_says_why_one_failed() {
+    let t = common::start(Default::default()).await;
+    let (id, key) = t.project().await;
+    assert_eq!(json(&t, &format!("webhook list {id}")).await, json!([]));
+
+    // Nothing listens on this port, as with the `localhost` of a computer seen from a container.
+    let order =
+        json!({ "price_amount": 100, "price_currency": "usd", "pay_currency": "btc", "ipn_callback_url": "http://127.0.0.1:9/ipn" });
+    let payment = common::pid(&t.post("/v1/payment", &key, &order).await.1);
+    t.deposit(payment, "0.001", 10).await;
+    t.tick().await;
+    let sent = json(&t, &format!("webhook list {id}")).await;
+    let failed = sent.as_array().unwrap().iter().find(|d| d["status"] == "failed").unwrap_or_else(|| panic!("{sent}"));
+    assert_eq!(failed["url"], "http://127.0.0.1:9/ipn");
+    assert!(failed["error"].is_string() && failed["next_try_at"].is_string(), "{failed}");
+    assert!(run(&t, &format!("webhook list {id}"), "").await.unwrap().contains("failed"));
 }

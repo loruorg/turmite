@@ -149,6 +149,13 @@ async fn it_needs_the_key_of_a_project() {
     let (_, r) = send(&t, &[("authorization", &format!("Bearer {key}"))], &call).await;
     assert_eq!(r["result"]["isError"], false);
 
+    // A wrong key fails when the client connects.
+    let list = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" });
+    let (status, r) = send(&t, &[("x-api-key", "tm_wrong")], &list).await;
+    assert_eq!(status, 401, "{r}");
+    assert!(r["error"]["message"].as_str().unwrap().starts_with("Invalid API key."), "{r}");
+    assert_eq!(send(&t, &[("x-api-key", &key)], &list).await.0, 200);
+
     // A path in an argument stays an argument.
     let (failed, _) = tool(&t, &key, "get_payment", json!({ "payment_id": format!("{id}/../../currencies") })).await;
     assert!(failed);

@@ -1,4 +1,4 @@
-//! `turmite node`, `turmite wallet`, `turmite hot-wallet` and `turmite check`: set up payments from the shell of
+//! `turmite node`, `turmite wallet`, `turmite hot-wallet`, `turmite webhook` and `turmite check`: set up payments from the shell of
 //! the server, without a browser. A coding agent can do each step, because no command asks a question.
 //!
 //! A person who can run these commands has the secrets of the server already, so they need no two-factor code.
@@ -14,7 +14,7 @@ use crate::{
     app::{App, Options},
     chains::DriverRegistry,
     config::{Config, Role},
-    db::{PgStore, ProjectRow},
+    db::{Page, PgStore, ProjectRow},
     demo,
     domain::{Network, ProjectWallet},
     error::{Error, Result},
@@ -109,6 +109,21 @@ pub enum HotWalletCommand {
     },
 }
 
+#[derive(Subcommand)]
+pub enum WebhookCommand {
+    /// List the last webhooks of a project, the newest first, with the answer of the shop.
+    List {
+        /// Project ID.
+        project: i64,
+        /// How many, 1 to 500.
+        #[arg(long, default_value_t = 20)]
+        limit: i64,
+        /// Print JSON.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
 #[derive(Args)]
 pub struct CheckArgs {
     /// Project ID. Default: every project.
@@ -122,6 +137,7 @@ pub enum SetupCommand {
     Node(NodeCommand),
     Wallet(WalletCommand),
     HotWallet(HotWalletCommand),
+    Webhook(WebhookCommand),
     Check(CheckArgs),
 }
 
@@ -178,6 +194,7 @@ impl Cli {
             SetupCommand::HotWallet(HotWalletCommand::Create { project, family, label, json }) => {
                 self.create_hot_wallet(project, &family, &label, json).await
             }
+            SetupCommand::Webhook(WebhookCommand::List { project, limit, json }) => self.list_webhooks(project, limit, json).await,
             SetupCommand::Check(args) => self.check(args).await,
         }
     }
@@ -335,6 +352,9 @@ impl Cli {
         if let Some((_, address)) = hot::address_for_project(&self.app, project, &family).await? {
             return Err(Error::Conflict(format!("the project has a hot wallet for {family} already: {address}")));
         }
+        if demo::is_demo(&self.app.store).await? {
+            return Err(Error::BadRequest("the demo needs no hot wallet: its chains are simulated and have no fees".into()));
+        }
         let label: String = label.trim().chars().take(80).collect();
         let secret = hot::generate_secret(&family)?;
         let address = hot::derive_address(&family, &secret, !self.app.config.mode.is_mainnet())?;
@@ -345,6 +365,44 @@ impl Cli {
         self.audit(Some(project), "hot_wallet.assign", "hot_wallet", &id.to_string(), data).await?;
         let data = json!({ "hot_wallet_id": id, "project_id": project, "family": family, "address": address });
         Ok(print(json, &data, &format!("Hot wallet made. Send {} to {address}.", fee_coins(&family))))
+    }
+
+    // ---- webhooks ----------------------------------------------------------------
+
+    async fn list_webhooks(&self, project: i64, limit: i64, json: bool) -> Result<String> {
+        let project = self.project(project).await?.project_id;
+        let lines: Vec<Value> = self
+            .app
+            .store
+            .list_deliveries(project, Page::new(limit, 0))
+            .await?
+            .iter()
+            .map(|d| {
+                let waits = matches!(d.status.as_str(), "pending" | "failed");
+                json!({
+                    "created_at": d.created_at,
+                    "event": d.event_type,
+                    "status": d.status,
+                    "attempts": d.attempt_count,
+                    "http_status": d.last_status_code,
+                    "error": d.last_error,
+                    "next_try_at": waits.then_some(d.next_retry_at),
+                    "url": d.url,
+                })
+            })
+            .collect();
+        if json {
+            return Ok(Value::from(lines).to_string());
+        }
+        let row = |d: &Value| {
+            let answer = match (&d["error"], &d["http_status"]) {
+                (Value::String(e), _) => format!("\t{e}"),
+                (_, Value::Number(code)) => format!("\tHTTP {code}"),
+                _ => String::new(),
+            };
+            format!("{}\t{}\t{}\t{}{answer}", text(&d["created_at"]), text(&d["status"]), text(&d["event"]), text(&d["url"]))
+        };
+        Ok(lines.iter().map(row).collect::<Vec<_>>().join("\n"))
     }
 
     // ---- check -------------------------------------------------------------------

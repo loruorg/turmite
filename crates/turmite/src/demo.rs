@@ -22,21 +22,27 @@ pub async fn remember(app: &App) -> Result<()> {
     if is_demo(&app.store).await? != app.demo { app.store.set_setting(SETTING, &app.demo).await } else { Ok(()) }
 }
 
-/// Put a deposit for a payment on its simulated chain. Without an amount, it pays what is still due.
+/// Put a deposit for a payment on its simulated chain, and confirm the earlier ones as new blocks do. Without an
+/// amount, it pays what is still due. When nothing is due, it only confirms.
 pub async fn deposit(app: &App, payment: &PaymentRow, amount: Option<Decimal>, confirmations: i32) -> Result<()> {
     let id = payment.payment_id;
-    let amount = amount.unwrap_or(payment.pay_amount - payment.actually_paid);
-    if amount <= Decimal::ZERO {
-        return Err(Error::BadRequest("Nothing is due on this payment. Give an `amount` above 0.".into()));
-    }
+    let confirmations = confirmations.max(0);
     let network = app.store.network(payment.network_id).await?;
     let driver = app.drivers().get(&network.chain).ok_or(Error::NotFound)?;
     let mock = as_mock(&driver).ok_or(Error::NotFound)?;
-    let n = app.store.payment_transactions(id).await?.len();
-    let txid = format!("demo{id}{}", n + 1);
-    let observation =
-        Observation { chain_tx_key: txid.clone(), txid, vout: None, amount, confirmations: confirmations.max(0), block_height: None };
-    mock.inject(&payment.pay_address, observation).await;
+
+    let confirmed = mock.confirm(&payment.pay_address, confirmations).await;
+    let due = Some(payment.pay_amount - payment.actually_paid).filter(|due| *due > Decimal::ZERO);
+    match amount.or(due) {
+        Some(amount) if amount > Decimal::ZERO => {
+            let txid = format!("demo{id}{}", app.store.payment_transactions(id).await?.len() + 1);
+            let deposit = Observation { chain_tx_key: txid.clone(), txid, vout: None, amount, confirmations, block_height: None };
+            mock.inject(&payment.pay_address, deposit).await;
+        }
+        Some(_) => return Err(Error::BadRequest("`amount` must be greater than 0.".into())),
+        None if confirmed => {}
+        None => return Err(Error::BadRequest("Nothing is due on this payment, and its deposits have these confirmations.".into())),
+    }
     crate::worker::process_payment(app, id).await?;
     Ok(())
 }

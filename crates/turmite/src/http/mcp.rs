@@ -324,6 +324,14 @@ async fn handle(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Resp
         Ok(stateless) => stateless,
         Err(e) => return e.answer(id),
     };
+    // Without a key, a client can read the list of tools. A wrong key fails here and not at the first call.
+    if method != "tools/call"
+        && let Some(key) = api_key(&headers)
+        && let Err(e) = app.store.verify_api_key(key).await
+    {
+        e.log();
+        return rpc_error(e.status(), INVALID_REQUEST, e.public_message()).answer(id);
+    }
     match call(&app, &headers, method, params, stateless).await {
         Ok(mut result) => {
             if stateless {

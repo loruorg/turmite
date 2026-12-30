@@ -259,6 +259,16 @@ impl MockDriver {
     pub async fn inject(&self, address: &str, obs: Observation) {
         self.observations.lock().await.entry(address.to_string()).or_default().push(obs);
     }
+    /// New blocks: each deposit of an address has at least this many confirmations. False when nothing changed.
+    pub async fn confirm(&self, address: &str, confirmations: i32) -> bool {
+        let mut all = self.observations.lock().await;
+        let mut changed = false;
+        for obs in all.get_mut(address).into_iter().flatten().filter(|o| o.confirmations < confirmations) {
+            obs.confirmations = confirmations;
+            changed = true;
+        }
+        changed
+    }
     /// Test hook: what `sweep_state` answers for a sweep.
     pub fn set_sweep_state(&self, txid: &str, state: SweepState) {
         self.sweep_states.lock().unwrap_or_else(|e| e.into_inner()).insert(txid.to_string(), state);

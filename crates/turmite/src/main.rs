@@ -5,7 +5,7 @@ use turmite::{
     App, Config, Options,
     chains::registry,
     config::Role,
-    setup_cli::{self, CheckArgs, HotWalletCommand, NodeCommand, SetupCommand, WalletCommand},
+    setup_cli::{self, CheckArgs, HotWalletCommand, NodeCommand, SetupCommand, WalletCommand, WebhookCommand},
     site::Site,
 };
 
@@ -63,6 +63,11 @@ enum Command {
     HotWallet {
         #[command(subcommand)]
         command: HotWalletCommand,
+    },
+    /// The webhooks that the server sent, and what the shop answered.
+    Webhook {
+        #[command(subcommand)]
+        command: WebhookCommand,
     },
     /// Show the coins that each project accepts, and what it still needs.
     Check(CheckArgs),
@@ -220,6 +225,7 @@ async fn run(cli: Cli) -> turmite::Result<()> {
         Command::Node { command } => setup_cli::run(SetupCommand::Node(command)).await,
         Command::Wallet { command } => setup_cli::run(SetupCommand::Wallet(command)).await,
         Command::HotWallet { command } => setup_cli::run(SetupCommand::HotWallet(command)).await,
+        Command::Webhook { command } => setup_cli::run(SetupCommand::Webhook(command)).await,
         Command::Check(args) => setup_cli::run(SetupCommand::Check(args)).await,
         Command::Instructions => {
             print!("{}", include_str!("../assets/instructions.md"));
