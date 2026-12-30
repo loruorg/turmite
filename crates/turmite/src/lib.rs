@@ -22,6 +22,8 @@ pub mod mail;
 pub mod netguard;
 pub mod payments;
 pub mod payouts;
+pub mod project_cli;
+pub mod projects;
 pub mod rates;
 pub mod reducer;
 pub mod site;

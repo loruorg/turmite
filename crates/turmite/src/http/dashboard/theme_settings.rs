@@ -10,7 +10,7 @@ use axum::{
 };
 use serde::Deserialize;
 
-use super::{DashResult, Proj, ProjectRole, Shell, checkout_settings::check_link, err_redirect, ok_redirect, page};
+use super::{DashResult, Proj, ProjectRole, Shell, err_redirect, ok_redirect, page};
 use crate::{
     app::App,
     branding::{self, Look},
@@ -292,7 +292,7 @@ async fn save_logo(State(app): State<App>, p: Proj, mut form: Multipart) -> Dash
         (Some(b), _) => (b, None),
         (None, false) => {
             let u = Some(url.clone());
-            if check_link(&app, "Logo URL", &u).is_err() || !url.starts_with("https://") {
+            if crate::payments::check_url(app.config.mode, "Logo URL", &u).is_err() || !url.starts_with("https://") {
                 return Ok(err_redirect(&app, &back, "Logo URL: enter an https:// URL."));
             }
             match branding::fetch_logo(&app, &url).await {

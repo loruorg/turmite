@@ -92,9 +92,9 @@ function commandTree(source, name) {
   const add = (chunk) => {
     const variant = chunk.replace(/#\[(?!arg)[^\]]*\]/g, '').match(/^\s*([A-Z]\w*)/)?.[1];
     if (!variant) return;
-    const sub = chunk.match(/command: (\w+)/)?.[1];
-    const args = chunk.match(/::(\w+Args)\)/)?.[1];
-    const flags = new Set(['--help', ...flagsIn(chunk), ...(args ? flagsIn(body(read(path('../crates/turmite/src/init.rs')), args)) : [])]);
+    const sub = chunk.match(/command: (?:\w+::)*(\w+)/)?.[1];
+    const args = chunk.match(/\((?:\w+::)*(\w+Args)\)/)?.[1];
+    const flags = new Set(['--help', ...flagsIn(chunk), ...(args ? flagsIn(body(source, args)) : [])]);
     tree.set(kebab(variant), { subs: sub ? commandTree(source, sub) : new Map(), flags });
   };
   for (const c of text) {
@@ -108,7 +108,8 @@ function commandTree(source, name) {
   add(item);
   return tree;
 }
-const cli = commandTree(read(path('../crates/turmite/src/main.rs')), 'Command');
+const clapSource = walk(path('../crates/turmite/src/'), '.rs').map(read).filter((s) => /^use clap::/m.test(s)).join('\n');
+const cli = commandTree(clapSource, 'Command');
 
 /** Checks the words after `turmite`. */
 function checkCommand(file, words) {

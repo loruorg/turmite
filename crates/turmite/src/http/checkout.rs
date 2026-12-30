@@ -216,6 +216,21 @@ impl From<Error> for PageError {
     }
 }
 
+/// The texts of an error page, kept on its response. [`branded_error`] uses them to make the page again.
+#[derive(Clone)]
+struct ErrorText {
+    title: &'static str,
+    message: String,
+}
+
+fn error_page(look: Look, text: ErrorText, status: StatusCode) -> Response {
+    let base = crate::http::BASE_PATH.get().cloned().unwrap_or_default();
+    let mut r = render(&ErrorPage { look, base, title: text.title.into(), message: text.message.clone() });
+    *r.status_mut() = status;
+    r.extensions_mut().insert(text);
+    r
+}
+
 impl IntoResponse for PageError {
     fn into_response(self) -> Response {
         self.0.log();
@@ -224,19 +239,41 @@ impl IntoResponse for PageError {
             Error::NotFound => "This payment link does not exist. Check the link, or ask the shop for a new one.".to_string(),
             ref e => e.public_message(),
         };
-        let page = ErrorPage {
-            look: Look::plain(),
-            base: crate::http::BASE_PATH.get().cloned().unwrap_or_default(),
-            title: match status {
-                StatusCode::NOT_FOUND => "Not found".into(),
-                StatusCode::TOO_MANY_REQUESTS => "Try again in a minute".into(),
-                _ => "Something went wrong".into(),
-            },
-            message,
+        let title = match status {
+            StatusCode::NOT_FOUND => "Not found",
+            StatusCode::TOO_MANY_REQUESTS => "Try again in a minute",
+            _ => "Something went wrong",
         };
-        let mut r = render(&page);
-        *r.status_mut() = status;
-        r
+        error_page(Look::plain(), ErrorText { title, message }, status)
+    }
+}
+
+/// The look of the shop whose checkout domain got this request.
+async fn domain_look(app: &App, headers: &HeaderMap) -> Result<Option<Look>, Error> {
+    match crate::http::hosts::checkout_domain_project(app, headers).await? {
+        Some(pid) => Ok(Some(Look::load(app, pid).await?)),
+        None => Ok(None),
+    }
+}
+
+/// An error page on a checkout domain shows the shop of that domain.
+pub async fn branded_error(app: &App, headers: &HeaderMap, resp: Response) -> Response {
+    let Some(text) = resp.extensions().get::<ErrorText>().cloned() else { return resp };
+    match domain_look(app, headers).await {
+        Ok(None) => resp,
+        Ok(Some(look)) => {
+            let mut page = error_page(look, text, resp.status());
+            for name in [header::ALLOW, header::RETRY_AFTER] {
+                if let Some(v) = resp.headers().get(&name) {
+                    page.headers_mut().insert(name, v.clone());
+                }
+            }
+            page
+        }
+        Err(e) => {
+            e.log();
+            resp
+        }
     }
 }
 

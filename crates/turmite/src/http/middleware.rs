@@ -9,7 +9,11 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use crate::{app::App, error::Error, http::hosts};
+use crate::{
+    app::App,
+    error::Error,
+    http::{checkout, hosts},
+};
 
 /// Strip the site URL path (`/pay` in `https://example.com/pay`) from the request path.
 /// Requests without the prefix are served at the root.
@@ -159,10 +163,12 @@ pub async fn guard(State(app): State<App>, req: Request, next: Next) -> Response
     let area = area(req.uri().path());
     let here = req.uri().path_and_query().map(|p| app.path(p.as_str())).unwrap_or_default();
     let https = hosts::needs_https(&app, req.headers());
+    let headers = req.headers().clone();
     let mut resp = checked(&app, area, req, next).await;
     if let Some(page) = crate::http::errors::page_for(&app, area, &here, &resp) {
         resp = page;
     }
+    resp = checkout::branded_error(&app, &headers, resp).await;
     add_headers(area, https, &mut resp);
     resp
 }
