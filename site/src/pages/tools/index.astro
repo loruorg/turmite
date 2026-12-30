@@ -1,0 +1,24 @@
+---
+import Page from '../../layouts/Page.astro';
+import { tools, toolsHub } from '../../data/tools';
+import { pageDates } from '../../lib/site';
+---
+
+<Page {...toolsHub} dates={pageDates(toolsHub.path)} trail={[{ name: 'Tools', path: toolsHub.path }]}>
+  {
+    tools.map((t) => (
+      <section>
+        <h2><a href={t.path}>{t.h1}</a></h2>
+        <p>{t.answer}</p>
+      </section>
+    ))
+  }
+  <section>
+    <h2>Take payments without the manual work</h2>
+    <p>
+      <a href="/">Turmite</a> is a free payment gateway for your own server. It makes an address and a QR code for each
+      order, waits for the confirmations and sends your shop a signed webhook.{' '}
+      <a href="/docs/quick-start/">Try it on your computer</a> with simulated chains.
+    </p>
+  </section>
+</Page>

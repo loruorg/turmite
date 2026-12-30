@@ -15,7 +15,7 @@ const versusOf = (slug?: string) => versus.find((p) => p.competitor === slug);
 const head = versusOf(page.competitor);
 ---
 
-<Page {...page} dates={dates} trail={[{ name: best.h1, path: best.path }, { name: page.h1, path: page.path }]} type="Article" current="compare">
+<Page {...page} dates={dates} trail={[{ name: 'Compare gateways', path: best.path }, { name: page.h1, path: page.path }]} type="Article" current="compare">
   <section>
     <h2>{page.why.h}</h2>
     {page.why.p.map((t) => <p>{t}</p>)}

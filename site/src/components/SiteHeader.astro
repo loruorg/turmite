@@ -24,6 +24,7 @@ const { current = 'home', tools = false } = Astro.props;
     }
     <nav class="site-nav" aria-label="Main">
       <a href="/docs/" aria-current={current === 'docs' ? 'page' : undefined}>Docs</a>
+      <a href="/pricing/" class="more">Pricing</a>
       <a href={best.path} class="more" aria-current={current === 'compare' ? 'page' : undefined}>Compare</a>
       <a href="https://blog.turmite.com/" aria-current={current === 'blog' ? 'page' : undefined}>Blog</a>
       <a href="https://github.com/loruorg/turmite" class="gh" aria-label="GitHub"><Icon name="github" /><span>GitHub</span></a>

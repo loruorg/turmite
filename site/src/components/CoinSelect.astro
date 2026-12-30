@@ -1,0 +1,9 @@
+---
+import { coinLabel, coins } from '../lib/tools/payment-link';
+
+interface Props {
+  id: string;
+}
+---
+
+<select id={Astro.props.id}>{coins.map((c) => <option value={c.id}>{coinLabel(c)}</option>)}</select>

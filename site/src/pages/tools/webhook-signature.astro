@@ -1,0 +1,78 @@
+---
+import ToolPage from '../../layouts/ToolPage.astro';
+import { signatureTool } from '../../data/tools';
+---
+
+<ToolPage tool={signatureTool}>
+  <section aria-label="Tool">
+    <form class="tool" data-signature>
+      <div class="field">
+        <label for="body">Raw body</label>
+        <textarea id="body" class="code-input" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <p class="hint"><button type="button" class="link" data-example>Fill in an example</button></p>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="secret">Secret</label>
+          <input id="secret" class="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" />
+        </div>
+        <div class="field">
+          <label for="timestamp">x-turmite-timestamp (for SHA-256)</label>
+          <input id="timestamp" class="code-input" inputmode="numeric" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="signature">Signature that you received</label>
+        <input id="signature" class="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" />
+      </div>
+    </form>
+  </section>
+  <section class="result" data-result aria-live="polite" hidden>
+    <h2>Result</h2>
+    <p class="verdict" data-verdict></p>
+    <p data-detail></p>
+    <table class="facts facts-key">
+      <tbody>
+        <tr><th scope="row">HMAC-SHA512, sorted JSON</th><td><code data-sha512></code></td></tr>
+        <tr><th scope="row">HMAC-SHA256, timestamp</th><td><code data-sha256></code></td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>How the signatures are made</h2>
+    <p>
+      For HMAC-SHA512, sort the keys of each JSON object, write the JSON without spaces, keep each number as it was
+      written, and sign that text with the secret. For HMAC-SHA256, sign the timestamp, a full stop and the raw body. Both
+      results are lowercase hex, and the second one starts with <code>v1=</code>.
+    </p>
+    <p>
+      <a href="/docs/verify-webhooks/">Verify webhooks</a> has the code for Node.js, PHP, Python, Go and Ruby. In
+      TypeScript, the <a href="/docs/sdk/#verify-webhooks">SDK</a> has a function for each signature.
+    </p>
+  </section>
+  <section>
+    <h2>After the signature matches</h2>
+    <p>
+      Refuse a request whose timestamp is more than 5 minutes from your clock, ship the order only when{' '}
+      <code>payment_status</code> is <code>finished</code>, and make the handler safe to run twice, because a sender repeats
+      a webhook that got no answer. <a href="/docs/webhooks/#handle-events-safely">Handle events safely</a> has the details.
+    </p>
+  </section>
+</ToolPage>
+
+<style>
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import '../../scripts/tools/signature';
+</script>

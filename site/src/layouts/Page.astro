@@ -3,7 +3,7 @@
 import Base from './Base.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import '../styles/page.css';
-import { article, breadcrumbs, faqPage, software, webPage, type Crumb } from '../lib/schema';
+import { article, breadcrumbs, faqPage, software, webApplication, webPage, type Crumb, type Node } from '../lib/schema';
 import { longDate, type Faq, type PageDates } from '../lib/site';
 
 interface Props {
@@ -15,16 +15,20 @@ interface Props {
   /** The short answer under the heading. */
   answer?: string;
   faqs?: Faq[];
-  type?: 'Article' | 'AboutPage' | 'WebPage';
+  type?: 'Article' | 'AboutPage' | 'WebPage' | 'Tool';
+  /** More schema nodes of this page. */
+  nodes?: Node[];
   /** The entry of the main navigation that this page belongs to. */
   current?: 'home' | 'compare';
 }
-const { title, h1, description, dates, trail, answer, faqs, type = 'WebPage', current } = Astro.props;
+const { title, h1, description, dates, trail, answer, faqs, type = 'WebPage', nodes = [], current } = Astro.props;
 const path = Astro.url.pathname;
 const schema = [
   webPage(path, title, description, dates.updated, type === 'AboutPage' ? type : undefined),
   ...(type === 'Article' ? [article(path, h1, description, dates)] : []),
-  ...(type === 'WebPage' ? [] : [software()]),
+  ...(type === 'Tool' ? [webApplication(path, h1, description)] : []),
+  ...(type === 'Article' || type === 'AboutPage' ? [software()] : []),
+  ...nodes,
   ...(faqs ? [faqPage(path, faqs)] : []),
   breadcrumbs(path, trail),
 ];

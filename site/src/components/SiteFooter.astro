@@ -5,6 +5,17 @@ import { product } from '../lib/site';
 const year = new Date().getFullYear();
 const columns: { title: string; links: [string, string][] }[] = [
   {
+    title: 'Product',
+    links: [
+      ['Pricing', '/pricing/'],
+      ['Use cases', '/use-cases/'],
+      ['Compare gateways', '/best-self-hosted-crypto-payment-gateway/'],
+      ['WooCommerce plugin', '/docs/woocommerce/'],
+      ['About', '/about/'],
+      ['GitHub', product.repo],
+    ],
+  },
+  {
     title: 'Docs',
     links: [
       ['Quick start', '/docs/quick-start/'],
@@ -13,16 +24,18 @@ const columns: { title: string; links: [string, string][] }[] = [
       ['Merchant API', '/docs/merchant-api/'],
       ['Webhooks', '/docs/webhooks/'],
       ['Move from another gateway', '/docs/migrate/'],
+      ['Contributing', '/docs/contributing/'],
     ],
   },
   {
-    title: 'Project',
+    title: 'Learn',
     links: [
-      ['About', '/about/'],
-      ['Compare gateways', '/best-self-hosted-crypto-payment-gateway/'],
       ['Blog', 'https://blog.turmite.com/'],
-      ['GitHub', product.repo],
-      ['Contributing', '/docs/contributing/'],
+      ['Glossary', '/glossary/'],
+      ['Crypto invoice generator', '/tools/crypto-invoice-generator/'],
+      ['Payment QR code', '/tools/crypto-payment-qr-code/'],
+      ['Xpub to address', '/tools/xpub-to-address/'],
+      ['Webhook signature', '/tools/webhook-signature/'],
       ['RSS', 'https://blog.turmite.com/rss.xml'],
     ],
   },

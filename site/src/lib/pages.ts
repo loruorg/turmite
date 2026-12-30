@@ -3,6 +3,9 @@
 import { execFileSync } from 'node:child_process';
 import { getCollection } from 'astro:content';
 import { alternatives, best, versus } from '../data/compare';
+import { glossary } from '../data/glossary';
+import { tools, toolsHub } from '../data/tools';
+import { useCases, useCasesHub } from '../data/use-cases';
 import { docsHref, docsOrder } from './docs-nav';
 import { pageDates } from './site';
 
@@ -11,7 +14,7 @@ export interface IndexedPage {
   title: string;
   description: string;
   /** Group in llms.txt. Docs pages have their own index there. */
-  group: 'home' | 'docs' | 'compare' | 'about' | 'blog';
+  group: 'home' | 'docs' | 'compare' | 'about' | 'blog' | 'use cases' | 'tools';
   updated?: string;
 }
 
@@ -72,6 +75,20 @@ export async function indexedPages(): Promise<IndexedPage[]> {
       description: p.description,
       group: 'compare' as const,
       updated: pageDates(p.path, [p.competitor, ...p.options.flatMap((o) => o.slug ?? [])]).updated,
+    })),
+    ...[useCasesHub, ...useCases].map((p) => ({
+      path: p.path,
+      title: p.h1,
+      description: p.description,
+      group: 'use cases' as const,
+      updated: pageDates(p.path).updated,
+    })),
+    ...[toolsHub, ...tools, glossary].map((p) => ({
+      path: p.path,
+      title: p.h1,
+      description: p.description,
+      group: 'tools' as const,
+      updated: pageDates(p.path).updated,
     })),
     { path: '/about/', title: 'About Turmite', description: 'What Turmite is, the key facts and who makes it', group: 'about', updated: pageDates('/about/').updated },
     ...legal.map((p) => ({

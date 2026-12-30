@@ -8,7 +8,7 @@ interface Props {
 const { trail } = Astro.props;
 ---
 
-<nav class="crumbs" aria-label="Breadcrumb">
+<nav class="crumbs" aria-label="Breadcrumb" data-md-skip>
   <ol>
     <li><a href="/">Home</a></li>
     {
@@ -25,14 +25,17 @@ const { trail } = Astro.props;
     font-size: var(--step--1);
     color: var(--muted);
   }
-  ol {
+  .crumbs ol {
     display: flex;
     flex-wrap: wrap;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  li + li::before {
+  .crumbs li + li {
+    margin: 0;
+  }
+  .crumbs li + li::before {
     content: '/';
     padding-inline: var(--space-2);
   }

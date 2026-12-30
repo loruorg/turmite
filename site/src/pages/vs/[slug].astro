@@ -14,7 +14,7 @@ const dates = pageDates(page.path, [page.competitor]);
 const related = alternatives.find((p) => p.competitor === page.competitor);
 ---
 
-<Page {...page} dates={dates} trail={[{ name: best.h1, path: best.path }, { name: page.h1, path: page.path }]} type="Article" current="compare">
+<Page {...page} dates={dates} trail={[{ name: 'Compare gateways', path: best.path }, { name: page.h1, path: page.path }]} type="Article" current="compare">
   <section class="wide" aria-labelledby="table">
     <h2 id="table">Side by side, {monthYear(dates.updated)}</h2>
     <Versus other={other} />
