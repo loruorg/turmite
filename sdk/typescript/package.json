@@ -1,6 +1,6 @@
 {
   "name": "@turmite/sdk",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "TypeScript client for Turmite, the self-hosted crypto payment gateway: payments, invoices, payouts and webhook verification",
   "keywords": [
     "turmite",

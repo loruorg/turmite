@@ -29,7 +29,7 @@ const invoice = await turmite.createInvoice({
   price_amount: 49.9,
   price_currency: 'usd',
   order_id: '1042',
-  ipn_callback_url: 'https://shop.example.com/turmite/webhook',
+  ipn_callback_url: 'https://shop.example.com/turmite/ipn',
   success_url: 'https://shop.example.com/orders/1042',
   cancel_url: 'https://shop.example.com/cart',
 });
@@ -44,7 +44,7 @@ const payment = await turmite.createPayment({
   price_currency: 'usd',
   pay_currency: 'usdttrc20',
   order_id: '1042',
-  ipn_callback_url: 'https://shop.example.com/turmite/webhook',
+  ipn_callback_url: 'https://shop.example.com/turmite/ipn',
 });
 show(payment.pay_address, payment.pay_amount);
 
@@ -84,12 +84,12 @@ Express:
 import express from 'express';
 import { isPaid, verifyWebhook, type PaymentWebhook } from '@turmite/sdk';
 
-app.post('/turmite/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, res) => {
   let payment: PaymentWebhook;
   try {
-    payment = await verifyWebhook<PaymentWebhook>(req.body, req.headers, process.env.IPN_SECRET!);
+    payment = await verifyWebhook<PaymentWebhook>(req.body, req.headers, process.env.TM_IPN_SECRET!);
   } catch {
-    return res.sendStatus(400);
+    return res.sendStatus(401);
   }
   if (isPaid(payment.payment_status)) await markPaid(payment.order_id);
   res.sendStatus(200);
@@ -99,24 +99,24 @@ app.post('/turmite/webhook', express.raw({ type: 'application/json' }), async (r
 Hono:
 
 ```ts
-app.post('/turmite/webhook', async (c) => {
+app.post('/turmite/ipn', async (c) => {
   const raw = await c.req.text();
-  const payment = await verifyWebhook<PaymentWebhook>(raw, c.req.raw.headers, c.env.IPN_SECRET).catch(() => null);
-  if (!payment) return c.text('invalid signature', 400);
+  const payment = await verifyWebhook<PaymentWebhook>(raw, c.req.raw.headers, c.env.TM_IPN_SECRET).catch(() => null);
+  if (!payment) return c.text('invalid signature', 401);
   if (isPaid(payment.payment_status)) await markPaid(payment.order_id);
   return c.text('ok');
 });
 ```
 
-Next.js route handler (`app/turmite/webhook/route.ts`):
+Next.js route handler (`app/turmite/ipn/route.ts`):
 
 ```ts
 import { isPaid, verifyIpnSignature, type PaymentWebhook } from '@turmite/sdk';
 
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (!(await verifyIpnSignature(raw, req.headers.get('x-turmite-sig'), process.env.IPN_SECRET!))) {
-    return new Response('invalid signature', { status: 400 });
+  if (!(await verifyIpnSignature(raw, req.headers.get('x-turmite-sig'), process.env.TM_IPN_SECRET!))) {
+    return new Response('invalid signature', { status: 401 });
   }
   const payment: PaymentWebhook = JSON.parse(raw);
   if (isPaid(payment.payment_status)) await markPaid(payment.order_id);
