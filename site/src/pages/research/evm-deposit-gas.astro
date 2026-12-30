@@ -47,13 +47,13 @@ const faqs: Faq[] = [
   <section>
     <p>
       A gateway that gives each order its own address must bring the coins together later. On the EVM networks, Turmite does
-      this with a small contract for each deposit. One call creates the contract and sends the coins to the cold wallet.
+      this with a small contract for each deposit. One call creates the contract and sends the coins to the cold wallet.{' '}
       <a href="/docs/deposit-contracts/">Deposit contracts</a> explains how that works.
     </p>
   </section>
   <section class="wide" aria-labelledby="each">
     <h2 id="each">Gas for each deposit</h2>
-    <table class="facts">
+    <table class="facts facts-many">
       <thead>
         <tr>
           <th scope="col">Coin</th>
@@ -68,7 +68,7 @@ const faqs: Faq[] = [
                 {r.coin} on {r.network}
               </th>
               {r.gas.map((g, i) => (
-                <td>{each(g, batches[i])}</td>
+                <td data-label={batches[i] === 1 ? '1 deposit' : `Batch of ${batches[i]}`}>{each(g, batches[i])}</td>
               ))}
             </tr>
           ))
@@ -104,7 +104,7 @@ const faqs: Faq[] = [
   </section>
   <section class="wide" aria-labelledby="total">
     <h2 id="total">Gas for each transaction</h2>
-    <table class="facts">
+    <table class="facts facts-many">
       <thead>
         <tr>
           <th scope="col">Coin</th>
@@ -118,8 +118,8 @@ const faqs: Faq[] = [
               <th scope="row">
                 {r.coin} on {r.network}
               </th>
-              {r.gas.map((g) => (
-                <td>{n.format(g)}</td>
+              {r.gas.map((g, i) => (
+                <td data-label={batches[i] === 1 ? '1 deposit' : `${batches[i]} deposits`}>{n.format(g)}</td>
               ))}
             </tr>
           ))
