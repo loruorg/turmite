@@ -5,10 +5,14 @@ mod common;
 
 use reqwest::Response;
 use serde_json::{Value, json};
-use turmite::exchange::stub::Stub;
+use turmite::{db::ExchangeSettings, exchange::stub::Stub};
 
 async fn admin_cookie(t: &common::TestApp) -> String {
-    let uid = t.app.store.create_user("root@shop.example.com", "unused", "root").await.unwrap();
+    let email = "root@shop.example.com";
+    let uid = match t.app.store.user_by_email(email).await.unwrap() {
+        Some(u) => u.user_id,
+        None => t.app.store.create_user(email, "unused", "root").await.unwrap(),
+    };
     let token = turmite::crypto::random_hex(24);
     let hash = turmite::crypto::sha256_hex(token.as_bytes());
     t.app.store.create_session(&hash, uid, None, None, chrono::Utc::now() + chrono::Duration::hours(1)).await.unwrap();
@@ -39,6 +43,18 @@ async fn swap(t: &common::TestApp, token: &str, form: &[(&str, &str)]) -> Respon
 
 fn token_of(p: &Value) -> String {
     p["payment_url"].as_str().unwrap().rsplit('/').next().unwrap().to_string()
+}
+
+/// Exchange settings with KYC rating B and no markup.
+fn settings(enabled: bool, key_sealed: Option<Vec<u8>>, coins: &[&str], hidden_countries: &[&str]) -> ExchangeSettings {
+    ExchangeSettings {
+        enabled,
+        key_sealed,
+        markup: rust_decimal::Decimal::ZERO,
+        min_kyc: "B".into(),
+        coins: coins.iter().map(|c| c.to_string()).collect(),
+        hidden_countries: hidden_countries.iter().map(|c| c.to_string()).collect(),
+    }
 }
 
 /// A test app wired to a stub exchange, with the exchange on for a project.
@@ -220,7 +236,7 @@ async fn a_swap_above_the_coin_maximum_is_refused() {
 #[tokio::test]
 async fn exchange_off_or_without_a_stub_on_testnet() {
     let (t, _stub, pid, key) = setup().await;
-    t.app.store.save_exchange_settings(pid, false, None, rust_decimal::Decimal::ZERO, "B", &[]).await.unwrap();
+    t.app.store.save_exchange_settings(pid, &settings(false, None, &[], &[])).await.unwrap();
     let p = usdt_payment(&t, &key).await;
     let token = token_of(&p);
     assert!(!html(&t, &format!("/pay/{token}")).await.contains("/x/"));
@@ -229,7 +245,7 @@ async fn exchange_off_or_without_a_stub_on_testnet() {
     assert!(r.text().await.unwrap().contains("does not take other coins"));
 
     // An allow list limits the coins.
-    t.app.store.save_exchange_settings(pid, true, None, rust_decimal::Decimal::ZERO, "B", &["xmr".into()]).await.unwrap();
+    t.app.store.save_exchange_settings(pid, &settings(true, None, &["xmr"], &[])).await.unwrap();
     let list = html(&t, &format!("/x/{token}")).await;
     assert!(list.contains("Monero") && !list.contains("Litecoin"));
     let r = swap(&t, &token, &[("coin", "ltc:Mainnet")]).await;
@@ -239,10 +255,107 @@ async fn exchange_off_or_without_a_stub_on_testnet() {
     let plain = common::start(Default::default()).await;
     let (ppid, pkey) = plain.project().await;
     let sealed = plain.app.sealer.seal_str("trocador_key", "k");
-    plain.app.store.save_exchange_settings(ppid, true, Some(&sealed), rust_decimal::Decimal::ZERO, "B", &[]).await.unwrap();
+    plain.app.store.save_exchange_settings(ppid, &settings(true, Some(sealed), &[], &[])).await.unwrap();
     let p = usdt_payment(&plain, &pkey).await;
     assert!(!html(&plain, &format!("/pay/{}", token_of(&p))).await.contains("/x/"));
     assert!(!turmite::exchange::supported(&plain.app));
+}
+
+/// Send a request as a visitor from `country`, as the proxy in front of the server reports it.
+async fn from_country(t: &common::TestApp, country: Option<&str>, path: &str, form: Option<&[(&str, &str)]>) -> Response {
+    let r = match form {
+        Some(f) => t.client.post(t.url(path)).form(f),
+        None => t.client.get(t.url(path)),
+    };
+    match country {
+        Some(c) => r.header("cf-ipcountry", c),
+        None => r,
+    }
+    .send()
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn the_option_is_hidden_in_the_listed_countries() {
+    let (t, stub, pid, key) = setup().await;
+    t.app.store.save_exchange_settings(pid, &settings(true, None, &[], &["EUROPE", "US"])).await.unwrap();
+    let token = token_of(&usdt_payment(&t, &key).await);
+    let (_, inv) = t.post("/v1/invoice", &key, &json!({ "price_amount": 30, "price_currency": "usd" })).await;
+    let invoice = url::Url::parse(inv["invoice_url"].as_str().unwrap()).unwrap().path().to_string();
+    let (pay, swap_page) = (format!("/pay/{token}"), format!("/x/{token}"));
+    let ltc = [("coin", "ltc:Mainnet"), ("refund", "")];
+
+    // `T1` is Tor and `XX` is unknown: nobody can say that they are not in a listed country.
+    for country in [Some("DE"), Some("gb"), Some("US"), Some("T1"), Some("XX"), None] {
+        let page = from_country(&t, country, &pay, None).await.text().await.unwrap();
+        assert!(!page.contains("/x/"), "{country:?}: the payment page");
+        let page = from_country(&t, country, &invoice, None).await.text().await.unwrap();
+        assert!(!page.contains("value=\"any\""), "{country:?}: the invoice page");
+        let r = from_country(&t, country, &invoice, Some(&[("currency", "any")])).await;
+        assert_eq!(r.status(), 200, "{country:?}: the invoice form");
+        assert!(r.text().await.unwrap().contains("not available"));
+        let page = from_country(&t, country, &swap_page, None).await.text().await.unwrap();
+        assert!(page.contains("not open") && !page.contains("Litecoin"), "{country:?}: the coin list");
+        let r = from_country(&t, country, &swap_page, Some(&ltc)).await;
+        assert_eq!(r.status(), 200, "{country:?}: the swap form");
+    }
+    assert!(stub.requests("new_rate").is_empty() && stub.requests("new_trade").is_empty(), "nothing reached the exchange");
+
+    let br = Some("BR");
+    assert!(from_country(&t, br, &pay, None).await.text().await.unwrap().contains(&swap_page));
+    assert!(from_country(&t, br, &invoice, None).await.text().await.unwrap().contains("value=\"any\""));
+    let r = from_country(&t, br, &swap_page, Some(&ltc)).await;
+    assert_eq!(r.status(), 303);
+    // The page of a swap that runs stays open: the customer's coins are on the way.
+    let trade = r.headers()["location"].to_str().unwrap().to_string();
+    assert!(from_country(&t, Some("DE"), &trade, None).await.text().await.unwrap().contains("Send exactly"));
+}
+
+#[tokio::test]
+async fn only_a_trusted_proxy_can_say_the_country() {
+    let stub = Stub::start(false).await.unwrap();
+    let t = common::start(common::TestOptions {
+        exchange_base: Some(stub.base.clone()),
+        configure: |c| c.trusted_proxies = vec!["203.0.113.0/24".parse().unwrap()],
+        ..Default::default()
+    })
+    .await;
+    let (pid, key) = t.project().await;
+    let sealed = t.app.sealer.seal_str("trocador_key", "partner-key");
+    let client = turmite::exchange::client_for_key(&t.app, "partner-key");
+    turmite::exchange::refresh_coins_with(&t.app, &client).await.unwrap();
+    t.app.store.save_exchange_settings(pid, &settings(true, Some(sealed), &[], &["EUROPE"])).await.unwrap();
+    let pay = format!("/pay/{}", token_of(&usdt_payment(&t, &key).await));
+    assert!(!from_country(&t, Some("BR"), &pay, None).await.text().await.unwrap().contains("/x/"));
+    t.app.store.save_exchange_settings(pid, &settings(true, None, &[], &[])).await.unwrap();
+    assert!(from_country(&t, None, &pay, None).await.text().await.unwrap().contains("/x/"), "no list hides nothing");
+}
+
+#[tokio::test]
+async fn an_admin_sets_the_hidden_countries() {
+    let (t, _stub, pid, _key) = setup().await;
+    let cookie = admin_cookie(&t).await;
+    let path = format!("/dashboard/p/{pid}/settings/exchange");
+    let save = async |countries: &str| {
+        let form = [("enabled", "1"), ("markup", "0"), ("min_kyc", "A"), ("countries", countries), ("totp", "")];
+        let r = t.client.post(t.url(&path)).header("cookie", &cookie).header("origin", &t.base).form(&form).send().await.unwrap();
+        flash(&r)
+    };
+    assert!(save("Europe, us").await.starts_with("ok"));
+    assert_eq!(t.app.store.exchange_settings(pid).await.unwrap().hidden_countries, ["EUROPE", "US"]);
+    let refused = save("uk").await;
+    assert!(refused.starts_with("error") && refused.contains("`uk`"), "{refused}");
+    assert_eq!(t.app.store.exchange_settings(pid).await.unwrap().hidden_countries, ["EUROPE", "US"], "a wrong code changes nothing");
+
+    let page = async |country: Option<&str>| {
+        let r = t.client.get(t.url(&path)).header("cookie", &cookie);
+        let r = country.map_or(r.try_clone().unwrap(), |c| r.header("cf-ipcountry", c));
+        r.send().await.unwrap().text().await.unwrap()
+    };
+    assert!(page(Some("BR")).await.contains("Your own country now: <code>br</code>"));
+    let page = page(None).await;
+    assert!(page.contains("value=\"europe, us\"") && page.contains("does not know your country"));
 }
 
 #[tokio::test]

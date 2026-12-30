@@ -45,6 +45,8 @@ pub struct ExchangeSettings {
     pub markup: Decimal,
     pub min_kyc: String,
     pub coins: Vec<String>,
+    /// Country codes, or `EUROPE`. See [`crate::exchange::countries`].
+    pub hidden_countries: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -301,8 +303,8 @@ impl PgStore {
 
     pub async fn exchange_settings(&self, project_id: i64) -> Result<ExchangeSettings> {
         let r = sqlx::query(
-            "SELECT exchange_enabled, trocador_key, exchange_markup, exchange_min_kyc, exchange_coins \
-             FROM projects WHERE project_id = $1",
+            "SELECT exchange_enabled, trocador_key, exchange_markup, exchange_min_kyc, exchange_coins, \
+               exchange_hidden_countries FROM projects WHERE project_id = $1",
         )
         .bind(project_id)
         .fetch_optional(&self.pool)
@@ -314,28 +316,23 @@ impl PgStore {
             markup: r.get("exchange_markup"),
             min_kyc: r.get("exchange_min_kyc"),
             coins: r.get("exchange_coins"),
+            hidden_countries: r.get("exchange_hidden_countries"),
         })
     }
 
     /// Save the exchange settings. `key_sealed` of `None` keeps the stored key.
-    pub async fn save_exchange_settings(
-        &self,
-        project_id: i64,
-        enabled: bool,
-        key_sealed: Option<&[u8]>,
-        markup: Decimal,
-        min_kyc: &str,
-        coins: &[String],
-    ) -> Result<()> {
+    pub async fn save_exchange_settings(&self, project_id: i64, s: &ExchangeSettings) -> Result<()> {
         sqlx::query(
             "UPDATE projects SET exchange_enabled = $1, trocador_key = COALESCE($2, trocador_key), exchange_markup = $3, \
-               exchange_min_kyc = $4, exchange_coins = $5, updated_at = now() WHERE project_id = $6",
+               exchange_min_kyc = $4, exchange_coins = $5, exchange_hidden_countries = $6, updated_at = now() \
+             WHERE project_id = $7",
         )
-        .bind(enabled)
-        .bind(key_sealed)
-        .bind(markup)
-        .bind(min_kyc)
-        .bind(coins)
+        .bind(s.enabled)
+        .bind(&s.key_sealed)
+        .bind(s.markup)
+        .bind(&s.min_kyc)
+        .bind(&s.coins)
+        .bind(&s.hidden_countries)
         .bind(project_id)
         .execute(&self.pool)
         .await?;

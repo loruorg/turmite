@@ -13,9 +13,10 @@ use super::{DashResult, Proj, ProjectRole, Shell, err_redirect, ok_redirect, pag
 use crate::{
     app::App,
     branding,
-    db::{BrandingRow, BrandingUpdate},
+    db::{BrandingRow, BrandingUpdate, ExchangeSettings},
     error::Error,
     exchange,
+    http::middleware::Country,
 };
 
 pub fn routes() -> Router<App> {
@@ -136,6 +137,9 @@ struct ExchangePage {
     markup: String,
     min_kyc: String,
     coins: String,
+    hidden_countries: String,
+    /// The country of this request. Empty when the server does not get it.
+    country: &'static str,
     coin_count: usize,
     supported: bool,
     can_edit: bool,
@@ -143,7 +147,7 @@ struct ExchangePage {
     ratings: Vec<&'static str>,
 }
 
-async fn exchange_page(State(app): State<App>, p: Proj) -> DashResult {
+async fn exchange_page(State(app): State<App>, country: Country, p: Proj) -> DashResult {
     let pid = p.project.project_id;
     let s = app.store.exchange_settings(pid).await?;
     let coin_count = app.store.exchange_coins().await?.len();
@@ -159,6 +163,8 @@ async fn exchange_page(State(app): State<App>, p: Proj) -> DashResult {
             markup: s.markup.normalize().to_string(),
             min_kyc: s.min_kyc,
             coins: s.coins.join(", "),
+            hidden_countries: s.hidden_countries.join(", ").to_ascii_lowercase(),
+            country: country.0.unwrap_or_default(),
             coin_count,
             supported: exchange::supported(&app),
             can_edit: p.role >= ProjectRole::Admin,
@@ -180,6 +186,8 @@ struct ExchangeForm {
     min_kyc: String,
     #[serde(default)]
     coins: String,
+    #[serde(default)]
+    countries: String,
     #[serde(default)]
     totp: String,
 }
@@ -206,6 +214,13 @@ async fn save_exchange(State(app): State<App>, p: Proj, Form(f): Form<ExchangeFo
             coins.push(c);
         }
     }
+    let hidden_countries = match exchange::countries::parse(&f.countries) {
+        Ok(list) => list,
+        Err(entry) => {
+            let text = format!("`{entry}` is not a country code. Use two letters, such as `us` or `gb`, or `europe`.");
+            return Ok(err_redirect(&app, &back, &text));
+        }
+    };
     let pid = p.project.project_id;
     let key = f.api_key.trim();
     let sealed = if key.is_empty() {
@@ -227,7 +242,9 @@ async fn save_exchange(State(app): State<App>, p: Proj, Form(f): Form<ExchangeFo
     if enabled && !has_key {
         return Ok(err_redirect(&app, &back, "Enter a Trocador API key to turn the exchange on."));
     }
-    app.store.save_exchange_settings(pid, enabled, sealed.as_deref(), markup, &min_kyc, &coins).await?;
+    let key_changed = sealed.is_some();
+    let settings = ExchangeSettings { enabled, key_sealed: sealed, markup, min_kyc, coins, hidden_countries };
+    app.store.save_exchange_settings(pid, &settings).await?;
     if enabled && let Err(e) = exchange::refresh_coins_if_stale(&app).await {
         tracing::warn!(error = %e, "exchange coin list refresh failed");
     }
@@ -236,7 +253,14 @@ async fn save_exchange(State(app): State<App>, p: Proj, Form(f): Form<ExchangeFo
         "project.exchange",
         "project",
         Some(&pid.to_string()),
-        serde_json::json!({ "enabled": enabled, "key_changed": sealed.is_some(), "markup": markup.to_string(), "min_kyc": min_kyc, "coins": coins }),
+        serde_json::json!({
+            "enabled": enabled,
+            "key_changed": key_changed,
+            "markup": markup.to_string(),
+            "min_kyc": settings.min_kyc,
+            "coins": settings.coins,
+            "hidden_countries": settings.hidden_countries,
+        }),
     )
     .await;
     Ok(ok_redirect(&app, &back, "Exchange settings saved."))

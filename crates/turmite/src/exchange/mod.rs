@@ -2,6 +2,7 @@
 //! Trocador. The exchange sends to the payment's deposit address and the chain watcher
 //! credits what arrives. Swap statuses are shown on the checkout only.
 
+pub mod countries;
 pub mod stub;
 pub mod trocador;
 
@@ -95,9 +96,9 @@ fn client_with(app: &App, key: &str) -> Trocador {
     }
 }
 
-/// A client with the project's key, when the exchange is on for it.
-pub fn client(app: &App, s: &ExchangeSettings) -> Result<Option<Trocador>> {
-    if !s.enabled || !supported(app) {
+/// A client with the project's key, when the exchange is on for it and open to the visitor's country.
+pub fn client(app: &App, s: &ExchangeSettings, country: Option<&str>) -> Result<Option<Trocador>> {
+    if !s.enabled || !supported(app) || countries::hidden(&s.hidden_countries, country) {
         return Ok(None);
     }
     let Some(sealed) = &s.key_sealed else { return Ok(None) };
@@ -198,9 +199,10 @@ pub async fn start_trade(
     from: &ExchangeCoin,
     refund: Option<&str>,
     refund_memo: Option<&str>,
+    country: Option<&str>,
 ) -> Result<TradeRow> {
     let settings = app.store.exchange_settings(p.project_id).await?;
-    let client = client(app, &settings)?.ok_or_else(|| Error::BadRequest("This shop does not take other coins.".into()))?;
+    let client = client(app, &settings, country)?.ok_or_else(|| Error::BadRequest("This shop does not take other coins.".into()))?;
     if !allowed(&settings, from) {
         return Err(Error::BadRequest("This shop does not take this coin.".into()));
     }
@@ -277,7 +279,15 @@ pub async fn demo_setup(app: &App, project_id: i64) -> Result<()> {
         return Ok(());
     }
     let sealed = app.sealer.seal_str("trocador_key", "demo");
-    app.store.save_exchange_settings(project_id, true, Some(&sealed), Decimal::ZERO, "B", &[]).await?;
+    let settings = ExchangeSettings {
+        enabled: true,
+        key_sealed: Some(sealed),
+        markup: Decimal::ZERO,
+        min_kyc: "B".into(),
+        coins: vec![],
+        hidden_countries: vec![],
+    };
+    app.store.save_exchange_settings(project_id, &settings).await?;
     refresh_coins_with(app, &client_with(app, "demo")).await.map(|_| ())
 }
 
@@ -389,7 +399,14 @@ mod tests {
             minimum: None,
             maximum: None,
         };
-        let mut s = ExchangeSettings { enabled: true, key_sealed: None, markup: Decimal::ZERO, min_kyc: "B".into(), coins: vec![] };
+        let mut s = ExchangeSettings {
+            enabled: true,
+            key_sealed: None,
+            markup: Decimal::ZERO,
+            min_kyc: "B".into(),
+            coins: vec![],
+            hidden_countries: vec![],
+        };
         assert!(allowed(&s, &coin));
         s.coins = vec!["btc".into(), "usdt:trc20".into()];
         assert!(allowed(&s, &coin));

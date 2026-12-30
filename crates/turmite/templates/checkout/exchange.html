@@ -12,7 +12,7 @@
   {% if closed %}
     <div class="empty-state">
       <p class="ttl">Paying with another coin is not open</p>
-      <p class="dtl">The payment is closed, or <bdi>{{ look.short_store() }}</bdi> turned this option off.</p>
+      <p class="dtl">The payment is closed, or <bdi>{{ look.short_store() }}</bdi> does not offer this option here.</p>
     </div>
   {% else if let Some(c) = chosen %}
     <form class="swap-form" method="post" action="{{ base }}/x/{{ token }}">

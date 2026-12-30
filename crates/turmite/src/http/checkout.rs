@@ -25,7 +25,7 @@ use crate::{
     domain::{AssetNetwork, PaymentStatus},
     error::Error,
     exchange,
-    http::{dashboard::render, glyphs},
+    http::{dashboard::render, glyphs, middleware::Country},
     payments, theme,
 };
 
@@ -282,9 +282,9 @@ pub struct InvoicePage {
 }
 
 /// The payment coin the exchange option of an invoice settles in, if any.
-async fn exchange_settle_ticker(app: &App, project_id: i64, enabled: &[AssetNetwork]) -> Result<Option<String>, Error> {
+async fn exchange_settle_ticker(app: &App, project_id: i64, enabled: &[AssetNetwork], country: Country) -> Result<Option<String>, Error> {
     let settings = app.store.exchange_settings(project_id).await?;
-    if exchange::client(app, &settings)?.is_none() {
+    if exchange::client(app, &settings, country.0)?.is_none() {
         return Ok(None);
     }
     for t in exchange::SETTLE_PREFERENCE {
@@ -328,11 +328,11 @@ pub fn coin_groups(coins: &[AssetNetwork], only: Option<&str>) -> Vec<NetworkGro
     groups
 }
 
-async fn invoice_view(app: &App, inv: &InvoiceRow, error: &str) -> PageResult {
+async fn invoice_view(app: &App, inv: &InvoiceRow, country: Country, error: &str) -> PageResult {
     let look = Look::load(app, inv.project_id).await?;
     let coins = enabled_coins(app, inv.project_id).await?;
     let groups = coin_groups(&coins, inv.pay_currency.as_deref());
-    let exchange = exchange_settle_ticker(app, inv.project_id, &coins).await?.is_some();
+    let exchange = exchange_settle_ticker(app, inv.project_id, &coins, country).await?.is_some();
     let page = InvoicePage {
         title: format!("Pay {}", look.store),
         look,
@@ -361,7 +361,7 @@ async fn funded_payment(app: &App, inv: &InvoiceRow) -> Result<Option<PaymentRow
     }))
 }
 
-async fn invoice_page(State(app): State<App>, headers: HeaderMap, Path(token): Path<String>) -> PageResult {
+async fn invoice_page(State(app): State<App>, headers: HeaderMap, country: Country, Path(token): Path<String>) -> PageResult {
     let inv = app.store.invoice_by_token(&token).await?.ok_or(Error::NotFound)?;
     check_host(&app, &headers, inv.project_id).await?;
     if let Some(p) = funded_payment(&app, &inv).await? {
@@ -373,10 +373,10 @@ async fn invoice_page(State(app): State<App>, headers: HeaderMap, Path(token): P
     {
         return match payments::pay_invoice(&app, &inv, &ticker, None).await {
             Ok(p) => Ok(Redirect::to(&app.path(&format!("/pay/{}", p.token))).into_response()),
-            Err(e) => invoice_view(&app, &inv, &e.public_message()).await,
+            Err(e) => invoice_view(&app, &inv, country, &e.public_message()).await,
         };
     }
-    invoice_view(&app, &inv, "").await
+    invoice_view(&app, &inv, country, "").await
 }
 
 #[derive(Deserialize)]
@@ -385,7 +385,13 @@ struct ChooseForm {
 }
 
 /// `currency=any` pays through the exchange.
-async fn choose_currency(State(app): State<App>, headers: HeaderMap, Path(token): Path<String>, Form(f): Form<ChooseForm>) -> PageResult {
+async fn choose_currency(
+    State(app): State<App>,
+    headers: HeaderMap,
+    country: Country,
+    Path(token): Path<String>,
+    Form(f): Form<ChooseForm>,
+) -> PageResult {
     let inv = app.store.invoice_by_token(&token).await?.ok_or(Error::NotFound)?;
     check_host(&app, &headers, inv.project_id).await?;
     if let Some(p) = funded_payment(&app, &inv).await? {
@@ -393,9 +399,9 @@ async fn choose_currency(State(app): State<App>, headers: HeaderMap, Path(token)
     }
     let (ticker, swap) = if f.currency == "any" {
         let coins = enabled_coins(&app, inv.project_id).await?;
-        match exchange_settle_ticker(&app, inv.project_id, &coins).await? {
+        match exchange_settle_ticker(&app, inv.project_id, &coins, country).await? {
             Some(t) => (t, true),
-            None => return invoice_view(&app, &inv, "Paying with another coin is not available.").await,
+            None => return invoice_view(&app, &inv, country, "Paying with another coin is not available.").await,
         }
     } else {
         (f.currency, false)
@@ -403,7 +409,7 @@ async fn choose_currency(State(app): State<App>, headers: HeaderMap, Path(token)
     match payments::pay_invoice(&app, &inv, &ticker, None).await {
         Ok(p) if swap => Ok(Redirect::to(&app.path(&format!("/x/{}", p.token))).into_response()),
         Ok(p) => Ok(Redirect::to(&app.path(&format!("/pay/{}", p.token))).into_response()),
-        Err(e) => invoice_view(&app, &inv, &e.public_message()).await,
+        Err(e) => invoice_view(&app, &inv, country, &e.public_message()).await,
     }
 }
 
@@ -473,7 +479,7 @@ impl PaymentPage {
     }
 }
 
-async fn payment_page(State(app): State<App>, headers: HeaderMap, Path(token): Path<String>) -> PageResult {
+async fn payment_page(State(app): State<App>, headers: HeaderMap, country: Country, Path(token): Path<String>) -> PageResult {
     let p = app.store.payment_by_token(&token).await?.ok_or(Error::NotFound)?;
     check_host(&app, &headers, p.project_id).await?;
     let an = app.store.asset_network(p.asset_network_id).await?;
@@ -487,19 +493,19 @@ async fn payment_page(State(app): State<App>, headers: HeaderMap, Path(token): P
     {
         page.invoice_href = app.path(&format!("/i/{}", inv.token));
     }
-    if exchange_offer(&app, &p, &an).await? {
+    if exchange_offer(&app, &p, &an, country).await? {
         page.exchange_href = app.path(&format!("/x/{}", p.token));
     }
     Ok(render(&page))
 }
 
 /// True when the customer can pay this payment with another coin.
-async fn exchange_offer(app: &App, p: &PaymentRow, an: &AssetNetwork) -> Result<bool, Error> {
+async fn exchange_offer(app: &App, p: &PaymentRow, an: &AssetNetwork, country: Country) -> Result<bool, Error> {
     if !exchange::payment_open(p) {
         return Ok(false);
     }
     let settings = app.store.exchange_settings(p.project_id).await?;
-    Ok(exchange::client(app, &settings)?.is_some() && exchange::target_coin(app, an).await?.is_some())
+    Ok(exchange::client(app, &settings, country.0)?.is_some() && exchange::target_coin(app, an).await?.is_some())
 }
 
 // ---- status frame --------------------------------------------------------------------
@@ -879,11 +885,11 @@ async fn find_coin(app: &App, key: &str) -> Result<Option<ExchangeCoin>, Error> 
     }
 }
 
-async fn exchange_view(app: &App, p: &PaymentRow, q: &PickQuery, form: &SwapForm, error: &str) -> PageResult {
+async fn exchange_view(app: &App, p: &PaymentRow, country: Country, q: &PickQuery, form: &SwapForm, error: &str) -> PageResult {
     let an = app.store.asset_network(p.asset_network_id).await?;
     let look = Look::load(app, p.project_id).await?;
     let settings = app.store.exchange_settings(p.project_id).await?;
-    let available = exchange_offer(app, p, &an).await?;
+    let available = exchange_offer(app, p, &an, country).await?;
     let target = exchange::target_coin(app, &an).await?;
     let query = q.q.trim().to_ascii_lowercase();
     let mut list: Vec<ExchangeCoin> = if available {
@@ -944,36 +950,48 @@ async fn exchange_view(app: &App, p: &PaymentRow, q: &PickQuery, form: &SwapForm
 }
 
 /// `/x/{token}`: a payment token shows the coin list, a swap token shows the swap.
-async fn exchange_page(State(app): State<App>, headers: HeaderMap, Path(token): Path<String>, Query(q): Query<PickQuery>) -> PageResult {
+async fn exchange_page(
+    State(app): State<App>,
+    headers: HeaderMap,
+    country: Country,
+    Path(token): Path<String>,
+    Query(q): Query<PickQuery>,
+) -> PageResult {
     if let Some(t) = app.store.trade_by_token(&token).await? {
         check_host(&app, &headers, t.project_id).await?;
         return trade_page(&app, &t).await;
     }
     let p = app.store.payment_by_token(&token).await?.ok_or(Error::NotFound)?;
     check_host(&app, &headers, p.project_id).await?;
-    exchange_view(&app, &p, &q, &SwapForm::default(), "").await
+    exchange_view(&app, &p, country, &q, &SwapForm::default(), "").await
 }
 
-async fn start_swap(State(app): State<App>, headers: HeaderMap, Path(token): Path<String>, Form(f): Form<SwapForm>) -> PageResult {
+async fn start_swap(
+    State(app): State<App>,
+    headers: HeaderMap,
+    country: Country,
+    Path(token): Path<String>,
+    Form(f): Form<SwapForm>,
+) -> PageResult {
     let p = app.store.payment_by_token(&token).await?.ok_or(Error::NotFound)?;
     check_host(&app, &headers, p.project_id).await?;
     let q = PickQuery { q: String::new(), coin: f.coin.clone() };
     let Some(coin) = find_coin(&app, &f.coin).await? else {
-        return exchange_view(&app, &p, &q, &f, "Choose a coin.").await;
+        return exchange_view(&app, &p, country, &q, &f, "Choose a coin.").await;
     };
     let refund = f.refund.trim();
     let refund_memo = f.refund_memo.trim();
     if refund.len() > 200 || refund_memo.len() > 100 || refund.chars().any(char::is_whitespace) {
-        return exchange_view(&app, &p, &q, &f, "The refund address is not valid.").await;
+        return exchange_view(&app, &p, country, &q, &f, "The refund address is not valid.").await;
     }
     if coin.memo && refund.is_empty() {
-        return exchange_view(&app, &p, &q, &f, &format!("{} needs a refund address.", coin.name)).await;
+        return exchange_view(&app, &p, country, &q, &f, &format!("{} needs a refund address.", coin.name)).await;
     }
-    match exchange::start_trade(&app, &p, &coin, Some(refund), Some(refund_memo)).await {
+    match exchange::start_trade(&app, &p, &coin, Some(refund), Some(refund_memo), country.0).await {
         Ok(t) => Ok(Redirect::to(&app.path(&format!("/x/{}", t.token))).into_response()),
         Err(e) => {
             e.log();
-            exchange_view(&app, &p, &q, &f, &e.public_message()).await
+            exchange_view(&app, &p, country, &q, &f, &e.public_message()).await
         }
     }
 }

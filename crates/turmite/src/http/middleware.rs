@@ -97,6 +97,24 @@ impl FromRequestParts<App> for ClientIp {
     }
 }
 
+/// The visitor's country as the proxy in front of the server reports it, when the peer is a trusted
+/// proxy. `None` when no proxy reports it, or when the proxy does not know it.
+#[derive(Clone, Copy, Debug)]
+pub struct Country(pub Option<&'static str>);
+
+const COUNTRY_HEADER: &str = "cf-ipcountry";
+
+impl FromRequestParts<App> for Country {
+    type Rejection = std::convert::Infallible;
+    async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self, Self::Rejection> {
+        let peer = parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip().to_canonical());
+        let trusted = peer.is_some_and(|ip| app.config.trusted_proxies.iter().any(|n| n.contains(&ip)));
+        // Of several values, the last one is from the nearest proxy.
+        let value = parts.headers.get_all(COUNTRY_HEADER).iter().next_back().filter(|_| trusted);
+        Ok(Country(value.and_then(|v| v.to_str().ok()).and_then(crate::exchange::countries::code)))
+    }
+}
+
 /// Which part of the server a path belongs to.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Area {
