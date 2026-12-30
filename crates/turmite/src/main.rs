@@ -257,6 +257,7 @@ async fn run(cli: Cli) -> turmite::Result<()> {
             } else {
                 // The API needs working drivers too (address checks, derivations).
                 tokio::spawn(registry::health_loop(app.clone(), registry::API_PROBE));
+                tokio::spawn(registry::follow_nodes(app.clone()));
             }
             if role.serves_http() {
                 turmite::http::serve(app).await

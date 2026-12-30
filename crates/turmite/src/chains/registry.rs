@@ -275,6 +275,21 @@ pub async fn health_loop(app: App, every: Duration) {
     }
 }
 
+/// How soon the API process uses a node that another process of this server added.
+const FOLLOW: Duration = Duration::from_secs(5);
+
+/// Connect to new nodes of the command line without waiting for the next probe.
+pub async fn follow_nodes(app: App) {
+    let mut interval = tokio::time::interval(FOLLOW);
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        interval.tick().await;
+        if let Err(e) = app.refresh_drivers().await {
+            tracing::warn!(error = %e, "driver refresh failed");
+        }
+    }
+}
+
 /// Probe every enabled node once, record the results and move networks between nodes.
 pub async fn check_nodes(app: &App) {
     if app.drivers_fixed() {
