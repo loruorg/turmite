@@ -90,6 +90,7 @@ scripts/e2e.sh                # every test, with the real-chain tests on every c
 ## Pull requests
 
 - Keep each pull request to one change.
+- Tick the box of the [Contributor License Agreement](https://github.com/loruorg/turmite/blob/main/CONTRIBUTOR_LICENSE_AGREEMENT.md) in the description. You keep the rights to your code.
 - Add or update tests for the change.
 - Update the docs in `site/src/content/docs/` when behaviour changes.
 - Write user-facing text in ASD-STE100 Simplified Technical English: short sentences, active voice, one fact per sentence.
