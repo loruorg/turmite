@@ -50,7 +50,7 @@ export const integrationGroups: IntegrationGroup[] = [
       },
       {
         name: 'Webhooks',
-        text: 'Turmite sends a signed request at each status change. The guide has code that checks the signature in five languages.',
+        text: 'Turmite sends a signed request at each status change. The guide has code that checks the signature in six languages.',
         docs: '/docs/verify-webhooks/',
       },
       {

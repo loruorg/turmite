@@ -88,6 +88,8 @@ The response is `ok`.
 
 ## 3. Create the root user
 
+You need this user only for the dashboard. To use only the API, continue with step 4.
+
 1. Open the link from the log. `docker compose exec turmite turmite setup-link` prints it again.
 2. Enter an email address and a password of 12 characters or more, two times. This user is the root user.
 3. Submit the form. Turmite signs you in.
@@ -136,6 +138,8 @@ curl -s http://localhost:8080/v1/invoice \
   }'
 ```
 
+To test the webhooks of your shop too, add `ipn_callback_url`. Turmite runs in a container, so `localhost` is not your computer there. See [the address of a local shop](/docs/agents/#7-test-a-payment).
+
 The response has an `invoice_url`. Open it in a browser:
 
 1. Choose a coin. Turmite creates a payment and opens the payment page.
@@ -177,7 +181,7 @@ curl -s http://localhost:8080/v1/demo/deposit \
   -d '{"payment_id": 5524759814}'
 ```
 
-Without `amount`, it pays what is due. Without `confirmations`, the payment becomes `finished`. Only demo mode has this endpoint.
+Without `amount`, it pays what is due. Without `confirmations`, the payment becomes `finished`. After a deposit with `"confirmations": 0`, send the request again to confirm it. Only demo mode has this endpoint.
 
 List the payments and their status:
 

@@ -23,6 +23,7 @@ Turmite is one binary, `turmite`, and the entrypoint of the Docker image. On an 
 | `turmite node <command>` | Lists the networks and nodes, or adds a node |
 | `turmite wallet <command>` | Lists or sets the wallets of a project |
 | `turmite hot-wallet <command>` | Lists the hot wallets, or makes one for a project |
+| `turmite webhook list <ID>` | Prints the last webhooks of a project, and what the shop answered |
 | `turmite check [<ID>]` | Shows the coins that each project accepts, and what it still needs |
 | `turmite instructions` | Prints the [guide for coding agents](/docs/agents/) |
 | `turmite counters raise --by <n>` | After a database restore, skips deposit address indexes |
@@ -110,7 +111,7 @@ The files get mode `600`. `turmite init` refuses to overwrite an existing `.env`
 To run it from the image:
 
 ```bash
-sudo docker run --rm -it --user 0:0 -v /opt/turmite:/data loruorg/turmite:0.7.0 \
+sudo docker run --rm -it --user 0:0 -v /opt/turmite:/data loruorg/turmite:0.7.1 \
   init --mode mainnet --site-url https://pay.example.com
 ```
 
@@ -199,7 +200,7 @@ Options of `turmite project set`. An empty value, for example `--checkout-domain
 
 ## turmite node
 
-Each command needs `TURMITE_DATABASE_URL` and `TURMITE_SECRET`, asks no question and writes changes to the audit log. This also applies to `turmite wallet`, `turmite hot-wallet` and `turmite check`. With `--json`, each prints JSON.
+Each command needs `TURMITE_DATABASE_URL` and `TURMITE_SECRET`, asks no question and writes changes to the audit log. This also applies to `turmite wallet`, `turmite hot-wallet`, `turmite webhook` and `turmite check`. With `--json`, each prints JSON.
 
 | Command | Does |
 |---|---|
@@ -233,13 +234,17 @@ The checks are those of the [Wallets page](/docs/wallets/).
 
 The worker must have started one time before you make a [hot wallet](/docs/hot-wallets/).
 
+## turmite webhook
+
+`turmite webhook list <ID>` prints the last webhooks of a project, the newest first: the time, the status, the event, the URL, and the error or the HTTP status of the answer. `--limit` changes the number, which is 20. Use it to find out why a shop did not get a [webhook](/docs/webhooks/).
+
 ## turmite check
 
 Prints the coins that each project accepts now. Below them, it lists what is still necessary, each with the command that does it. With a project ID, it shows only that project.
 
 ```text
 $ turmite check
-Turmite 0.7.0, testnet, https://pay.example.com
+Turmite 0.7.1, testnet, https://pay.example.com
 
 Project 1, My shop
 Accepts: ethbase, usdcbase
@@ -267,7 +272,7 @@ The command writes a `counters.raise` entry to the audit log.
 
 ## turmite version
 
-Prints `turmite` and the version, for example `turmite 0.7.0`, and exits.
+Prints `turmite` and the version, for example `turmite 0.7.1`, and exits.
 
 ```bash
 sudo docker compose exec api turmite version

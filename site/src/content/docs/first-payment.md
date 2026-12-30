@@ -180,7 +180,7 @@ To choose the coin in your shop, call `POST /v1/payment` with `pay_currency`. Th
 
 ## 6. Handle the webhook
 
-Turmite sends a `POST` to `ipn_callback_url` at each status change. The body is the payment object. The `x-turmite-sig` header holds the hex HMAC-SHA512 of the body with keys sorted, signed with the IPN secret.
+Turmite sends a `POST` to `ipn_callback_url` at each status change. The body is the payment object. The `x-turmite-signature` header holds an HMAC-SHA256 of the time and the raw body, made with the IPN secret.
 
 The body is the [payment object](/docs/payment-object/). These fields matter for the order:
 
@@ -196,19 +196,21 @@ The body is the [payment object](/docs/payment-object/). These fields matter for
 }
 ```
 
-A handler in Node.js with Express and the [TypeScript SDK](/docs/sdk/). `verifyIpnSignature` makes the key-sorted JSON from the raw body and keeps the text of each number:
+A handler in Node.js with Express and the [TypeScript SDK](/docs/sdk/). `verifyWebhook` checks the signature and the time, then returns the body:
 
 ```js
 import express from 'express';
-import { isPaid, verifyIpnSignature } from '@turmite/sdk';
+import { isPaid, verifyWebhook } from '@turmite/sdk';
 
 const app = express();
 
 app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, res) => {
-  const ok = await verifyIpnSignature(req.body, req.get('x-turmite-sig'), process.env.TM_IPN_SECRET);
-  if (!ok) return res.sendStatus(401);
-
-  const payment = JSON.parse(req.body.toString('utf8'));
+  let payment;
+  try {
+    payment = await verifyWebhook(req.body, req.headers, process.env.TM_IPN_SECRET);
+  } catch {
+    return res.sendStatus(401);
+  }
   if (isPaid(payment.payment_status)) {
     await markOrderPaid(payment.order_id, payment.payment_id); // must be idempotent
   }
@@ -216,7 +218,7 @@ app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, 
 });
 ```
 
-[Verify webhooks](/docs/verify-webhooks/) has PHP, Python, Go, Ruby and Rust code, and the signature with a timestamp.
+[Verify webhooks](/docs/verify-webhooks/) has the check in Node.js, PHP, Python, Go, Ruby and Rust. Code that you have for the common hosted-gateway API can keep [its check of `x-turmite-sig`](/docs/verify-webhooks/#verify-the-compatible-signature).
 
 Rules for the handler:
 

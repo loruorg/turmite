@@ -36,12 +36,12 @@ The same guide is at https://turmite.com/docs/agents.md. Each server has an MCP 
 ## Tags
 
 - `latest`: the newest stable release.
-- `X.Y.Z`: one release, for example `0.7.0`. Use this in production.
+- `X.Y.Z`: one release, for example `0.7.1`. Use this in production.
 
 Platforms: `linux/amd64` and `linux/arm64`. Each release has an SBOM and a build attestation. To check it:
 
 ```sh
-gh attestation verify oci://index.docker.io/loruorg/turmite:0.7.0 --repo loruorg/turmite
+gh attestation verify oci://index.docker.io/loruorg/turmite:0.7.1 --repo loruorg/turmite
 ```
 
 ## Processes

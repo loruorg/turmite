@@ -175,7 +175,7 @@ for (const file of files) {
     ];
     for (const [whole, rest] of calls) {
       // PostgreSQL uses `turmite` as a user and a database name.
-      if (/psql|pg_dump|-U turmite|cd turmite|mcp add/.test(joined.split('\n').find((l) => l.includes(whole.trim())) ?? '')) continue;
+      if (/psql|pg_dump|-U turmite|cd turmite|mcp add|\$@/.test(joined.split('\n').find((l) => l.includes(whole.trim())) ?? '')) continue;
       commands += 1;
       checkCommand(name, rest.replace(/["'\[\],]/g, ' ').trim().split(/\s+/).filter((w) => !/^[\[<]/.test(w)));
     }

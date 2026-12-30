@@ -138,7 +138,7 @@ app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, 
   try {
     payment = await verifyWebhook<PaymentWebhook>(req.body, req.headers, process.env.TM_IPN_SECRET!);
   } catch {
-    return res.sendStatus(400);
+    return res.sendStatus(401);
   }
   if (isPaid(payment.payment_status)) await markOrderPaid(payment.order_id, payment.payment_id);
   res.sendStatus(200);
@@ -147,7 +147,7 @@ app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, 
 // Project endpoint: envelope body, signed with the endpoint's own secret.
 app.post('/turmite/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
   const event = await verifyWebhook<WebhookEvent>(req.body, req.headers, process.env.TM_WEBHOOK_SECRET!).catch(() => null);
-  if (!event) return res.sendStatus(400);
+  if (!event) return res.sendStatus(401);
   if (event.event === 'payment.finished') await markOrderPaid(event.data.order_id, event.data.payment_id);
   res.sendStatus(200);
 });
@@ -155,7 +155,7 @@ app.post('/turmite/webhook', express.raw({ type: 'application/json' }), async (r
 // Existing code that checks the compatible signature.
 app.post('/legacy/ipn', express.raw({ type: 'application/json' }), async (req, res) => {
   const ok = await verifyIpnSignature(req.body, req.get('x-turmite-sig'), process.env.TM_IPN_SECRET!);
-  if (!ok) return res.sendStatus(400);
+  if (!ok) return res.sendStatus(401);
   res.sendStatus(200);
 });
 ```

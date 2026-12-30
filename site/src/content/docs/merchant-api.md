@@ -124,7 +124,7 @@ curl "https://pay.example.com/v1/min-amount?currency_from=btc&fiat_equivalent=us
 
 ## MCP
 
-`POST /v1/mcp` is an MCP server with tools for these calls, for coding agents and assistants. It takes the same API key and has no payout tool. See [MCP server](/docs/agents/#mcp-server).
+`POST /v1/mcp` is an MCP server with tools for these calls, for coding agents and assistants. It takes the same API key and has no payout tool. `tools/list` returns the tools, so the OpenAPI file does not have them. See [MCP server](/docs/agents/#mcp-server).
 
 ## The payment object
 

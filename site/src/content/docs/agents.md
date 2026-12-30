@@ -18,23 +18,28 @@ Read https://turmite.com/docs/agents.md and set up crypto payments for my shop.
 - Choose the wallet for each network, and check each address after the setup.
 - Open the setup link, make the root account and turn on two-factor.
 - Send the coins for the network fees to the hot wallets.
+- Keep an offline copy of `/opt/turmite/.env` and `/opt/turmite/secrets/`. Without them, the hot wallets are lost.
 - Approve payouts. No command and no MCP tool sends money.
 
 ## Run the commands
 
-The examples show the command only. Run it in the `api` container:
+`turmite` runs in the container of the server. Define this shell function first. Then each command on this page, and each command that `turmite check` prints, works as it is:
 
-| Install | Command |
-|---|---|
-| `install.sh` | `cd /opt/turmite && sudo docker compose exec -T api turmite check` |
-| [Demo](/docs/quick-start/) | `docker compose exec -T turmite turmite check` |
-| Another container | `docker exec <container> turmite check` |
+```bash
+# A server from install.sh
+turmite() { (cd /opt/turmite && sudo docker compose exec -T api turmite "$@"); }
+
+# The demo of the quick start, in its folder
+turmite() { docker compose exec -T turmite turmite "$@"; }
+```
+
+For another container, use `docker exec <container> turmite`.
 
 `turmite check` shows the coins that each project accepts. Below them, it lists what is still necessary, each with its command. Run it after each step.
 
 ## 1. Start a server
 
-To test on a computer, do the first two steps of the [quick start](/docs/quick-start/). The demo has a project, wallets and nodes. Continue with [the API key](#5-get-the-api-key-and-the-ipn-secret).
+To test on a computer, do the first two steps of the [quick start](/docs/quick-start/). The demo has project 1 with simulated wallets and nodes, and it needs no hot wallet. Continue with [the API key](#5-get-the-api-key-and-the-ipn-secret).
 
 For a server, point a host name at it and run the install script. Use `testnet` for test coins and `mainnet` for real payments. The mode cannot change later.
 
@@ -46,7 +51,7 @@ The script prints the setup link. `turmite setup-link` prints it again. Give it 
 
 ## 2. Make a project
 
-A project is one shop. The command prints its ID. The examples below use project 1.
+A project is one shop. The command prints its ID. The examples below use project 1. If the owner made the root account first, the server has a project "My shop" already: `turmite project list` shows it.
 
 ```bash
 turmite project create "My shop"
@@ -90,11 +95,11 @@ The command prints an address. Ask the owner to send a small amount of the nativ
 
 ## 5. Get the API key and the IPN secret
 
-Each command prints only the value, so you can write it into the environment of the shop without showing it:
+Each command prints only the value, so you can write it into the environment of the shop without showing it. Do not use `/opt/turmite/.env`, which belongs to the server:
 
 ```bash
-echo "TM_API_KEY=$(turmite project api-key 1 --label shop)" >> .env
-echo "TM_IPN_SECRET=$(turmite project ipn-secret 1)" >> .env
+echo "TM_API_KEY=$(turmite project api-key 1 --label shop)" >> /path/to/shop/.env
+echo "TM_IPN_SECRET=$(turmite project ipn-secret 1)" >> /path/to/shop/.env
 ```
 
 Keep both on the server of the shop. Turmite shows an API key one time.
@@ -103,7 +108,7 @@ Keep both on the server of the shop. Turmite shows an API key one time.
 
 1. When the customer checks out, call [`POST /v1/invoice`](/docs/create-payments/#create-an-invoice) with the price and your order number. Send the customer to `invoice_url`.
 2. Turmite sends a [webhook](/docs/webhooks/) to `ipn_callback_url` at each status change. [Check its signature](/docs/verify-webhooks/) with the IPN secret before you read it.
-3. Mark the order as paid only at the status `finished`. The same webhook can arrive two times.
+3. Mark the order as paid only at the status `finished`. The same webhook can arrive two times, and an older status can arrive after a newer one.
 
 ```bash
 curl -s https://pay.example.com/v1/invoice \
@@ -118,17 +123,19 @@ curl -s https://pay.example.com/v1/invoice \
   }'
 ```
 
-[`@turmite/sdk`](/docs/sdk/) has these calls and the signature check for TypeScript and JavaScript. WooCommerce has a [plugin](/docs/woocommerce/). [`/openapi.yaml`](/openapi.yaml) describes each endpoint.
+The customer selects the coin on the invoice page. To offer one coin only, add its ticker as `pay_currency`, for example `usdcbase`.
+
+[`@turmite/sdk`](/docs/sdk/) has these calls and the signature check for TypeScript and JavaScript. WooCommerce has a [plugin](/docs/woocommerce/). [`/openapi.yaml`](/openapi.yaml) describes the endpoints.
 
 ## 7. Test a payment
 
-On a demo server, create a payment and pay it on its simulated chain. The payment becomes `finished`, and Turmite sends the webhooks as for a real deposit:
+On a demo server, a program can do what the customer does. Create an invoice as in step 6, at `http://localhost:8080`. Then select a coin with the `id` of the invoice, and pay the `payment_id` of the answer on its simulated chain:
 
 ```bash
-curl -s http://localhost:8080/v1/payment \
+curl -s http://localhost:8080/v1/invoice-payment \
   -H "x-api-key: $TM_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"price_amount": 25, "price_currency": "usd", "pay_currency": "btc", "order_id": "ORDER-1002"}'
+  -d '{"iid": "4522625843", "pay_currency": "btc"}'
 
 curl -s http://localhost:8080/v1/demo/deposit \
   -H "x-api-key: $TM_API_KEY" \
@@ -136,9 +143,15 @@ curl -s http://localhost:8080/v1/demo/deposit \
   -d '{"payment_id": 5524759814}'
 ```
 
-`amount` pays only a part, and `confirmations` stops before the end. From the container, a shop on the same computer has the address `http://host.docker.internal:<port>`. On Linux, add `extra_hosts: ["host.docker.internal:host-gateway"]` to the service.
+The payment becomes `finished`, and Turmite sends the webhooks as for a real deposit. With `amount`, the deposit pays a part. With `"confirmations": 0`, it waits at `confirming` until you send the request again.
 
-On a testnet server, pay an invoice with coins from a faucet. Before real payments, go through the [go-live checklist](/docs/go-live/) with the owner.
+Turmite runs in a container. For a shop on the same computer, use `http://host.docker.internal:<port>` in `ipn_callback_url` and not `localhost`. On Linux, add `extra_hosts: ["host.docker.internal:host-gateway"]` to the service. When a webhook does not arrive, this command shows the answer or the error:
+
+```bash
+turmite webhook list 1
+```
+
+On a testnet server, pay an invoice with test coins. [Circle](https://faucet.circle.com/) gives USDC for the test networks of Ethereum, Base, Polygon and Solana, and [Base](https://docs.base.org/get-started/get-funds) lists faucets for its ETH. Before real payments, go through the [go-live checklist](/docs/go-live/) with the owner.
 
 ## MCP server
 
@@ -162,7 +175,16 @@ For another client:
 }
 ```
 
-A client that sends only a bearer token can send the key as `Authorization: Bearer tm_...`.
+A client that sends only a bearer token can send the key as `Authorization: Bearer tm_...`. A wrong key gets `401`. Without a key, a client can read the list of tools and cannot call them.
+
+To test it without a client:
+
+```bash
+curl -s https://pay.example.com/v1/mcp \
+  -H "x-api-key: $TM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_coins"}}'
+```
 
 ## Skill
 

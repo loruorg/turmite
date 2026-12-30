@@ -49,6 +49,8 @@ tags:
     description: Currencies, minimum amounts, estimates and balances.
   - name: Auth
     description: Bearer tokens for the payout endpoints.
+  - name: Demo
+    description: Only on a server that runs with `turmite serve --demo`.
 
 paths:
   /v1/status:
@@ -506,6 +508,43 @@ paths:
               example: { token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/demo/deposit:
+    post:
+      tags: [Demo]
+      operationId: createDemoDeposit
+      summary: Pay a payment on its simulated chain
+      description: Puts a deposit on the simulated chain and confirms the earlier deposits of the payment. When nothing is due, it only confirms. Turmite sends the webhooks as for a real deposit. Another server answers `404`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_id]
+              properties:
+                payment_id:
+                  type: integer
+                  format: int64
+                  description: The payment. An invoice has one after `POST /v1/invoice-payment`.
+                amount:
+                  $ref: "#/components/schemas/Amount"
+                confirmations:
+                  type: integer
+                  default: 10
+                  description: Confirmations of the deposits. 10 is enough on each network. 0 leaves the payment at `confirming`.
+            example: { payment_id: 5077125051 }
+      responses:
+        "200":
+          description: The payment after the deposit.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
 

@@ -40,6 +40,7 @@ Each page has a Markdown copy at its address with \`.md\`, for example ${SITE}${
 
 ${START.flatMap(doc).join('\n')}
 - [OpenAPI file](${SITE}/openapi.yaml): the merchant API as OpenAPI 3.1. Also as [JSON](${SITE}/openapi.json)
+- [MCP server](${markdownLink('/docs/agents/')}#mcp-server): each Turmite server has one at \`/v1/mcp\`, with tools for the merchant API
 - [All docs in one file](${SITE}/llms-full.txt): about ${tokens.toLocaleString('en-US')} tokens
 
 ${docsNav.map((s) => `## ${s.section === 'Start' ? 'Install' : s.section}\n\n${s.items.filter((i) => !START.includes(i)).flatMap(doc).join('\n')}`).join('\n\n')}

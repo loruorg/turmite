@@ -156,7 +156,7 @@ On mainnet, Turmite needs SMTP to send payout approval codes. Without SMTP on ma
    The log of the `api` container shows the same link at start.
 
 2. Enter your email address and a password of 12 characters or more, two times.
-3. Submit the form. This user is the root user. Turmite makes a first project, "My shop", and signs you in.
+3. Submit the form. This user is the root user. If the server has no project yet, Turmite makes a first one, "My shop". Then it signs you in.
 
 The code in the link comes from `TURMITE_SECRET`, so only a person with access to the server can make it. Without it, a visitor who finds the server cannot create an account. Keep the link secret until the root user exists. After that, the code does nothing. Sign in at `/dashboard/login`.
 

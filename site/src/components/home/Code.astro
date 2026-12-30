@@ -53,7 +53,7 @@ app.post('/turmite/ipn', express.raw({ type: 'application/json' }), async (req, 
   try {
     payment = await verifyWebhook(req.body, req.headers, process.env.TM_IPN_SECRET!);
   } catch {
-    return res.sendStatus(400);
+    return res.sendStatus(401);
   }
   if (isPaid(payment.payment_status)) await markPaid(payment.order_id);
   res.sendStatus(200);
