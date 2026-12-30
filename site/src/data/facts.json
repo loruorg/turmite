@@ -39,7 +39,7 @@
       "Projects with their own API keys, wallets, branding and checkout domain",
       "Team roles, two-factor sign-in and an audit log",
       "Merchant API with the paths, fields, statuses and IPN signature of the common hosted-gateway API",
-      "WooCommerce plugin for the classic checkout and the block checkout",
+      "Plugins for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce and Medusa",
       "Optional payment with any coin that Trocador lists, with your own Trocador API key"
     ],
     "limits": [
@@ -447,7 +447,7 @@
     "/tools/webhook-signature/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/tools/crypto-invoice-generator/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/pricing/": { "published": "2026-12-30", "updated": "2026-12-30" },
-    "/integrations/": { "published": "2026-12-30", "updated": "2026-12-30" },
+    "/integrations/": { "published": "2026-12-30", "updated": "2027-01-01" },
     "/about/": { "published": "2026-12-27", "updated": "2026-12-27" },
     "/best-self-hosted-crypto-payment-gateway/": { "published": "2026-12-27", "updated": "2026-12-30" },
     "/vs/btcpay-server/": { "published": "2026-12-27", "updated": "2026-12-27" },

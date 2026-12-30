@@ -30,6 +30,48 @@ export const integrationGroups: IntegrationGroup[] = [
         docs: '/docs/woocommerce/',
         source: `${REPO}/tree/main/plugins/woocommerce`,
       },
+      {
+        name: 'PrestaShop',
+        text: 'A payment module for PrestaShop 8 and 9, also with multistore. The order page in the back office shows each payment update and the transaction hash.',
+        docs: '/docs/prestashop/',
+        source: `${REPO}-prestashop`,
+      },
+      {
+        name: 'OpenCart',
+        text: 'A payment extension for OpenCart 3 and 4, with one zip file for each. A late payment opens a cancelled order again.',
+        docs: '/docs/opencart/',
+        source: `${REPO}-opencart`,
+      },
+      {
+        name: 'Magento and Adobe Commerce',
+        text: 'A payment method for Magento Open Source, Adobe Commerce and Mage-OS 2.4.7 and later. It works with the Luma checkout, REST and GraphQL.',
+        docs: '/docs/magento/',
+        source: `${REPO}-magento`,
+      },
+      {
+        name: 'Shopware',
+        text: 'A payment plugin for Shopware 6.6 and 6.7, in English and German. Each sales channel can have its own Turmite project.',
+        docs: '/docs/shopware/',
+        source: `${REPO}-shopware`,
+      },
+      {
+        name: 'Odoo',
+        text: 'A payment provider for Odoo 18, 19 and 20. Customers pay website orders, invoices and sales orders.',
+        docs: '/docs/odoo/',
+        source: `${REPO}-odoo`,
+      },
+      {
+        name: 'Drupal Commerce',
+        text: 'An off-site payment gateway for Drupal Commerce 3 and 4. Commerce places the order when the payment is finished.',
+        docs: '/docs/drupal-commerce/',
+        source: `${REPO}-drupal`,
+      },
+      {
+        name: 'Medusa',
+        text: 'A payment provider for Medusa v2 on npm, with the storefront code for the redirect to the checkout.',
+        docs: '/docs/medusa/',
+        source: `${REPO}-medusa`,
+      },
     ],
   },
   {
@@ -41,6 +83,18 @@ export const integrationGroups: IntegrationGroup[] = [
         text: 'The @turmite/sdk package on npm has typed calls for payments, invoices and payouts, and it checks webhook signatures. It runs on Node.js, Deno, Bun and Cloudflare Workers.',
         docs: '/docs/sdk/',
         source: `${REPO}/tree/main/sdk/typescript`,
+      },
+      {
+        name: 'PHP, Laravel and Symfony',
+        text: 'The turmite/sdk package for Composer has the same calls and checks. The guide has a controller for Laravel and one for Symfony.',
+        docs: '/docs/php/',
+        source: `${REPO}-php`,
+      },
+      {
+        name: 'n8n',
+        text: 'A node that creates invoices and payments, and a trigger that starts a workflow when a payment or a payout changes.',
+        docs: '/docs/n8n/',
+        source: `${REPO}-n8n`,
       },
       {
         name: 'Other languages',

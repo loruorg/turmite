@@ -17,9 +17,14 @@ export const docsNav: { section: string; items: string[] }[] = [
       'errors',
       'networks',
       'sdk',
-      'woocommerce',
+      'php',
+      'n8n',
       'api-reference',
     ],
+  },
+  {
+    section: 'Shop plugins',
+    items: ['woocommerce', 'prestashop', 'opencart', 'magento', 'shopware', 'odoo', 'drupal-commerce', 'medusa'],
   },
   { section: 'Payouts', items: ['payouts', 'payouts-api'] },
   {

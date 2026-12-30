@@ -87,7 +87,11 @@ const sources = [
   ...walk(path('../scripts/'), '.sh'),
 ];
 const NAME = /\b(?:TURMITE|POSTGRES)_[A-Z0-9_]+\b/g;
-const known = new Set(sources.flatMap((f) => read(f).match(NAME) ?? []));
+const known = new Set([
+  ...sources.flatMap((f) => read(f).match(NAME) ?? []),
+  // The variables of a shop that uses a client package. The server does not read them.
+  ...['TURMITE_URL', 'TURMITE_API_KEY', 'TURMITE_IPN_SECRET'],
+]);
 // Names that the docs give to values in the reader's own shop.
 const SHOP = new Set(['TM_API_KEY', 'TM_IPN_SECRET', 'TM_WEBHOOK_SECRET']);
 
