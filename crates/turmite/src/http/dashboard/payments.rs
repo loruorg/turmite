@@ -10,7 +10,6 @@ use serde::Deserialize;
 use super::{DashResult, Proj, ProjectRole, Shell, err_redirect, ok_redirect, page};
 use crate::{
     app::App,
-    chains::driver::Observation,
     db::{Page, PaymentFilter},
     error::Error,
     http::{
@@ -247,19 +246,7 @@ async fn simulate(State(app): State<App>, p: Proj, Path((_pid, id)): Path<(i64, 
     }
     let pay = app.store.payment(p.project.project_id, id).await?.ok_or(Error::NotFound)?;
     let amount: Decimal = f.amount.trim().parse().map_err(|_| Error::BadRequest("Enter an amount.".into()))?;
-    let net = app.store.network(pay.network_id).await?;
-    if let Some(driver) = app.drivers().get(&net.chain)
-        && let Some(mock) = crate::chains::driver::as_mock(&driver)
-    {
-        let n = app.store.payment_transactions(id).await?.len();
-        let txid = format!("demo{}{}", id, n + 1);
-        mock.inject(
-            &pay.pay_address,
-            Observation { chain_tx_key: txid.clone(), txid, vout: None, amount, confirmations: f.confirmations.max(0), block_height: None },
-        )
-        .await;
-    }
-    crate::worker::process_payment(&app, id).await?;
+    crate::demo::deposit(&app, &pay, Some(amount), f.confirmations).await?;
     Ok(ok_redirect(&app, &back, "Deposit simulated."))
 }
 

@@ -20,15 +20,18 @@ pub mod ids;
 pub mod init;
 pub mod mail;
 pub mod netguard;
+pub mod nodes;
 pub mod payments;
 pub mod payouts;
 pub mod project_cli;
 pub mod projects;
 pub mod rates;
 pub mod reducer;
+pub mod setup_cli;
 pub mod site;
 pub mod theme;
 pub mod updates;
+pub mod wallets;
 pub mod webhooks;
 pub mod worker;
 
