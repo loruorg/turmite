@@ -1,5 +1,6 @@
 ---
 title: Migrate from a hosted gateway
+seoTitle: Move from a hosted crypto payment gateway
 description: Move an integration of the common hosted-gateway API to Turmite by changing the base URL, the API key and the IPN secret.
 sidebarTitle: Migrate
 ---

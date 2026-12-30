@@ -1,0 +1,25 @@
+---
+import Page from '../../layouts/Page.astro';
+import { useCases, useCasesHub } from '../../data/use-cases';
+import { pageDates } from '../../lib/site';
+---
+
+<Page {...useCasesHub} dates={pageDates(useCasesHub.path)} trail={[{ name: useCasesHub.h1, path: useCasesHub.path }]}>
+  {
+    useCases.map((u) => (
+      <section>
+        <h2>
+          <a href={u.path}>{u.name}</a>
+        </h2>
+        <p>{u.answer}</p>
+      </section>
+    ))
+  }
+  <section>
+    <h2>Other gateways</h2>
+    <p>
+      Turmite does not fit every case. <a href="/best-self-hosted-crypto-payment-gateway/">Six self-hosted gateways compared</a>{' '}
+      shows where another project is better.
+    </p>
+  </section>
+</Page>

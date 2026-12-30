@@ -1,0 +1,28 @@
+---
+// A free tool: the form first, then how it works, the questions and the other tools.
+import Page from './Page.astro';
+import '../styles/tools.css';
+import { tools, toolsHub, type Tool } from '../data/tools';
+import { pageDates } from '../lib/site';
+
+interface Props {
+  tool: Tool;
+}
+const { tool } = Astro.props;
+---
+
+<Page
+  {...tool}
+  dates={pageDates(tool.path)}
+  trail={[{ name: 'Tools', path: toolsHub.path }, { name: tool.h1, path: tool.path }]}
+  type="Tool"
+>
+  <noscript><p>This tool needs JavaScript. It runs in your browser and sends nothing.</p></noscript>
+  <slot />
+  <section slot="end" aria-labelledby="more">
+    <h2 id="more">More tools</h2>
+    <ul>
+      {tools.filter((t) => t !== tool).map((t) => <li><a href={t.path}>{t.h1}</a></li>)}
+    </ul>
+  </section>
+</Page>

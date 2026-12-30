@@ -1,5 +1,6 @@
 ---
 title: Webhooks
+seoTitle: 'Crypto payment webhooks: events and retries'
 description: Receive a signed HTTP request when a payment or a payout changes, and handle it safely.
 sidebarTitle: Webhooks
 ---

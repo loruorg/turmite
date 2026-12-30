@@ -1,5 +1,6 @@
 ---
 title: Dashboard and roles
+seoTitle: Dashboard roles and two-factor sign-in
 description: Sign in to the dashboard, give each user the lowest role that works, and protect accounts with two-factor codes.
 sidebarTitle: Dashboard and roles
 ---

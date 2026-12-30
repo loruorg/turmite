@@ -1,5 +1,6 @@
 ---
 title: Go-live checklist
+seoTitle: Go-live checklist for crypto payments
 description: Check the server, the accounts, the wallets and one real payment per network before you take mainnet payments.
 sidebarTitle: Go-live checklist
 ---

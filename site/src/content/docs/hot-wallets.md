@@ -1,5 +1,6 @@
 ---
 title: Hot wallets
+seoTitle: Hot wallets for crypto payouts and gas fees
 description: Make or import a hot wallet, assign it to a project and keep the right balance for fees and payouts.
 sidebarTitle: Hot wallets
 ---

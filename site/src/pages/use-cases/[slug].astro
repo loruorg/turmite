@@ -1,0 +1,45 @@
+---
+import Page from '../../layouts/Page.astro';
+import { useCases, useCasesHub } from '../../data/use-cases';
+import { pageDates } from '../../lib/site';
+
+export function getStaticPaths() {
+  return useCases.map((page) => ({ params: { slug: page.path.split('/')[2] }, props: { page } }));
+}
+const { page } = Astro.props;
+---
+
+<Page
+  {...page}
+  dates={pageDates(page.path)}
+  trail={[{ name: useCasesHub.h1, path: useCasesHub.path }, { name: page.name, path: page.path }]}
+  type="Article"
+>
+  <section>
+    <h2>{page.steps.h}</h2>
+    <ol>{page.steps.items.map((t) => <li>{t}</li>)}</ol>
+  </section>
+  {
+    page.sections.map((s) => (
+      <section>
+        <h2>{s.h}</h2>
+        {s.p.map((t) => (
+          <p>{t}</p>
+        ))}
+      </section>
+    ))
+  }
+  <section>
+    <h2>What Turmite does not do here</h2>
+    <ul>{page.limits.map((t) => <li>{t}</li>)}</ul>
+  </section>
+  <section>
+    <h2>In the docs</h2>
+    <ul>{page.links.map(([text, href]) => <li><a href={href}>{text}</a></li>)}</ul>
+    <p><a href="/docs/quick-start/">Try Turmite on your computer</a> or <a href="/docs/install/">install it on a server</a>.</p>
+  </section>
+  <section slot="end" aria-labelledby="more">
+    <h2 id="more">More use cases</h2>
+    <ul>{useCases.filter((u) => u !== page).map((u) => <li><a href={u.path}>{u.h1}</a></li>)}</ul>
+  </section>
+</Page>

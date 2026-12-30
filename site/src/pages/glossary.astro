@@ -1,0 +1,35 @@
+---
+import Page from '../layouts/Page.astro';
+import { glossary, termCount, topics } from '../data/glossary';
+import { definedTerms } from '../lib/schema';
+import { pageDates } from '../lib/site';
+
+const title = `Crypto payment glossary: ${termCount} terms for merchants`;
+const terms = topics.flatMap((t) => t.terms);
+---
+
+<Page {...glossary} title={title} dates={pageDates(glossary.path)} trail={[{ name: 'Glossary', path: glossary.path }]} nodes={[definedTerms(glossary.path, glossary.h1, terms)]}>
+  {
+    topics.map((t) => (
+      <section>
+        <h2>{t.name}</h2>
+        <dl class="faq">
+          {t.terms.map((term) => (
+            <div id={term.id}>
+              <dt>{term.name}</dt>
+              <dd>
+                {term.text}
+                {term.links?.map(([text, href]) => (
+                  <>
+                    {' '}
+                    <a href={href}>{text}</a>.
+                  </>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))
+  }
+</Page>

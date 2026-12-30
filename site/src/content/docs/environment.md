@@ -1,5 +1,6 @@
 ---
 title: Configuration
+seoTitle: Environment variables and settings
 description: Where each setting is, the environment variables that Turmite reads, and the settings in the dashboard.
 sidebarTitle: Configuration
 ---

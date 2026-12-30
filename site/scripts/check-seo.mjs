@@ -51,6 +51,8 @@ for (const file of htmlFiles) {
   if (!noindex && path !== '/' && !types.includes('BreadcrumbList')) fail(name, 'no BreadcrumbList in the schema');
 
   for (const [, href] of html.matchAll(/<a [^>]*?href="([^"]+)"/g)) if (href.startsWith('/') && !exists(href)) fail(name, `broken link ${href}`);
+  // The compiler removes a line break between a word and a link. Write {' '} at the end of the line.
+  for (const [text] of html.matchAll(/[a-z.,:]<(?:a|code|button)[ >][^<]{0,80}|<\/(?:a|code)>[a-zA-Z][^<]{0,20}/g)) fail(name, `no space at a link: ${text.slice(0, 100)}`);
   for (const [tag] of html.matchAll(/<img [^>]*>/g)) {
     if (!/ alt[="\s>]/.test(tag)) fail(name, `image without alt: ${tag.slice(0, 80)}`);
     if (!/ width=/.test(tag) || !/ height=/.test(tag)) fail(name, `image without size: ${tag.slice(0, 80)}`);

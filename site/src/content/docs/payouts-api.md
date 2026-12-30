@@ -1,5 +1,6 @@
 ---
 title: Payouts with the API
+seoTitle: 'Crypto payout API: batches and verification'
 description: Create a batch of payouts from your code, verify it with a two-factor code and follow its status.
 sidebarTitle: Payouts with the API
 ---

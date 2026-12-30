@@ -13,6 +13,8 @@ interface ComparePage {
   description: string;
   answer: string;
   faqs: Faq[];
+  /** Articles on the blog about the same products. */
+  articles?: { title: string; url: string }[];
 }
 
 export interface VersusPage extends ComparePage {
@@ -32,11 +34,14 @@ export interface AlternativesPage extends ComparePage {
   competitor: string;
   why: Section;
   options: Option[];
+  /** Sections after the table. */
+  sections?: Section[];
 }
 
 export const versus: VersusPage[] = [
   {
     path: '/vs/btcpay-server/',
+    articles: [{ title: 'BTCPay Server vs Bitcart', url: 'https://blog.turmite.com/btcpay-server-vs-bitcart' }],
     competitor: 'btcpay-server',
     title: 'Turmite vs BTCPay Server: coins, keys and setup',
     h1: 'Turmite vs BTCPay Server',
@@ -115,6 +120,7 @@ export const versus: VersusPage[] = [
   },
   {
     path: '/vs/bitcart/',
+    articles: [{ title: 'BTCPay Server vs Bitcart', url: 'https://blog.turmite.com/btcpay-server-vs-bitcart' }],
     competitor: 'bitcart',
     title: 'Turmite vs Bitcart: tokens, plugins and server size',
     h1: 'Turmite vs Bitcart',
@@ -418,11 +424,236 @@ export const versus: VersusPage[] = [
       },
     ],
   },
+  {
+    path: '/vs/nowpayments/',
+    competitor: 'nowpayments',
+    title: 'Turmite vs NOWPayments: fees, coins and custody',
+    h1: 'Turmite vs NOWPayments',
+    description:
+      'NOWPayments is a hosted gateway with more than 350 coins and a fee from 1%. Turmite is free software for your own server, with nine networks and no fee per payment.',
+    answer:
+      'Choose NOWPayments if you want hundreds of coins, automatic conversion and no server. Its fee starts at 1% per payment. Choose Turmite if stablecoins, Bitcoin and Monero are enough for your customers, and you want no fee and no company between you and the payment.',
+    sections: [
+      {
+        h: 'What the fee is on a year of sales',
+        p: [
+          'At 1%, sales of USD 50,000 a month cost USD 6,000 a year. The blockchain fees come on top, and NOWPayments gives discounts for volume. Its pricing page has no table for them, so ask for your rate.',
+          'Turmite takes nothing. You pay for a server, for RPC nodes if the free plans are not enough, and for the network fees of the sweeps on the networks other than Bitcoin and Monero.',
+        ],
+      },
+      {
+        h: 'Coins',
+        p: [
+          'NOWPayments lists more than 350 coins. Turmite has 19 pairs of coin and network: the native coins of nine networks, and USDT and USDC on five networks each.',
+          'Look at what your customers used in the last months. If most orders come in USDT, USDC, Bitcoin and Ethereum, the long list changes little. If you sell to holders of small coins, it does. Turmite can take other coins through a swap with your own Trocador key, and the customer then pays the rate of the exchange.',
+        ],
+      },
+      {
+        h: 'Who holds the coins',
+        p: [
+          'With NOWPayments you set a payout wallet, or you turn on custody and keep a balance with the company. In both cases the company makes the deposit addresses.',
+          'With Turmite, Bitcoin and Monero arrive in your wallet. On the EVM networks a deposit contract can pay only your cold wallet. On Tron, Solana and TON your own server holds the key of each payment until the sweep.',
+        ],
+      },
+      {
+        h: 'What you give up',
+        p: [
+          'NOWPayments has subscriptions, donation pages, a point of sale, a fiat on-ramp and support at all hours. Turmite has none of them. You also become the person who updates the server and checks the backups.',
+        ],
+      },
+    ],
+    choose: {
+      us: 'Your customers pay in stablecoins, Bitcoin or Monero, you can run a Linux server, and a fee on each sale costs you more than that work.',
+      them: 'You need many coins, conversion to one currency or subscriptions, and you have nobody who can run a server.',
+    },
+    faqs: [
+      { q: 'What does NOWPayments cost?', a: 'Its site gives a service fee of 1% per payment to start with, and discounts for volume. The network fees come on top. We read this in December 2026.' },
+      { q: 'Does Turmite have a fee?', a: 'No. It has the MIT license and no paid edition.' },
+      { q: 'Do both take Monero?', a: 'Yes. Turmite uses a view-only wallet, so the server sees the payments and cannot spend them.' },
+      { q: 'Do both have a WooCommerce plugin?', a: 'Yes. NOWPayments also has plugins for WHMCS, PrestaShop, Magento 2, OpenCart, Shopify and others. Turmite has the WooCommerce plugin, an SDK and an API.' },
+      { q: 'Can Turmite convert a payment to USDT?', a: 'No. The coin of the customer goes to your wallet. To avoid price changes, accept only USDT and USDC.' },
+      { q: 'Do I need an account for Turmite?', a: 'No. You install it on your server, and the only account is the one that you create there.' },
+    ],
+  },
+  {
+    path: '/vs/bitpay/',
+    competitor: 'bitpay',
+    title: 'Turmite vs BitPay: fees, bank payouts and control',
+    h1: 'Turmite vs BitPay',
+    description:
+      'BitPay pays crypto sales to your bank account for 1% to 2% plus USD 0.25 per payment. Turmite is free software that sends the coins to your own wallets.',
+    answer:
+      'Choose BitPay if you want dollars or euros in your bank account and never want to hold crypto. Choose Turmite if you want to keep the coins, pay no fee per payment and run the server yourself.',
+    sections: [
+      {
+        h: 'The fee on a small order',
+        p: [
+          'Below USD 500,000 a month, BitPay takes 2% plus USD 0.25. An order of USD 10 then costs USD 0.45, which is 4.5%. An order of USD 200 costs USD 4.25, which is 2.1%. The page also says that high-risk industries pay more.',
+          'Turmite has no fee. On Ethereum, a sweep of a small payment can still cost more than it is worth, so Turmite waits until several payments can go in one transaction.',
+        ],
+      },
+      {
+        h: 'Two different results',
+        p: [
+          'BitPay converts the payment and sends a bank deposit on the next business day, in USD, EUR, GBP, CAD, AUD, NZD or MXN. You can also take crypto, or a part of each.',
+          'Turmite ends at your wallet. If your costs are in dollars, you sell the coins yourself, or you accept only USDT and USDC to keep the value.',
+        ],
+      },
+      {
+        h: 'Approval and rules',
+        p: [
+          'BitPay is a licensed company. You apply for a merchant account, and it does the checks on customers and payments for you.',
+          'Turmite is software, so nobody approves your shop and nobody does these checks. The laws for your business still apply, and following them is your work.',
+        ],
+      },
+    ],
+    choose: {
+      us: 'You want to hold the coins, or you sell many small items, and you can run a server.',
+      them: 'Your accounts are in a normal currency, and you want a company that does the conversion, the compliance and the support.',
+    },
+    faqs: [
+      { q: 'What does BitPay charge a merchant?', a: '2% plus USD 0.25 per payment below USD 500,000 a month, 1.5% plus USD 0.25 up to USD 999,999, and 1% plus USD 0.25 from USD 1,000,000. We read this in December 2026.' },
+      { q: 'Can Turmite pay to my bank?', a: 'No. It pays only to crypto addresses.' },
+      { q: 'Is there a self-hosted version of BitPay?', a: 'No. BitPay is a service. Turmite, BTCPay Server, Bitcart and SHKeeper are gateways that you host yourself.' },
+      { q: 'Which one is better for small payments?', a: 'With BitPay, the fixed USD 0.25 is a large part of a small order. With Turmite, use a network with low fees, such as Base, Polygon or Solana.' },
+      { q: 'Does Turmite have a point of sale?', a: 'No. You can make a payment link in the dashboard and show its QR code.' },
+    ],
+  },
+  {
+    path: '/vs/coingate/',
+    competitor: 'coingate',
+    title: 'Turmite vs CoinGate: fee, euros and stablecoins',
+    h1: 'Turmite vs CoinGate',
+    description:
+      'CoinGate is a licensed EU gateway with a 1% fee and payouts in EUR, USD and GBP. Turmite is free, runs on your server, and takes USDT and Monero, which CoinGate does not list.',
+    answer:
+      'Choose CoinGate if you are in the EU and want euros in your bank account from a licensed company. Choose Turmite if you want USDT or Monero, no fee per payment and the coins in your own wallet.',
+    sections: [
+      {
+        h: 'USDT is the largest difference',
+        p: [
+          'CoinGate has a license under MiCA, the EU law for crypto services. Its list of supported currencies has USDC and EURC, and no USDT and no Monero.',
+          'Turmite takes USDT on Tron, Ethereum, BNB Smart Chain, Polygon and Solana, and Monero with a view-only wallet. If you do business in the EU, ask a lawyer which stablecoins you can accept.',
+        ],
+      },
+      {
+        h: 'Fees',
+        p: [
+          'CoinGate takes 1% per payment and has no monthly fee. A payout in crypto costs EUR 0.50 plus 0.5%. A SEPA withdrawal is free, a SWIFT withdrawal costs 0.5%, and the smallest withdrawal is EUR 50.',
+          'Turmite has no fee for payments or payouts. You pay the network fees and the server.',
+        ],
+      },
+      {
+        h: 'Price risk',
+        p: [
+          'CoinGate can convert a payment at once, so the value in euros stays fixed. Turmite leaves the coin as it is. With USDT and USDC the value stays close to the dollar, and with Bitcoin or Monero it moves until you sell.',
+        ],
+      },
+    ],
+    choose: {
+      us: 'You need USDT or Monero, or you want payments that no company holds, and you can run a server.',
+      them: 'You want euros by SEPA, a licensed partner for your auditor, and plugins for WHMCS, PrestaShop or OpenCart.',
+    },
+    faqs: [
+      { q: 'What does CoinGate cost?', a: '1% per payment on the standard plan, with no monthly fee. Larger companies get their own rates. We read this in December 2026.' },
+      { q: 'Does CoinGate take USDT?', a: 'USDT was not in its list of supported currencies in December 2026. USDC was, on seven networks.' },
+      { q: 'Does Turmite have Lightning?', a: 'No. CoinGate, BTCPay Server, Bitcart and SHKeeper have it.' },
+      { q: 'Does Turmite need a license?', a: 'Turmite is software that you run for your own shop. Whether your business needs a license depends on your country and what you do. Ask a lawyer.' },
+      { q: 'Can I use both?', a: 'Yes. Many shop systems can show two payment methods, for example CoinGate for euros and Turmite for USDT.' },
+    ],
+  },
+  {
+    path: '/vs/payram/',
+    competitor: 'payram',
+    title: 'Turmite vs PayRam: license, networks and cards',
+    h1: 'Turmite vs PayRam',
+    description:
+      'Two gateways for your own server. PayRam adds card payments and publishes no price or license. Turmite is MIT-licensed and adds Monero, Solana, TON and BNB Smart Chain.',
+    answer:
+      'Both run on your server and sweep EVM deposits to your cold wallet by smart contract. Choose PayRam if customers must be able to pay by card. Choose Turmite if you want open source code under the MIT license, or Monero, Solana, TON or BNB Smart Chain.',
+    sections: [
+      {
+        h: 'License and price',
+        p: [
+          'Turmite has the MIT license, and the full source is on GitHub. You can read what the server does with a key, change it and keep using it if the project stops.',
+          'PayRam publishes install scripts. Its public repositories state no license, and its docs say that terms are agreed case by case. Ask for both in writing before you build on it.',
+        ],
+      },
+      {
+        h: 'Networks',
+        p: [
+          'PayRam takes Bitcoin, and USDC and USDT on Ethereum, Base, Polygon and Tron, with each token on the networks that it has there. Coins from other chains come through a bridge.',
+          'Turmite takes the same networks and adds BNB Smart Chain, Solana, TON and Monero. Neither has Lightning.',
+        ],
+      },
+      {
+        h: 'Keys',
+        p: [
+          'Both use smart contracts for EVM deposits, and both keep a hot wallet key on the server for fees and payouts. In Turmite, the server has no key that can spend Bitcoin or Monero, and it holds one key for each payment on Tron, Solana and TON until the sweep.',
+        ],
+      },
+    ],
+    choose: {
+      us: 'You want code that you can read and keep, with a known price of zero, and the coins above.',
+      them: 'Your customers want to pay by card, and you want the result as stablecoins on your own server.',
+    },
+    faqs: [
+      { q: 'Is PayRam open source?', a: 'Its public repositories hold install scripts and state no license, as of December 2026.' },
+      { q: 'What does PayRam cost?', a: 'It does not publish a price. Its docs say that terms are agreed case by case.' },
+      { q: 'Can Turmite take card payments?', a: 'No. Customers pay from a crypto wallet or an exchange.' },
+      { q: 'Do both work with WooCommerce?', a: 'Yes. PayRam also has a Shopify integration.' },
+      { q: 'Which one needs the larger server?', a: 'PayRam asks for 4 cores and 4 GB of RAM. Turmite needs a Linux server with Docker and an RPC node for each network, which can be a provider. For Bitcoin and Monero, plan about 120 GB of disk for each node.' },
+    ],
+  },
+  {
+    path: '/vs/moneropay/',
+    competitor: 'moneropay',
+    title: 'Turmite vs MoneroPay: checkout or small API',
+    h1: 'Turmite vs MoneroPay',
+    description:
+      'MoneroPay is a small HTTP API for Monero only. Turmite has a checkout page, a dashboard, a WooCommerce plugin and eight more networks. Both can use a view-only wallet.',
+    answer:
+      'Choose MoneroPay if you write your own checkout and need Monero only. Choose Turmite if you want a payment page, a dashboard and other coins next to Monero. Both are free and run on your server.',
+    sections: [
+      {
+        h: 'What you get and what you build',
+        p: [
+          'MoneroPay gives your backend an address and tells it when money arrives. You make the payment page, the QR code, the price in dollars and the handling of partial payments.',
+          'Turmite has these parts. Your shop sends a price and an order number, the customer sees a page with your logo, and a signed webhook tells your shop about the payment. The page works with JavaScript off.',
+        ],
+      },
+      {
+        h: 'The wallet',
+        p: [
+          'Both work with monero-wallet-rpc. With MoneroPay you can use a view-only wallet, or a hot wallet when you also want to send Monero through the API.',
+          'Turmite uses view-only wallets, one for each project, so the server can never send Monero. A refund comes from your own wallet.',
+        ],
+      },
+      {
+        h: 'Speed',
+        p: [
+          'MoneroPay can report a payment before its first confirmation. Turmite shows the customer that it saw the payment and marks it finished after 10 confirmations, which is about 20 minutes. An admin can change that number.',
+        ],
+      },
+    ],
+    choose: {
+      us: 'You want a ready checkout with the price in your currency, or you also take Bitcoin or stablecoins.',
+      them: 'You are a developer with your own payment page who wants one small service, or you must send Monero from the server.',
+    },
+    faqs: [
+      { q: 'Can Turmite send Monero?', a: 'No. It has only the view key. Send refunds from your own wallet.' },
+      { q: 'Which licenses do they have?', a: 'MoneroPay has GPL-3.0. Turmite has the MIT license.' },
+      { q: 'Do I need my own Monero node?', a: 'Turmite needs your own monero-wallet-rpc. It can use a public node behind it, but your own monerod is better, because a public node sees the IP address of your server.' },
+      { q: 'Does MoneroPay have a WooCommerce plugin?', a: 'We found none in its repositories in December 2026. Turmite has one.' },
+      { q: 'Which database do they use?', a: 'MoneroPay uses PostgreSQL or SQLite. Turmite uses PostgreSQL.' },
+    ],
+  },
 ];
 
 export const alternatives: AlternativesPage[] = [
   {
     path: '/alternatives/btcpay-server/',
+    articles: [{ title: 'BTCPay Server vs Bitcart', url: 'https://blog.turmite.com/btcpay-server-vs-bitcart' }],
     competitor: 'btcpay-server',
     title: 'BTCPay Server alternatives for stablecoins and Monero',
     h1: 'BTCPay Server alternatives',
@@ -475,6 +706,16 @@ export const alternatives: AlternativesPage[] = [
         ],
       },
     ],
+    sections: [
+      {
+        h: 'Before you leave BTCPay Server',
+        p: [
+          'Look for a plugin first. The Monero plugin and the USDt plugin add coins to the server that you already run. If one of them covers your customers, you do not need to move.',
+          'If you move, run the new gateway next to the old one on its own subdomain. Pay a test order, and check that the webhook arrives and the order changes to paid. Then switch the checkout. Keep BTCPay Server on until its open invoices are paid or expired, and keep watching the old wallet, because a customer can still send money to an old address.',
+          'Code that calls the Greenfield API of BTCPay Server needs changes for each of these gateways. Turmite has the paths and fields of the common hosted-gateway API.',
+        ],
+      },
+    ],
     faqs: [
       {
         q: 'What is the best BTCPay Server alternative for USDT?',
@@ -500,6 +741,7 @@ export const alternatives: AlternativesPage[] = [
   },
   {
     path: '/alternatives/bitcart/',
+    articles: [{ title: 'BTCPay Server vs Bitcart', url: 'https://blog.turmite.com/btcpay-server-vs-bitcart' }],
     competitor: 'bitcart',
     title: 'Bitcart alternatives: four self-hosted gateways',
     h1: 'Bitcart alternatives',
@@ -779,6 +1021,103 @@ export const alternatives: AlternativesPage[] = [
         q: 'Do these alternatives have recurring payments?',
         a: 'Turmite does not. BTCPay Server has a subscriptions function in its docs. Check the docs of the others for your case.',
       },
+    ],
+  },
+  {
+    path: '/alternatives/nowpayments/',
+    competitor: 'nowpayments',
+    title: 'NOWPayments alternatives, self-hosted and hosted',
+    h1: 'NOWPayments alternatives',
+    description:
+      'Turmite, BTCPay Server, SHKeeper, CoinGate and Cryptomus as alternatives to NOWPayments, with the fee, the coins, who holds the funds and what you must run.',
+    answer:
+      'To stop paying a percentage, host the gateway yourself: Turmite for stablecoins and Monero, BTCPay Server for Bitcoin and Lightning, SHKeeper for the most networks. To stay with a hosted service, look at CoinGate for payouts in euros and at Cryptomus for many coins.',
+    why: {
+      h: 'What changes when you leave',
+      p: [
+        'NOWPayments takes a fee from 1% per payment and has more than 350 coins. No self-hosted gateway has that many coins, so check first which ones your customers use.',
+        'A self-hosted gateway has no fee per payment and no account that a company can close. It needs a server, a person who updates it, and wallets that you keep safe.',
+      ],
+    },
+    options: [
+      {
+        name: 'Turmite',
+        text: [
+          'Turmite takes USDT and USDC on five networks each, and Bitcoin, Monero, TON and the native coins. It is free under the MIT license. It has a hosted checkout with your logo, payouts with approvals, a WooCommerce plugin and an API.',
+          'It does not convert coins and has no subscriptions. The first release was in October 2026, and there is no third-party audit.',
+        ],
+      },
+      {
+        name: 'BTCPay Server',
+        slug: 'btcpay-server',
+        text: ['BTCPay Server is the oldest of the self-hosted projects, with Lightning, a point of sale and plugins for most shop systems. It is the best choice for Bitcoin. USDT needs a plugin, and USDC is not in its coin list.'],
+      },
+      {
+        name: 'SHKeeper',
+        slug: 'shkeeper',
+        text: ['SHKeeper takes stablecoins on more networks than Turmite, and Litecoin, Dogecoin and XRP. Its wallets are on the server. Its maker sells setup and support, which can replace the help of a hosted service.'],
+      },
+      {
+        name: 'CoinGate',
+        slug: 'coingate',
+        text: ['CoinGate is a hosted service with a license in the EU. It costs 1% per payment and pays out in EUR, USD and GBP. Its list has fewer coins, with no USDT and no Monero.'],
+      },
+      {
+        name: 'Cryptomus',
+        slug: 'cryptomus',
+        text: ['Cryptomus is a hosted service with more than 100 coins, conversion and recurring payments. New users pay 2%, and it holds the balance until you withdraw. In 2025 the Canadian agency FINTRAC imposed a large penalty on its operator, which has appealed.'],
+      },
+    ],
+    faqs: [
+      { q: 'Which NOWPayments alternative has no fee?', a: 'Turmite, BTCPay Server and SHKeeper have no fee per payment. You pay for the server and the network fees.' },
+      { q: 'Which alternative is self-hosted?', a: 'Turmite, BTCPay Server, SHKeeper and Bitcart run on your own server. CoinGate and Cryptomus are services.' },
+      { q: 'Which one is best for USDT on Tron?', a: 'Turmite and SHKeeper take it without a plugin. BTCPay Server takes it with its USDt plugin.' },
+      { q: 'Can I keep automatic conversion?', a: 'Among these, only the hosted services convert. With a self-hosted gateway, accept USDT and USDC to keep the value stable.' },
+      { q: 'How do I move without losing orders?', a: 'Run both for some days. Send new orders to the new gateway, and leave the old account open until its last invoice is paid or expired.' },
+    ],
+  },
+  {
+    path: '/alternatives/bitpay/',
+    competitor: 'bitpay',
+    title: 'BitPay alternatives with lower fees or no fee',
+    h1: 'BitPay alternatives',
+    description:
+      'CoinGate, CoinPayments, BTCPay Server and Turmite as alternatives to BitPay: which pay to a bank account, which have no fee, and what each one costs on a small order.',
+    answer:
+      'If you need bank deposits, CoinGate and CoinPayments do them for 1%. If you want to keep the coins and pay no fee, host BTCPay Server for Bitcoin or Turmite for stablecoins and Monero.',
+    why: {
+      h: 'Reasons to look further',
+      p: [
+        'BitPay takes 2% plus USD 0.25 per payment below USD 500,000 a month. On an order of USD 10 that is USD 0.45.',
+        'You also apply for a merchant account, and the company decides about it. A gateway on your own server asks nobody. The laws for your business stay the same.',
+      ],
+    },
+    options: [
+      {
+        name: 'CoinGate',
+        slug: 'coingate',
+        text: ['CoinGate is the closest in kind: a licensed company that converts payments and pays by bank transfer in EUR, USD or GBP. It costs 1% with no fixed part, so small orders cost less.'],
+      },
+      {
+        name: 'CoinPayments',
+        slug: 'coinpayments',
+        text: ['CoinPayments has more than 40 coins, also USDT, for 1% per payment, and it pays to bank accounts after approval. The wallets are custodial.'],
+      },
+      {
+        name: 'BTCPay Server',
+        slug: 'btcpay-server',
+        text: ['BTCPay Server is free and runs on your server. It takes Bitcoin on-chain and by Lightning, and has a point of sale and plugins for the same large shop systems. Payouts to a bank need a plugin.'],
+      },
+      {
+        name: 'Turmite',
+        text: ['Turmite is free and runs on your server too. It takes USDT, USDC, Bitcoin, Monero and the native coins of nine networks. It pays only to crypto addresses, so with stablecoins you keep the value and sell when you want.'],
+      },
+    ],
+    faqs: [
+      { q: 'Which BitPay alternative pays to a bank account?', a: 'CoinGate pays in EUR, USD and GBP. CoinPayments pays by SWIFT, ACH, SEPA and Faster Payments. Turmite does not.' },
+      { q: 'Which is the cheapest for small orders?', a: 'A self-hosted gateway has no fee per payment. Among the services here, 1% without a fixed part costs USD 0.10 on an order of USD 10, against USD 0.45 with BitPay.' },
+      { q: 'Which alternatives need no approval?', a: 'BTCPay Server and Turmite, because you run them yourself.' },
+      { q: 'Which one takes Monero?', a: 'Turmite takes it with a view-only wallet. BTCPay Server takes it with a plugin.' },
     ],
   },
 ];

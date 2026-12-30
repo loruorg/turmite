@@ -1,5 +1,6 @@
 ---
 title: Deposit contracts
+seoTitle: CREATE2 deposit contracts for EVM payments
 description: How the EVM deposit contracts lock each deposit to your cold wallet, how they are tested and how to check yours.
 sidebarTitle: Deposit contracts
 ---

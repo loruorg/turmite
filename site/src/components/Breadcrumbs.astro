@@ -1,0 +1,50 @@
+---
+// The path from the home page to this page. The schema of the page has the same list.
+import type { Crumb } from '../lib/schema';
+
+interface Props {
+  trail: Crumb[];
+}
+const { trail } = Astro.props;
+---
+
+<nav class="crumbs" aria-label="Breadcrumb" data-md-skip>
+  <ol>
+    <li><a href="/">Home</a></li>
+    {
+      trail.map((c, i) => (
+        <li>{i === trail.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.path}>{c.name}</a>}</li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  .crumbs {
+    margin-bottom: var(--space-5);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .crumbs li + li {
+    margin: 0;
+  }
+  .crumbs li + li::before {
+    content: '/';
+    padding-inline: var(--space-2);
+  }
+  a {
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

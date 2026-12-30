@@ -102,6 +102,33 @@ export function faqPage(path: string, faqs: Faq[]): Node {
   };
 }
 
+/** A free tool that runs in the browser. */
+export function webApplication(path: string, name: string, description: string): Node {
+  return {
+    '@type': 'WebApplication',
+    '@id': `${absolute(path)}#tool`,
+    name,
+    description,
+    url: absolute(path),
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    publisher: { '@id': ORG },
+  };
+}
+
+export function definedTerms(path: string, name: string, terms: { id: string; name: string; text: string }[]): Node {
+  const set = `${absolute(path)}#terms`;
+  return {
+    '@type': 'DefinedTermSet',
+    '@id': set,
+    name,
+    hasDefinedTerm: terms.map((t) => ({ '@type': 'DefinedTerm', '@id': `${absolute(path)}#${t.id}`, name: t.name, description: t.text, inDefinedTermSet: { '@id': set } })),
+  };
+}
+
 export function breadcrumbs(path: string, trail: Crumb[]): Node {
   return {
     '@type': 'BreadcrumbList',

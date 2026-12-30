@@ -1,5 +1,6 @@
 ---
 title: Threat model
+seoTitle: Threat model of a crypto payment gateway
 description: The assets Turmite protects, its trust boundaries, each threat with its mitigation, and the risks that remain.
 ---
 

@@ -1,5 +1,6 @@
 ---
 title: Turmite documentation
+seoTitle: 'Turmite docs: install, wallets, API and webhooks'
 description: Install Turmite, connect your wallets and nodes, and take crypto payments in your shop.
 sidebarTitle: Overview
 keyFacts: true

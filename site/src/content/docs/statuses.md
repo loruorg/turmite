@@ -1,6 +1,7 @@
 ---
 title: Payment and payout statuses
-description: Each payment and payout status, what it means and what your shop does.
+seoTitle: 'Crypto payment statuses: partial, late, expired'
+description: What each payment and payout status means, when to ship the order, and what happens to partial, late and overpaid payments.
 sidebarTitle: Statuses
 ---
 

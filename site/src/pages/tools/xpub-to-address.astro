@@ -1,0 +1,84 @@
+---
+import ToolPage from '../../layouts/ToolPage.astro';
+import { xpubTool } from '../../data/tools';
+---
+
+<ToolPage tool={xpubTool}>
+  <section aria-label="Tool">
+    <form class="tool" data-xpub>
+      <div class="field">
+        <label for="key">Account public key</label>
+        <textarea id="key" class="code-input" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="zpub…" aria-describedby="key-hint"></textarea>
+        <p class="hint" id="key-hint">
+          An xpub, ypub or zpub, or tpub, upub or vpub on a test network.{' '}
+          <button type="button" class="link" data-example>Use an example key</button>
+        </p>
+      </div>
+      <fieldset>
+        <legend>Address type</legend>
+        <label><input type="radio" name="type" value="segwit" checked /> Native SegWit, bc1q (BIP84)</label>
+        <label><input type="radio" name="type" value="nested" /> Nested SegWit, 3 (BIP49)</label>
+        <label><input type="radio" name="type" value="legacy" /> Legacy, 1 (BIP44)</label>
+      </fieldset>
+      <p class="error" role="alert" data-error hidden></p>
+    </form>
+  </section>
+  <section data-result aria-live="polite" hidden>
+    <h2>Receive addresses</h2>
+    <table class="facts">
+      <thead><tr><th scope="col">Path</th><th scope="col">Address</th></tr></thead>
+      <tbody data-addresses></tbody>
+    </table>
+    <h2 class="second">The same key with each prefix</h2>
+    <table class="facts">
+      <thead><tr><th scope="col">Prefix</th><th scope="col">Key</th></tr></thead>
+      <tbody data-forms></tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Check a key before you use it</h2>
+    <p>
+      A watch-only gateway makes a new address from your public key for each order. If the key belongs to another
+      account, the coins go to addresses that your wallet does not show. The first three addresses here must be the same
+      as the first three receive addresses in your wallet.
+    </p>
+    <p>
+      Turmite shows the same three addresses when you save a key. See{' '}
+      <a href="/docs/wallets/#bitcoin">Wallets per chain</a>. To do this check with your own node, read{' '}
+      <a href="https://blog.turmite.com/generate-bitcoin-addresses-xpub">how to generate Bitcoin addresses from an xpub</a>.
+    </p>
+  </section>
+  <section>
+    <h2>Mind the gap limit</h2>
+    <p>
+      Many wallets stop to look after 20 unused addresses in a row. In a shop, each order that nobody pays leaves an unused
+      address. Set the gap limit of your wallet above the number of open orders, or it can miss a payment that did arrive.
+      The <a href="/glossary/#gap-limit">glossary</a> has the other terms of this page.
+    </p>
+  </section>
+</ToolPage>
+
+<style>
+  [data-result] :global(td) {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .second {
+    margin-top: var(--space-7);
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import '../../scripts/tools/xpub';
+</script>

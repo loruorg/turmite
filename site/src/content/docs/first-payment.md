@@ -1,5 +1,6 @@
 ---
 title: Accept your first payment
+seoTitle: Accept your first crypto payment with the API
 description: Create an API key, create an invoice, send the customer to checkout and mark the order paid from the webhook.
 sidebarTitle: First payment
 ---
