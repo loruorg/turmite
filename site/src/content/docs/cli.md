@@ -239,7 +239,7 @@ Prints the coins that each project accepts now. Below them, it lists what is sti
 
 ```text
 $ turmite check
-Turmite 0.5.0, testnet, https://pay.example.com
+Turmite 0.6.0, testnet, https://pay.example.com
 
 Project 1, My shop
 Accepts: ethbase, usdcbase
