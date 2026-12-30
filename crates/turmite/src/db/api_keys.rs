@@ -46,7 +46,12 @@ impl PgStore {
         .bind(sha256_hex(token.trim().as_bytes()))
         .fetch_optional(&self.pool)
         .await?;
-        row.map(|r| (r.get("project_id"), r.get("api_key_id"))).ok_or_else(|| Error::Unauthorized("Invalid API key.".into()))
+        row.map(|r| (r.get("project_id"), r.get("api_key_id"))).ok_or_else(|| {
+            Error::Unauthorized(
+                "Invalid API key. Make a new one in the dashboard under API keys, or on the server with `turmite project api-key <ID>`."
+                    .into(),
+            )
+        })
     }
 
     pub async fn list_api_keys(&self, project_id: i64) -> Result<Vec<ApiKeyRow>> {

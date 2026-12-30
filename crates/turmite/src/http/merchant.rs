@@ -36,6 +36,7 @@ pub fn routes() -> Router<App> {
         .route("/v1/invoice-payment", post(invoice_payment))
         .route("/v1/balance", get(balance))
         .route("/v1/payout/validate-address", post(validate_address))
+        .route("/v1/demo/deposit", post(demo_deposit))
 }
 
 /// The project of the request's `x-api-key`.
@@ -44,15 +45,19 @@ pub struct ApiKey {
     pub api_key_id: i64,
 }
 
+/// The error for a request without an API key.
+pub fn no_api_key() -> Error {
+    Error::Unauthorized(
+        "Send your API key in the x-api-key header. Make one in the dashboard under API keys, or on the server with \
+         `turmite project api-key <ID>`."
+            .into(),
+    )
+}
+
 impl FromRequestParts<App> for ApiKey {
     type Rejection = Error;
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self> {
-        let token = parts
-            .headers
-            .get("x-api-key")
-            .and_then(|v| v.to_str().ok())
-            .filter(|t| !t.trim().is_empty())
-            .ok_or_else(|| Error::Unauthorized("Send your API key in the x-api-key header.".into()))?;
+        let token = parts.headers.get("x-api-key").and_then(|v| v.to_str().ok()).filter(|t| !t.trim().is_empty()).ok_or_else(no_api_key)?;
         let (project_id, api_key_id) = app.store.verify_api_key(token).await?;
         Ok(ApiKey { project_id, api_key_id })
     }
@@ -418,4 +423,29 @@ async fn validate_address(State(app): State<App>, _key: ApiKey, Body(b): Body<Va
         return Err(Error::BadRequest(format!("Address is not valid for {}.", an.ticker)));
     }
     Ok(Json(json!("OK")))
+}
+
+#[derive(Deserialize)]
+struct DemoDepositBody {
+    #[serde(deserialize_with = "de_opt_string")]
+    payment_id: Option<String>,
+    #[serde(default, deserialize_with = "de_opt_decimal")]
+    amount: Option<Decimal>,
+    confirmations: Option<i32>,
+}
+
+/// Confirmations that finish a payment on every network of the demo.
+const DEMO_CONFIRMATIONS: i32 = 10;
+
+/// `turmite serve --demo` only: pay a payment on its simulated chain, so that a program can test a shop.
+async fn demo_deposit(State(app): State<App>, key: ApiKey, Body(b): Body<DemoDepositBody>) -> Result<Json<Value>> {
+    if !app.demo {
+        return Err(Error::NoEndpoint("POST /v1/demo/deposit on this server. It works only with `turmite serve --demo`".into()));
+    }
+    let id: i64 =
+        b.payment_id.as_deref().and_then(|s| s.trim().parse().ok()).ok_or_else(|| Error::BadRequest("`payment_id` is required.".into()))?;
+    let payment = app.store.payment(key.project_id, id).await?.ok_or(Error::NotFound)?;
+    crate::demo::deposit(&app, &payment, b.amount, b.confirmations.unwrap_or(DEMO_CONFIRMATIONS)).await?;
+    let payment = app.store.payment(key.project_id, id).await?.ok_or(Error::NotFound)?;
+    Ok(Json(payments::payment_json_full(&app, &payment, PaymentShape::Status).await?))
 }
