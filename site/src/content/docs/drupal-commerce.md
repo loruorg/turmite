@@ -1,5 +1,6 @@
 ---
 title: Drupal Commerce module
+seoTitle: Drupal Commerce crypto payments, self-hosted
 description: Install the Turmite payment gateway module for Drupal Commerce and connect it to your Turmite server.
 sidebarTitle: Drupal Commerce
 ---

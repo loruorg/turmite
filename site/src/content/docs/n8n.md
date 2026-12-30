@@ -1,5 +1,6 @@
 ---
 title: n8n nodes
+seoTitle: n8n nodes for crypto payments and webhooks
 description: Install the Turmite nodes for n8n, create crypto invoices in a workflow and start a workflow when a payment is finished.
 sidebarTitle: n8n
 ---

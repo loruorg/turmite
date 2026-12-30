@@ -1,5 +1,6 @@
 ---
 title: Medusa plugin
+seoTitle: Medusa v2 crypto payment provider, self-hosted
 description: Install the Turmite payment provider for Medusa v2, connect it to your Turmite server and send customers to the crypto checkout.
 sidebarTitle: Medusa
 ---

@@ -1,5 +1,6 @@
 ---
 title: Odoo module
+seoTitle: Odoo crypto payment provider, self-hosted
 description: Install the Turmite payment provider for Odoo and take crypto for online orders, invoices and sales orders.
 sidebarTitle: Odoo
 ---

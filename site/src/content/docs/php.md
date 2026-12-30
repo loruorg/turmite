@@ -1,5 +1,6 @@
 ---
 title: PHP SDK
+seoTitle: PHP SDK for crypto payments, Laravel, Symfony
 description: Call the merchant API and verify webhooks from PHP, Laravel or Symfony with the turmite/sdk Composer package.
 sidebarTitle: PHP SDK
 ---

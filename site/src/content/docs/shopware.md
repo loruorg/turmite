@@ -1,5 +1,6 @@
 ---
 title: Shopware plugin
+seoTitle: Shopware 6 crypto payment plugin, self-hosted
 description: Install the Turmite payment plugin for Shopware 6 and connect it to your Turmite server.
 sidebarTitle: Shopware
 ---

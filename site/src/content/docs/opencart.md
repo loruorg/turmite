@@ -1,5 +1,6 @@
 ---
 title: OpenCart extension
+seoTitle: OpenCart crypto payment extension, self-hosted
 description: Install the Turmite payment extension for OpenCart 4 or OpenCart 3 and connect it to your Turmite server.
 sidebarTitle: OpenCart
 ---

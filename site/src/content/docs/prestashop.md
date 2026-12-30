@@ -1,5 +1,6 @@
 ---
 title: PrestaShop module
+seoTitle: PrestaShop crypto payment module, self-hosted
 description: Install the Turmite payment module for PrestaShop 8 or 9 and connect it to your Turmite server.
 sidebarTitle: PrestaShop
 ---

@@ -1,5 +1,6 @@
 ---
 title: Magento 2 module
+seoTitle: Magento 2 crypto payment module, self-hosted
 description: Install the Turmite payment module for Magento Open Source, Adobe Commerce or Mage-OS and connect it to your Turmite server.
 sidebarTitle: Magento
 ---
