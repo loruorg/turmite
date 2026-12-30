@@ -316,6 +316,7 @@
   ],
   "pages": {
     "/pricing/": { "published": "2026-12-30", "updated": "2026-12-30" },
+    "/integrations/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/about/": { "published": "2026-12-27", "updated": "2026-12-27" },
     "/best-self-hosted-crypto-payment-gateway/": { "published": "2026-12-27", "updated": "2026-12-27" },
     "/vs/btcpay-server/": { "published": "2026-12-27", "updated": "2026-12-27" },
