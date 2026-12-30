@@ -136,7 +136,9 @@ async fn a_node_that_does_not_answer_is_a_step_to_do() {
     let id = empty_project(&t).await;
     run(&t, &format!("wallet set {id} evm --address {EVM}"), "").await.unwrap();
     let todo = json(&t, &format!("check {id}")).await["projects"][0]["todo"].clone();
-    assert!(todo[0]["command"].as_str().unwrap().starts_with("turmite node add ethereum"), "{todo}");
+    assert_eq!(todo[0]["command"], "turmite node add <network> <URL>", "one step for the four EVM networks: {todo}");
+    assert!(todo[0]["need"].as_str().unwrap().contains("ethereum, base, polygon, bsc"), "{todo}");
+    assert_eq!(todo.as_array().unwrap().len(), 2, "{todo}");
 
     // The key in the URL comes from stdin and is in no answer.
     let out = run(&t, "node add base - --json", "http://user:secret-key@127.0.0.1:9/\n").await.unwrap();
@@ -149,7 +151,7 @@ async fn a_node_that_does_not_answer_is_a_step_to_do() {
     assert!(base["nodes"][0]["error"].is_string(), "{base}");
 
     let todo = json(&t, &format!("check {id}")).await["projects"][0]["todo"].clone();
-    assert!(todo.as_array().unwrap().iter().any(|x| x["need"] == "No node of Base answers."), "{todo}");
+    assert!(todo.as_array().unwrap().iter().any(|x| x["need"] == "No node of Base Sepolia answers."), "{todo}");
 }
 
 #[tokio::test]

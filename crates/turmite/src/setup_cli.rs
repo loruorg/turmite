@@ -405,18 +405,25 @@ impl Cli {
         let nodes = app.store.list_nodes(None).await?;
         let drivers = app.drivers();
 
+        let networks = self.networks().await?;
+        let has_node = |n: &Network| nodes.iter().any(|x| x.network_id == n.network_id && x.is_enabled);
+        let evm: Vec<&Network> = networks.iter().filter(|n| n.family == "evm").collect();
+
         let mut todo = Vec::new();
-        for n in self.networks().await? {
-            let ready = saved.iter().any(|w| w.network_id == n.network_id && w.is_enabled && has_wallet(&n, w, &view_keys));
+        for n in &networks {
+            let ready = saved.iter().any(|w| w.network_id == n.network_id && w.is_enabled && has_wallet(n, w, &view_keys));
             if !ready || drivers.get(&n.chain).is_some() {
                 continue;
             }
-            // One EVM wallet covers four networks. A shop does not need all of them.
-            let has_node = nodes.iter().any(|x| x.network_id == n.network_id && x.is_enabled);
-            if has_node {
+            if has_node(n) {
                 todo.push(Todo::new(format!("No node of {} answers.", n.name), "turmite node list"));
-            } else if n.family != "evm" || !coins.iter().any(|c| c.network.family == "evm") {
+            } else if n.family != "evm" {
                 todo.push(Todo::new(format!("{} has a wallet and no node.", n.name), format!("turmite node add {} <URL>", n.chain)));
+            } else if evm.first().is_some_and(|first| first.network_id == n.network_id) && !evm.iter().any(|n| has_node(n)) {
+                // One wallet covers all of them, and a shop does not need every one.
+                let names = evm.iter().map(|n| n.chain.as_str()).collect::<Vec<_>>().join(", ");
+                let need = format!("The EVM wallet has no node. Add one for each network that the shop takes: {names}.");
+                todo.push(Todo::new(need, "turmite node add <network> <URL>"));
             }
         }
         if coins.is_empty() && todo.is_empty() {
