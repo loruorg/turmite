@@ -119,6 +119,21 @@ export function webApplication(path: string, name: string, description: string):
   };
 }
 
+/** Numbers that we measured. */
+export function dataset(path: string, name: string, description: string, measured: string[]): Node {
+  return {
+    '@type': 'Dataset',
+    '@id': `${absolute(path)}#dataset`,
+    name,
+    description,
+    url: absolute(path),
+    variableMeasured: measured,
+    isAccessibleForFree: true,
+    license: product.licenseUrl,
+    creator: { '@id': ORG },
+  };
+}
+
 export function definedTerms(path: string, name: string, terms: { id: string; name: string; text: string }[]): Node {
   const set = `${absolute(path)}#terms`;
   return {

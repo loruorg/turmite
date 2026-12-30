@@ -1,5 +1,6 @@
 // The use case pages. Each fact is in the docs.
 import type { Faq } from '../lib/site';
+import type { ShotName } from '../components/Screenshot.astro';
 import type { Section } from './compare';
 
 export interface UseCase {
@@ -12,6 +13,8 @@ export interface UseCase {
   answer: string;
   steps: { h: string; items: string[] };
   sections: Section[];
+  /** The dashboard page for this case. */
+  shot: ShotName;
   /** What Turmite does not do for this case. */
   limits: string[];
   links: [string, string][];
@@ -29,6 +32,7 @@ export const useCasesHub = {
 export const useCases: UseCase[] = [
   {
     path: '/use-cases/digital-products/',
+    shot: 'webhooks',
     title: 'Crypto payments for digital products and downloads',
     h1: 'Crypto payments for digital products',
     name: 'Digital products',
@@ -82,6 +86,7 @@ export const useCases: UseCase[] = [
   },
   {
     path: '/use-cases/invoices/',
+    shot: 'payments',
     title: 'Send crypto invoices and payment links',
     h1: 'Crypto invoices without a shop',
     name: 'Invoices and payment links',
@@ -128,6 +133,7 @@ export const useCases: UseCase[] = [
   },
   {
     path: '/use-cases/hosting-companies/',
+    shot: 'webhooks',
     title: 'Crypto payments for hosting and VPN companies',
     h1: 'Crypto payments for hosting companies',
     name: 'Hosting companies',
@@ -178,6 +184,7 @@ export const useCases: UseCase[] = [
   },
   {
     path: '/use-cases/multiple-shops/',
+    shot: 'team',
     title: 'One crypto payment server for several shops',
     h1: 'One server for several shops',
     name: 'Several shops',
@@ -227,6 +234,7 @@ export const useCases: UseCase[] = [
   },
   {
     path: '/use-cases/marketplace-payouts/',
+    shot: 'payout',
     title: 'Crypto payouts to sellers and affiliates by API',
     h1: 'Crypto payouts to sellers and affiliates',
     name: 'Payouts to sellers',

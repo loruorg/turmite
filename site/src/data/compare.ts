@@ -1035,7 +1035,7 @@ export const alternatives: AlternativesPage[] = [
     why: {
       h: 'What changes when you leave',
       p: [
-        'NOWPayments takes a fee from 1% per payment and has more than 350 coins. No self-hosted gateway has that many coins, so check first which ones your customers use.',
+        'NOWPayments takes a fee from 1% per payment and has more than 350 coins. None of the self-hosted gateways here has that many, so check first which ones your customers use.',
         'A self-hosted gateway has no fee per payment and no account that a company can close. It needs a server, a person who updates it, and wallets that you keep safe.',
       ],
     },
@@ -1184,6 +1184,14 @@ export const best = {
     {
       q: 'Is a self-hosted gateway free?',
       a: 'BTCPay Server, Turmite, SHKeeper and MoneroPay have no fee per payment. Bitcart has a paid plugin, and PayRam does not publish its price. You always pay for the server and the network fees.',
+    },
+    {
+      q: 'Which crypto payment gateway is best?',
+      a: 'It depends on who does the work. With a person who can run a server, a self-hosted gateway has no fee and nobody else holds your coins. Without one, or when you need bank payouts, a hosted service such as BitPay or CoinGate fits better, for a fee on each payment.',
+    },
+    {
+      q: 'Can I build my own crypto payment gateway?',
+      a: 'Yes, but the address is the small part. You also count confirmations, handle partial, late and repeated payments, sign webhooks, move the coins to a safe wallet and recover after a node failure. The projects here have open source code for this that you can run or change.',
     },
     {
       q: 'Which self-hosted gateway is best for USDT on Tron?',

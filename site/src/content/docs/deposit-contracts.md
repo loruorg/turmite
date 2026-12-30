@@ -51,4 +51,5 @@ After the factory is deployed, you can also read the cold wallet from it on a bl
 ## Next
 
 - [Wallets per chain](/docs/wallets/#ethereum-base-polygon-and-bnb-smart-chain): set the cold wallet.
+- [What it costs to collect a crypto deposit](/research/evm-deposit-gas/): the gas for each network and batch.
 - [Security model](/docs/security-model/)
