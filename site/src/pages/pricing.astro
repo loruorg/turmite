@@ -8,12 +8,12 @@ const costs: [string, string, string][] = [
   ['Turmite, with every feature', '0 USD', 'Nobody'],
   ['Fee per payment', '0 USD', 'Nobody'],
   ['Fee per payout', '0 USD', 'Nobody'],
-  ['A Linux server', 'The price of your host', 'You pay your host'],
-  ['Nodes', 'Free plans of RPC providers are enough for a trial. For a shop, use a paid plan or your own nodes', 'You pay the provider'],
-  ['Network fee of a payment', 'Set by the network', 'The customer pays the network'],
-  ['Network fee to move deposits to your wallet', 'Set by the network. None for Bitcoin and Monero', 'You pay the network'],
-  ['Network fee of a payout', 'Set by the network', 'You pay the network'],
-  ['Payment with other coins through Trocador, if you turn it on', 'In the exchange rate', 'The customer pays the exchange'],
+  ['A Linux server', 'The price of your host', 'You, to your host'],
+  ['Nodes', 'Free plans of RPC providers are enough for a trial. For a shop, use a paid plan or your own nodes', 'You, to the provider'],
+  ['Network fee of a payment', 'Set by the network', 'The customer, to the network'],
+  ['Network fee to move deposits to your wallet', 'Set by the network. None for Bitcoin and Monero', 'You, to the network'],
+  ['Network fee of a payout', 'Set by the network', 'You, to the network'],
+  ['Payment with other coins through Trocador, if you turn it on', 'In the exchange rate', 'The customer, to the exchange'],
 ];
 const faqs: Faq[] = [
   {
@@ -44,7 +44,7 @@ const faqs: Faq[] = [
     <h2 id="costs">What a shop pays</h2>
     <table class="facts facts-many">
       <thead>
-        <tr><th scope="col">For</th><th scope="col">Price</th><th scope="col">Who is paid</th></tr>
+        <tr><th scope="col">For</th><th scope="col">Price</th><th scope="col">Who pays</th></tr>
       </thead>
       <tbody>
         {
@@ -52,7 +52,7 @@ const faqs: Faq[] = [
             <tr>
               <th scope="row">{what}</th>
               <td data-label="Price">{price}</td>
-              <td data-label="Who is paid">{who}</td>
+              <td data-label="Who pays">{who}</td>
             </tr>
           ))
         }
