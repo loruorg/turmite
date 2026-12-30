@@ -169,6 +169,7 @@ pub async fn guard(State(app): State<App>, req: Request, next: Next) -> Response
         resp = page;
     }
     resp = checkout::branded_error(&app, &headers, resp).await;
+    resp = hosts::neutral_api_error(&app, &headers, resp).await;
     add_headers(area, https, &mut resp);
     resp
 }

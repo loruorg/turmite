@@ -22,7 +22,7 @@ use tower::ServiceExt;
 use super::{hosts, merchant};
 use crate::{
     app::App,
-    error::{Error, Result},
+    error::{self, Error, Result, WithoutHint},
 };
 
 const STATELESS: &str = "2026-07-28";
@@ -36,6 +36,7 @@ const PARSE_ERROR: i64 = -32700;
 const INVALID_REQUEST: i64 = -32600;
 const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
+const INTERNAL_ERROR: i64 = -32603;
 const HEADER_MISMATCH: i64 = -32020;
 const UNSUPPORTED_VERSION: i64 = -32022;
 
@@ -43,9 +44,41 @@ const UNSUPPORTED_VERSION: i64 = -32022;
 const CACHE_MS: i64 = 3_600_000;
 const MAX_ANSWER: usize = 4 * 1024 * 1024;
 
-const INSTRUCTIONS: &str = "Tools for the merchant API of this Turmite server. The API key selects the project. Start with list_coins. \
-    create_invoice gives a checkout link that you send to the customer. No tool can send money: a person makes payouts in the \
-    dashboard. Docs for coding agents: https://turmite.com/docs/agents.md";
+const INSTRUCTIONS: &str = "The API key selects the project. Start with list_coins. create_invoice gives a checkout link that you send to \
+    the customer. No tool can send money: a person makes payouts in the dashboard.";
+const DOCS: &str = "Docs for coding agents: https://turmite.com/docs/agents.md";
+/// The end of the description of `list_coins`.
+const NO_COINS: &str = "Then run `turmite check` on the server.";
+
+/// Who the server says it is: Turmite, or the shop on a checkout domain with its own brand.
+struct Identity(Option<String>);
+
+impl Identity {
+    fn server_info(&self) -> Value {
+        match &self.0 {
+            // The protocol needs a version. The one of this program would name it.
+            Some(shop) => json!({ "name": shop, "title": shop, "version": "1" }),
+            None => {
+                json!({ "name": "turmite", "title": "Turmite", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": "https://turmite.com" })
+            }
+        }
+    }
+
+    fn instructions(&self) -> String {
+        match &self.0 {
+            Some(shop) => format!("Tools for the payments of {shop}. {INSTRUCTIONS}"),
+            None => format!("Tools for the merchant API of this Turmite server. {INSTRUCTIONS} {DOCS}"),
+        }
+    }
+
+    fn definition(&self, tool: &Tool) -> Value {
+        let mut definition = tool.definition();
+        if tool.name == "list_coins" && self.0.is_none() {
+            definition["description"] = json!(format!("{} {NO_COINS}", tool.description));
+        }
+        definition
+    }
+}
 
 pub fn routes() -> Router<App> {
     Router::new().route("/v1/mcp", post(handle))
@@ -89,7 +122,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
             name: "list_coins",
             title: "List coins",
             description: "Tickers that this project accepts now. An empty list means that no network has both a wallet and a connected \
-                          node: run `turmite check` on the server.",
+                          node.",
             method: Method::GET,
             path: "/v1/currencies",
             input: object(json!({}), &[]),
@@ -319,6 +352,10 @@ async fn handle(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Resp
     let Some(id) = message.get("id").filter(|id| !id.is_null()).cloned() else {
         return StatusCode::ACCEPTED.into_response();
     };
+    let shop = match hosts::own_brand(&app, &headers).await {
+        Ok(brand) => Identity(brand.map(|b| b.name)),
+        Err(e) => return rpc_error(e.status(), INTERNAL_ERROR, e.neutral_message()).answer(id),
+    };
     let params = &message["params"];
     let stateless = match check_version(&headers, method, params) {
         Ok(stateless) => stateless,
@@ -330,13 +367,14 @@ async fn handle(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Resp
         && let Err(e) = app.store.verify_api_key(key).await
     {
         e.log();
-        return rpc_error(e.status(), INVALID_REQUEST, e.public_message()).answer(id);
+        let message = if shop.0.is_some() { e.neutral_message() } else { e.public_message() };
+        return rpc_error(e.status(), INVALID_REQUEST, message).answer(id);
     }
-    match call(&app, &headers, method, params, stateless).await {
+    match call(&app, &headers, &shop, method, params, stateless).await {
         Ok(mut result) => {
             if stateless {
                 result["resultType"] = json!("complete");
-                result["_meta"] = json!({ META_SERVER: server_info() });
+                result["_meta"] = json!({ META_SERVER: shop.server_info() });
             }
             Json(json!({ "jsonrpc": "2.0", "id": id, "result": result })).into_response()
         }
@@ -344,11 +382,14 @@ async fn handle(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Resp
     }
 }
 
-fn server_info() -> Value {
-    json!({ "name": "turmite", "title": "Turmite", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": "https://turmite.com" })
-}
-
-async fn call(app: &App, headers: &HeaderMap, method: &str, params: &Value, stateless: bool) -> std::result::Result<Value, RpcError> {
+async fn call(
+    app: &App,
+    headers: &HeaderMap,
+    shop: &Identity,
+    method: &str,
+    params: &Value,
+    stateless: bool,
+) -> std::result::Result<Value, RpcError> {
     Ok(match method {
         "initialize" => {
             let asked = params["protocolVersion"].as_str().unwrap_or_default();
@@ -356,20 +397,20 @@ async fn call(app: &App, headers: &HeaderMap, method: &str, params: &Value, stat
             json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": {} },
-                "serverInfo": server_info(),
-                "instructions": INSTRUCTIONS,
+                "serverInfo": shop.server_info(),
+                "instructions": shop.instructions(),
             })
         }
         "server/discover" => json!({
             "supportedVersions": [STATELESS],
             "capabilities": { "tools": {} },
-            "instructions": INSTRUCTIONS,
+            "instructions": shop.instructions(),
             "ttlMs": CACHE_MS,
             "cacheScope": "public",
         }),
         "ping" => json!({}),
         "tools/list" => {
-            let mut result = json!({ "tools": TOOLS.iter().map(Tool::definition).collect::<Vec<_>>() });
+            let mut result = json!({ "tools": TOOLS.iter().map(|t| shop.definition(t)).collect::<Vec<_>>() });
             if stateless {
                 result["ttlMs"] = json!(CACHE_MS);
                 result["cacheScope"] = json!("public");
@@ -384,7 +425,11 @@ async fn call(app: &App, headers: &HeaderMap, method: &str, params: &Value, stat
                 return Err(rpc_error(StatusCode::OK, INVALID_PARAMS, message));
             };
             let none = Map::new();
-            let (status, answer) = run(app, tool, params["arguments"].as_object().unwrap_or(&none), api_key(headers)).await;
+            let (status, mut answer, without_hint) =
+                run(app, tool, params["arguments"].as_object().unwrap_or(&none), api_key(headers)).await;
+            if let Some(e) = without_hint.filter(|_| shop.0.is_some()) {
+                answer = error::body(status, e.code, &e.message);
+            }
             let mut result = json!({
                 "content": [{ "type": "text", "text": answer.to_string() }],
                 "isError": !status.is_success(),
@@ -402,8 +447,8 @@ async fn call(app: &App, headers: &HeaderMap, method: &str, params: &Value, stat
     })
 }
 
-/// Send the request of a tool through the merchant API.
-async fn run(app: &App, tool: &Tool, arguments: &Map<String, Value>, api_key: Option<&str>) -> (StatusCode, Value) {
+/// Send the request of a tool through the merchant API. Also returns an error without its hint, when it has one.
+async fn run(app: &App, tool: &Tool, arguments: &Map<String, Value>, api_key: Option<&str>) -> (StatusCode, Value, Option<WithoutHint>) {
     let response = match tool.request(arguments, api_key) {
         // Some endpoints also answer without a key, for the whole server. A tool always works for one project.
         Ok(_) if api_key.is_none() => merchant::no_api_key().into_response(),
@@ -413,7 +458,7 @@ async fn run(app: &App, tool: &Tool, arguments: &Map<String, Value>, api_key: Op
         },
         Err(e) => e.into_response(),
     };
-    let status = response.status();
-    let body = to_bytes(response.into_body(), MAX_ANSWER).await.unwrap_or_default();
-    (status, serde_json::from_slice(&body).unwrap_or(Value::Null))
+    let (parts, body) = response.into_parts();
+    let body = to_bytes(body, MAX_ANSWER).await.unwrap_or_default();
+    (parts.status, serde_json::from_slice(&body).unwrap_or(Value::Null), parts.extensions.get::<WithoutHint>().cloned())
 }

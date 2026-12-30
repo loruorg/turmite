@@ -270,9 +270,10 @@ pub async fn branded_error(app: &App, headers: &HeaderMap, resp: Response) -> Re
             }
             page
         }
+        // The host is not the one of the server, so its shop can have its own brand: name nobody.
         Err(e) => {
             e.log();
-            resp
+            error_page(Look { credit: false, ..Look::plain() }, text, resp.status())
         }
     }
 }
@@ -554,43 +555,57 @@ pub struct Cell {
 }
 
 const GRID: i32 = 7;
-/// The brand mark on the grid: three cells on top, two below the middle one.
-const T_CELLS: [(i32, i32); 5] = [(2, 2), (3, 2), (4, 2), (3, 3), (3, 4)];
+/// The Turmite mark on the grid: three cells on top, two below the middle one.
+const T_CELLS: &[(i32, i32)] = &[(2, 2), (3, 2), (4, 2), (3, 3), (3, 4)];
+/// For a theme without "Payments by Turmite".
+const ONE_CELL: &[(i32, i32)] = &[(3, 3)];
 
-/// Grid cells. `filled` cells (not counting the mark) fill outward from the mark;
-/// those after `old_filled` are new and animate in.
-pub fn grid(filled: usize, old_filled: usize) -> Vec<Cell> {
-    let mut order: Vec<(i32, i32)> = (0..GRID * GRID).map(|i| (i % GRID, i / GRID)).filter(|c| !T_CELLS.contains(c)).collect();
-    // Ring by ring from the centre, clockwise from the top.
-    order.sort_by(|a, b| {
-        let key = |&(x, y): &(i32, i32)| {
-            let (dx, dy) = (f64::from(x - 3), f64::from(y - 3));
-            ((dx.abs().max(dy.abs())) as i32, (dx.atan2(-dy) + std::f64::consts::TAU) % std::f64::consts::TAU)
-        };
-        let (ka, kb) = (key(a), key(b));
-        ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1))
-    });
-    (0..GRID * GRID)
-        .map(|i| {
-            let (x, y) = (i % GRID, i / GRID);
-            let d = (x - 3).abs().max((y - 3).abs());
-            let rank = order.iter().position(|c| *c == (x, y));
-            let class = match rank {
-                None => "t",
-                Some(r) if r < old_filled.min(filled) => "f",
-                Some(r) if r < filled => "f n",
-                Some(_) => "",
+/// The grid of the status frame, with the cells in its middle that are always on.
+#[derive(Clone, Copy)]
+struct Grid(&'static [(i32, i32)]);
+
+impl Grid {
+    fn new(credit: bool) -> Self {
+        Grid(if credit { T_CELLS } else { ONE_CELL })
+    }
+
+    /// Number of cells that can fill.
+    fn free(self) -> usize {
+        (GRID * GRID) as usize - self.0.len()
+    }
+
+    fn cells_for(self, fraction: f64) -> usize {
+        ((fraction.clamp(0.0, 1.0) * self.free() as f64).round() as usize).min(self.free())
+    }
+
+    /// `filled` cells (not counting the middle) fill outward; those after `old_filled` are new and animate in.
+    fn cells(self, filled: usize, old_filled: usize) -> Vec<Cell> {
+        let mut order: Vec<(i32, i32)> = (0..GRID * GRID).map(|i| (i % GRID, i / GRID)).filter(|c| !self.0.contains(c)).collect();
+        // Ring by ring from the centre, clockwise from the top.
+        order.sort_by(|a, b| {
+            let key = |&(x, y): &(i32, i32)| {
+                let (dx, dy) = (f64::from(x - 3), f64::from(y - 3));
+                ((dx.abs().max(dy.abs())) as i32, (dx.atan2(-dy) + std::f64::consts::TAU) % std::f64::consts::TAU)
             };
-            let delay = rank.map(|r| r.saturating_sub(old_filled)).unwrap_or(0);
-            Cell { class, style: format!("--d:{d};--w:{};--i:{delay}", x + y) }
-        })
-        .collect()
-}
-
-pub const GRID_FREE: usize = (GRID * GRID) as usize - T_CELLS.len();
-
-fn cells_for(fraction: f64) -> usize {
-    ((fraction.clamp(0.0, 1.0) * GRID_FREE as f64).round() as usize).min(GRID_FREE)
+            let (ka, kb) = (key(a), key(b));
+            ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1))
+        });
+        (0..GRID * GRID)
+            .map(|i| {
+                let (x, y) = (i % GRID, i / GRID);
+                let d = (x - 3).abs().max((y - 3).abs());
+                let rank = order.iter().position(|c| *c == (x, y));
+                let class = match rank {
+                    None => "t",
+                    Some(r) if r < old_filled.min(filled) => "f",
+                    Some(r) if r < filled => "f n",
+                    Some(_) => "",
+                };
+                let delay = rank.map(|r| r.saturating_sub(old_filled)).unwrap_or(0);
+                Cell { class, style: format!("--d:{d};--w:{};--i:{delay}", x + y) }
+            })
+            .collect()
+    }
 }
 
 /// A link or button in the status frame. It opens in the whole window.
@@ -721,11 +736,14 @@ pub fn payment_frame(app: &App, look: Look, p: &PaymentRow, an: &AssetNetwork, f
     let confs = p.confirmations.clamp(0, required);
     let sym = &an.asset.symbol;
     let store = look.short_store();
+    let grid = Grid::new(look.credit);
     let now = Utc::now();
     let (kind, key) = match p.status {
         PaymentStatus::Waiting => ("waiting", state_key(&["waiting"])),
         PaymentStatus::Confirming => ("confirming", state_key(&["confirming", &confs.to_string()])),
-        PaymentStatus::PartiallyPaid => ("partial", state_key(&["partial", &cells_for(ratio(p.actually_paid, p.pay_amount)).to_string()])),
+        PaymentStatus::PartiallyPaid => {
+            ("partial", state_key(&["partial", &grid.cells_for(ratio(p.actually_paid, p.pay_amount)).to_string()]))
+        }
         PaymentStatus::Confirmed | PaymentStatus::Sending => ("confirmed", state_key(&["confirmed"])),
         PaymentStatus::Finished => ("paid", state_key(&["paid"])),
         PaymentStatus::Expired => ("expired", state_key(&["expired"])),
@@ -743,7 +761,7 @@ pub fn payment_frame(app: &App, look: Look, p: &PaymentRow, an: &AssetNetwork, f
         detail: String::new(),
         refresh_url: if p.status.is_terminal() { String::new() } else { app.path(&format!("/pay/{}/status?seen={}", p.token, enc(&key))) },
         phase: phase_style(),
-        cells: grid(0, 0),
+        cells: grid.cells(0, 0),
         segs: vec![],
         progress: String::new(),
         countdown: None,
@@ -763,7 +781,7 @@ pub fn payment_frame(app: &App, look: Look, p: &PaymentRow, an: &AssetNetwork, f
             v.detail =
                 if required > 1 { "Waiting for network confirmations.".into() } else { "Waiting for a network confirmation.".into() };
             let old = if fresh { seen_count(seen, "confirming").unwrap_or(0) } else { confs as usize };
-            v.cells = grid(cells_for(f64::from(confs) / f64::from(required)), cells_for(old as f64 / f64::from(required)));
+            v.cells = grid.cells(grid.cells_for(f64::from(confs) / f64::from(required)), grid.cells_for(old as f64 / f64::from(required)));
             if required <= 12 {
                 v.segs = segments(confs as usize, required as usize, old);
             }
@@ -774,20 +792,20 @@ pub fn payment_frame(app: &App, look: Look, p: &PaymentRow, an: &AssetNetwork, f
             let rest = (p.pay_amount - p.actually_paid).max(Decimal::ZERO);
             v.title = "Partly paid".into();
             v.detail = format!("Received {} {sym}. Send {} {sym} more to the same address.", fmt_amount(p.actually_paid), fmt_amount(rest));
-            let filled = cells_for(ratio(p.actually_paid, p.pay_amount));
+            let filled = grid.cells_for(ratio(p.actually_paid, p.pay_amount));
             let old = if fresh { seen_count(seen, "partial").unwrap_or(0) } else { filled };
-            v.cells = grid(filled, old);
+            v.cells = grid.cells(filled, old);
             v.countdown = Countdown::new(now, p.created_at, p.expires_at);
         }
         PaymentStatus::Confirmed | PaymentStatus::Sending => {
             v.title = "Payment confirmed".into();
             v.detail = "Almost done.".into();
-            v.cells = grid(GRID_FREE, if fresh { 0 } else { GRID_FREE });
+            v.cells = grid.cells(grid.free(), if fresh { 0 } else { grid.free() });
         }
         PaymentStatus::Finished => {
             v.title = "Paid".into();
             v.detail = format!("{store} received your payment. Thank you.");
-            v.cells = grid(GRID_FREE, GRID_FREE);
+            v.cells = grid.cells(grid.free(), grid.free());
             v.actions.extend(ret(format!("Return to {store}"), return_target(p.success_url.as_ref(), &facts.return_url)));
         }
         PaymentStatus::Expired => {
@@ -1123,6 +1141,7 @@ pub fn trade_frame_view(
         return v;
     }
     let store = look.short_store();
+    let grid = Grid::new(look.credit);
     let coin = t.ticker_from.to_ascii_uppercase();
     let key = state_key(&["swap", &t.status]);
     let fresh = seen != key;
@@ -1159,7 +1178,7 @@ pub fn trade_frame_view(
             String::new()
         },
         phase: phase_style(),
-        cells: grid(cells_for(step as f64 / 4.0), cells_for(old_step as f64 / 4.0)),
+        cells: grid.cells(grid.cells_for(step as f64 / 4.0), grid.cells_for(old_step as f64 / 4.0)),
         segs: segments(step, 4, old_step),
         progress: format!("Step {} of 4", step + 1),
         countdown: None,
@@ -1297,14 +1316,20 @@ mod tests {
 
     #[test]
     fn grid_fills_outward() {
-        let cells = grid(8, 3);
-        assert_eq!(cells.len(), 49);
-        assert_eq!(cells.iter().filter(|c| c.class == "t").count(), 5);
+        for (credit, middle) in [(true, 5), (false, 1)] {
+            let cells = Grid::new(credit).cells(8, 3);
+            assert_eq!(cells.len(), 49);
+            assert_eq!(cells.iter().filter(|c| c.class == "t").count(), middle);
+            assert_eq!(cells[24].class, "t", "the centre is always on");
+            let all = Grid::new(credit);
+            assert_eq!(all.cells_for(1.0), 49 - middle);
+            assert_eq!(all.cells(all.free(), 0).iter().filter(|c| c.class == "f n").count(), all.free());
+        }
+        let cells = Grid::new(true).cells(8, 3);
         assert_eq!(cells.iter().filter(|c| c.class.starts_with('f')).count(), 8);
         assert_eq!(cells.iter().filter(|c| c.class == "f n").count(), 5);
         // The first ring fills before the corners.
         assert!(cells[0].class.is_empty());
-        assert_eq!(cells_for(1.0), GRID_FREE);
     }
 
     #[test]

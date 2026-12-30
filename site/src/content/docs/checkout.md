@@ -58,7 +58,7 @@ The customer does not need to reload the page.
 | Payment failed | `failed` | A cross, in red. "This payment cannot be completed. Contact {store}." |
 | Refunded | `refunded` | "{store} sent this payment back." |
 
-The status frame shows a 7 x 7 grid with the Turmite mark. The confirmations fill the grid. The number of confirmations comes from the network settings. See [Networks and nodes](/docs/nodes/#confirmations).
+The status frame shows a 7 x 7 grid with the Turmite mark, or with one cell in the middle when the theme does not show "Payments by Turmite". The confirmations fill the grid. The number of confirmations comes from the network settings. See [Networks and nodes](/docs/nodes/#confirmations).
 
 Green means paid. Red means failed. The [theme](/docs/checkout-theme/#colours) does not change them.
 
@@ -113,6 +113,10 @@ The time limits are in **Settings → General**:
 ## Checkout domains
 
 A project can show its checkout on its own host name, for example `pay.shop-two.com`. On that host, Turmite serves only `/pay/`, `/i/`, `/x/`, `/v1/`, `/assets/`, `/branding/`, `/healthz` and `/favicon.svg`. The pages of other projects answer `404`. A wrong link shows an error page with the name and the logo of the project. See [Projects and checkout domains](/docs/projects/#give-a-project-a-checkout-domain).
+
+### A checkout with your brand only
+
+Give the project a checkout domain, a logo and a theme with **Show "Payments by Turmite"** off. Then the pages, the errors, the icon and the [MCP endpoint](/docs/agents/) on this domain do not name Turmite. A person who compares the pages, the paths of the API or the style sheet with another install can still see that it is the same software.
 
 ## Security
 

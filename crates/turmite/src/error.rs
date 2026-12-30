@@ -10,8 +10,11 @@ pub enum Error {
     #[error("Not found. Check the ID. An API key reads only the data of its own project.")]
     NotFound,
     /// No route has this method and path.
-    #[error("There is no endpoint {0}. The endpoints are at https://turmite.com/docs/merchant-api.md")]
+    #[error("There is no endpoint {0}.")]
     NoEndpoint(String),
+    /// An error with a hint that names this program. A checkout domain with its own brand leaves the hint out.
+    #[error("{error} {hint}")]
+    Hint { error: Box<Error>, hint: &'static str },
     #[error("This method is not allowed on this path.")]
     MethodNotAllowed,
     #[error("{0}")]
@@ -41,9 +44,34 @@ pub enum Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// An error without its hint, kept on the response that has the hint.
+#[derive(Clone)]
+pub struct WithoutHint {
+    pub code: &'static str,
+    pub message: String,
+}
+
+/// The JSON body of an API error.
+pub fn body(status: StatusCode, code: &str, message: &str) -> serde_json::Value {
+    json!({ "status": false, "statusCode": status.as_u16(), "code": code, "message": message })
+}
+
 impl Error {
+    pub fn hint(self, hint: &'static str) -> Self {
+        Error::Hint { error: Box::new(self), hint }
+    }
+
+    /// `public_message` without the hint.
+    pub fn neutral_message(&self) -> String {
+        match self {
+            Error::Hint { error, .. } => error.public_message(),
+            e => e.public_message(),
+        }
+    }
+
     pub fn status(&self) -> StatusCode {
         match self {
+            Error::Hint { error, .. } => error.status(),
             Error::NotFound | Error::NoEndpoint(_) => StatusCode::NOT_FOUND,
             Error::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
             Error::Unauthorized(_) => StatusCode::UNAUTHORIZED,
@@ -58,6 +86,7 @@ impl Error {
 
     pub fn code(&self) -> &'static str {
         match self {
+            Error::Hint { error, .. } => error.code(),
             Error::NotFound | Error::NoEndpoint(_) => "NOT_FOUND",
             Error::MethodNotAllowed => "METHOD_NOT_ALLOWED",
             Error::Unauthorized(_) => "AUTH_REQUIRED",
@@ -94,13 +123,10 @@ impl IntoResponse for Error {
     fn into_response(self) -> Response {
         self.log();
         let status = self.status();
-        let body = json!({
-            "status": false,
-            "statusCode": status.as_u16(),
-            "code": self.code(),
-            "message": self.public_message(),
-        });
-        let mut resp = (status, Json(body)).into_response();
+        let mut resp = (status, Json(body(status, self.code(), &self.public_message()))).into_response();
+        if matches!(self, Error::Hint { .. }) {
+            resp.extensions_mut().insert(WithoutHint { code: self.code(), message: self.neutral_message() });
+        }
         if matches!(self, Error::Unavailable(_)) {
             resp.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("30"));
         }
