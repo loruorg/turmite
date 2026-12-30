@@ -1,0 +1,29 @@
+---
+// Privacy and terms: src/content/legal. They show one date, the last edit.
+import { getCollection, render } from 'astro:content';
+import Page from '../layouts/Page.astro';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('legal');
+  return pages.map((page) => ({ params: { legal: page.id }, props: { page } }));
+}
+const { page } = Astro.props;
+const { h1, title, description, updated } = page.data;
+const { Content } = await render(page);
+---
+
+<Page
+  title={title}
+  h1={h1}
+  description={description}
+  dates={{ published: updated, updated }}
+  trail={[{ name: h1, path: Astro.url.pathname }]}
+>
+  <section class="legal"><Content /></section>
+</Page>
+
+<style>
+  .legal :global(h2) {
+    margin-top: var(--space-8);
+  }
+</style>

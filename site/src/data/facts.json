@@ -316,8 +316,6 @@
   ],
   "pages": {
     "/about/": { "published": "2026-12-27", "updated": "2026-12-27" },
-    "/terms/": { "published": "2026-12-27", "updated": "2026-12-28" },
-    "/privacy/": { "published": "2026-12-27", "updated": "2026-12-28" },
     "/best-self-hosted-crypto-payment-gateway/": { "published": "2026-12-27", "updated": "2026-12-27" },
     "/vs/btcpay-server/": { "published": "2026-12-27", "updated": "2026-12-27" },
     "/vs/bitcart/": { "published": "2026-12-27", "updated": "2026-12-27" },
