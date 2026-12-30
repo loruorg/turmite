@@ -80,7 +80,7 @@ export const useCases: UseCase[] = [
     faqs: [
       { q: 'How long does a customer wait for the product?', a: 'Until the payment has the confirmations of its network. The defaults are 2 on Bitcoin, 10 on Base, 12 on Ethereum, 19 on Tron, 32 on Solana and 1 on TON.' },
       { q: 'Can a customer take the money back after the download?', a: 'No. A confirmed blockchain payment has no chargeback. You can send a refund yourself with a payout or from your wallet.' },
-      { q: 'Does it work with WooCommerce?', a: 'Yes. The plugin sets the order to the status that you choose when the payment is finished, and WooCommerce can then release the download.' },
+      { q: 'Does it work with my shop system?', a: 'There are plugins for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce and Medusa. In WooCommerce, the plugin sets the order to the status that you choose when the payment is finished, and WooCommerce can then release the download.' },
       { q: 'Can I test the flow without real coins?', a: 'Yes. Demo mode runs on your computer with simulated chains, and a testnet install uses free test coins.' },
     ],
   },
