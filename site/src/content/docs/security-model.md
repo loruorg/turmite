@@ -92,7 +92,7 @@ Turmite trusts its node to report deposits. A bad node cannot move money, but it
 GitHub Actions builds each image from a version tag, with an SBOM and a build attestation. To check an image:
 
 ```bash
-gh attestation verify oci://index.docker.io/loruorg/turmite:0.5.0 --owner loruorg
+gh attestation verify oci://index.docker.io/loruorg/turmite:0.6.0 --owner loruorg
 ```
 
 Turmite tells admins about security advisories for the running version. See [Update checks](/docs/upgrades/#update-checks).
