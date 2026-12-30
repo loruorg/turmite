@@ -6,6 +6,7 @@ pub mod dashboard;
 pub mod errors;
 pub mod glyphs;
 pub mod hosts;
+pub mod mcp;
 pub mod merchant;
 pub mod middleware;
 pub mod payouts_api;
@@ -33,7 +34,7 @@ pub fn router(app: App) -> Router {
     Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/", get(root))
-        .merge(merchant::routes().merge(payouts_api::routes()).method_not_allowed_fallback(api_method_not_allowed))
+        .merge(merchant::routes().merge(payouts_api::routes()).merge(mcp::routes()).method_not_allowed_fallback(api_method_not_allowed))
         .merge(checkout::routes())
         .merge(assets::routes())
         .nest("/dashboard", dashboard::routes())
@@ -47,9 +48,10 @@ async fn root(axum::extract::State(app): axum::extract::State<App>) -> Redirect 
     Redirect::to(&app.path("/dashboard"))
 }
 
-async fn not_found(uri: axum::http::Uri) -> Response {
+async fn not_found(method: axum::http::Method, uri: axum::http::Uri) -> Response {
     if middleware::area(uri.path()) == middleware::Area::Api {
-        return crate::error::Error::NotFound.into_response();
+        let path: String = uri.path().chars().take(200).collect();
+        return crate::error::Error::NoEndpoint(format!("{method} {path}")).into_response();
     }
     (StatusCode::NOT_FOUND, "Not found.").into_response()
 }

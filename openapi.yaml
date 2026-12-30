@@ -895,7 +895,7 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
-          example: { status: false, statusCode: 401, code: AUTH_REQUIRED, message: Invalid API key. }
+          example: { status: false, statusCode: 401, code: AUTH_REQUIRED, message: "Invalid API key. Make a new one in the dashboard under API keys, or on the server with `turmite project api-key <ID>`." }
     Forbidden:
       description: The key or the user cannot do this action.
       content:
@@ -907,7 +907,7 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
-          example: { status: false, statusCode: 404, code: NOT_FOUND, message: not found }
+          example: { status: false, statusCode: 404, code: NOT_FOUND, message: Not found. Check the ID. An API key reads only the data of its own project. }
     Conflict:
       description: The request conflicts with an existing object.
       content:

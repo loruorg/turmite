@@ -7,8 +7,11 @@ use serde_json::json;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("not found")]
+    #[error("Not found. Check the ID. An API key reads only the data of its own project.")]
     NotFound,
+    /// No route has this method and path.
+    #[error("There is no endpoint {0}. The endpoints are at https://turmite.com/docs/merchant-api.md")]
+    NoEndpoint(String),
     #[error("This method is not allowed on this path.")]
     MethodNotAllowed,
     #[error("{0}")]
@@ -41,7 +44,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 impl Error {
     pub fn status(&self) -> StatusCode {
         match self {
-            Error::NotFound => StatusCode::NOT_FOUND,
+            Error::NotFound | Error::NoEndpoint(_) => StatusCode::NOT_FOUND,
             Error::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
             Error::Unauthorized(_) => StatusCode::UNAUTHORIZED,
             Error::Forbidden(_) => StatusCode::FORBIDDEN,
@@ -55,7 +58,7 @@ impl Error {
 
     pub fn code(&self) -> &'static str {
         match self {
-            Error::NotFound => "NOT_FOUND",
+            Error::NotFound | Error::NoEndpoint(_) => "NOT_FOUND",
             Error::MethodNotAllowed => "METHOD_NOT_ALLOWED",
             Error::Unauthorized(_) => "AUTH_REQUIRED",
             Error::Forbidden(_) => "FORBIDDEN",

@@ -34,6 +34,8 @@ Usage: install.sh [options]
   --upgrade        Back up the database, then move an existing install to the new version
   --local DIR      Take the files from DIR (a checkout of the repository), not from GitHub
   -h, --help       Show this help
+
+For agents: --yes with --mode and --site-url asks no question. Then follow https://turmite.com/docs/agents.md
 EOF
 }
 
@@ -326,6 +328,9 @@ Next steps:
   3. Add RPC nodes for your networks in Server > Networks.
   4. Keep an offline copy of $dir/.env and $dir/secrets/. Without them the hot keys are lost.
   5. Back up the database daily: add "0 3 * * * $dir/backup.sh" to the crontab of root.
+
+A coding agent can do step 3 and connect your shop. Give it this command:
+  cd $dir && sudo docker compose exec -T api turmite instructions
 
 Upgrade later with:
   curl -fsSL https://turmite.com/install.sh | sudo sh -s -- --upgrade

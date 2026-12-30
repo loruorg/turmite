@@ -13,10 +13,11 @@ use super::{DashResult, Shell, User, err_redirect, ok_redirect, page};
 use crate::{
     app::App,
     auth,
-    chains::registry::{self, redact_error, redact_url},
+    chains::registry::{self, redact_error},
     db::{AuditRow, Page},
     error::Error,
     http::views::{ago, datetime},
+    nodes,
     updates::{self, Version},
 };
 
@@ -402,26 +403,13 @@ async fn add_node(State(app): State<App>, user: User, Path(nid): Path<i64>, Form
         return Ok(err_redirect(&app, &back, &e.public_message()));
     }
     let network = app.store.network(nid).await?;
-    let url = f.url.trim();
-    let parsed = url::Url::parse(url).map_err(|_| Error::BadRequest("Enter a full URL with http:// or https://.".into()))?;
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return Ok(err_redirect(&app, &back, "Enter a full URL with http:// or https://."));
-    }
-    let label = if f.label.trim().is_empty() { parsed.host_str().unwrap_or("node").to_string() } else { f.label.trim().to_string() };
-    let existing = app.store.list_nodes(Some(nid)).await?.len() as i32;
-    let id = app.store.add_node(nid, &label, &app.sealer.seal_str("node_url", url), &redact_url(url), existing).await?;
-    user.audit(
-        &app,
-        None,
-        "node.add",
-        "node",
-        Some(&id.to_string()),
-        serde_json::json!({ "network": network.code, "url": redact_url(url) }),
-    )
-    .await;
-    let _ = app.refresh_drivers().await;
-    let connected = app.drivers().get(&network.chain).is_some();
-    if connected {
+    let node = match nodes::add(&app, &network, &f.url, &f.label).await {
+        Ok(node) => node,
+        Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
+    };
+    let data = serde_json::json!({ "network": network.code, "url": node.url });
+    user.audit(&app, None, "node.add", "node", Some(&node.node_id.to_string()), data).await;
+    if node.connected {
         Ok(ok_redirect(&app, &back, &format!("Node added. {} is connected.", network.name)))
     } else {
         Ok(err_redirect(&app, &back, &format!("Node added, but {} did not connect. See the node error below.", network.name)))

@@ -17,6 +17,7 @@ Turmite is a crypto payment gateway that you run on your own server. Your shop c
 | Install it with Dokploy, Coolify or another panel | [Dokploy and other panels](/docs/panels/) |
 | Run it on a home server, or package it for an app store | [Home servers and app stores](/docs/home-servers/) |
 | Connect a shop that you write yourself | [First payment](/docs/first-payment/) |
+| Give the setup to a coding agent | [Set up with a coding agent](/docs/agents/) |
 | Connect WooCommerce | [WooCommerce](/docs/woocommerce/) |
 | Give the checkout your colours and logo | [Checkout theme](/docs/checkout-theme/) |
 | Move from a hosted gateway | [Migrate](/docs/migrate/) |
@@ -66,6 +67,7 @@ On Bitcoin, Monero and the EVM networks, the server has no key that can take a c
 
 ## For coding agents
 
+- [Set up with a coding agent](/docs/agents/) has each step from the install to the first paid order, without a browser.
 - [`/llms.txt`](/llms.txt) is an index of the docs. [`/llms-full.txt`](/llms-full.txt) has all pages in one file.
 - Each page is also Markdown at its path with `.md`, for example [`/docs/webhooks.md`](/docs/webhooks.md).
-- [`/openapi.yaml`](/openapi.yaml) describes the merchant API.
+- [`/openapi.yaml`](/openapi.yaml) describes the merchant API. Each server has an [MCP server](/docs/agents/#mcp-server) for it.

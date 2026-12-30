@@ -97,15 +97,22 @@ With two-factor on, Turmite asks for a fresh code before sensitive actions, for 
 
 ## 4. Create an API key
 
+From the shell, without the dashboard:
+
+```bash
+export TM_API_KEY=$(docker compose exec -T turmite turmite project api-key 1)
+```
+
+Or in the dashboard:
+
 1. In the dashboard, open **API keys**.
 2. Under **Create a key**, enter a label. Enter your two-factor code if two-factor is on. Click **Create key**.
 3. Copy the key. It starts with `tm_`. The dashboard shows it once.
+4. Put the key in your shell:
 
-Put the key in your shell:
-
-```bash
-export TM_API_KEY=tm_3f9a...
-```
+   ```bash
+   export TM_API_KEY=tm_3f9a...
+   ```
 
 List the tickers that the project accepts:
 
@@ -161,6 +168,17 @@ curl -s http://localhost:8080/v1/payment \
   }'
 ```
 
+A program can pay it too. Send the `payment_id` of the response:
+
+```bash
+curl -s http://localhost:8080/v1/demo/deposit \
+  -H "x-api-key: $TM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"payment_id": 5524759814}'
+```
+
+Without `amount`, it pays what is due. Without `confirmations`, the payment becomes `finished`. Only demo mode has this endpoint.
+
 List the payments and their status:
 
 ```bash
@@ -181,4 +199,5 @@ The `-v` flag deletes the database volume.
 
 - [Install on a server](/docs/install/) for testnet or mainnet.
 - [First payment](/docs/first-payment/) to connect a shop.
+- [Set up with a coding agent](/docs/agents/) to give the work to an agent.
 - [Create payments and invoices](/docs/create-payments/) for all fields.

@@ -7,11 +7,7 @@ use axum::{
 use serde::Deserialize;
 
 use super::{DashResult, Proj, ProjectRole, Shell, err_redirect, ok_redirect, page};
-use crate::{
-    app::App,
-    chains::{btc, driver::WalletContext, xmr},
-    error::Error,
-};
+use crate::{app::App, error::Error, wallets};
 
 pub fn routes() -> Router<App> {
     let r = Router::new()
@@ -175,45 +171,18 @@ async fn save(State(app): State<App>, p: Proj, Path((_pid, nid)): Path<(i64, i64
         return Ok(err_redirect(&app, &back, &e.public_message()));
     }
     let network = app.store.network(nid).await.map_err(|_| Error::NotFound)?;
-    if matches!(network.family.as_str(), "bitcoin" | "monero") {
-        return Ok(err_redirect(&app, &back, &format!("{} needs a watch-only wallet. Use its own form.", network.name)));
-    }
     let address = f.address.trim();
-    match crate::addresses::validate(&app, &network, address).await {
-        Ok(true) => {}
-        Ok(false) => return Ok(err_redirect(&app, &back, &format!("This is not a valid {} address.", network.name))),
-        Err(e) => {
-            tracing::warn!(network = %network.code, error = %crate::chains::registry::redact_error(&e.to_string()), "address check failed");
-            return Ok(err_redirect(
-                &app,
-                &back,
-                &format!("The {} node is not available, so Turmite cannot check the address. Try again later.", network.name),
-            ));
-        }
-    }
     let extra = Some(f.extra_id.trim()).filter(|s| !s.is_empty());
-    app.store.upsert_project_wallet_address(p.project.project_id, nid, address, extra).await?;
+    let saved = match wallets::save_address(&app, p.project.project_id, &network, address, extra).await {
+        Ok(saved) => saved,
+        Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
+    };
     p.audit(&app, "wallet.set", "network", Some(&network.code), serde_json::json!({ "address": address, "extra_id": extra })).await;
-    let mut message = format!("{} wallet saved.", network.name);
-    if let Some(driver) = app.drivers().get(&network.chain) {
-        let w = crate::addresses::wallet_context(&app, p.project.project_id, nid).await?;
-        match driver.prepare_wallet(&w).await {
-            Ok(notes) => notes.iter().for_each(|n| message.push_str(&format!(" {n}"))),
-            Err(e) => return Ok(err_redirect(&app, &back, &format!("Saved, but the wallet check failed: {}", e.public_message()))),
-        }
+    if let Some(problem) = saved.problem {
+        return Ok(err_redirect(&app, &back, &problem));
     }
+    let message = std::iter::once(format!("{} wallet saved.", network.name)).chain(saved.notes).collect::<Vec<_>>().join(" ");
     Ok(ok_redirect(&app, &back, &message))
-}
-
-/// Message for a wallet check that failed: the reason when the operator can fix it.
-fn check_failed(e: &Error) -> String {
-    match e {
-        Error::BadRequest(m) => m.clone(),
-        _ => {
-            e.log();
-            "The node did not accept the wallet. Check the node under Networks and try again.".into()
-        }
-    }
 }
 
 #[derive(Deserialize)]
@@ -223,8 +192,6 @@ struct BitcoinForm {
     totp: String,
 }
 
-/// Save a Bitcoin account key. With a node connected, the watch-only wallet is made first and
-/// the key is saved only when the node accepts it.
 async fn save_bitcoin(State(app): State<App>, p: Proj, Path((_pid, nid)): Path<(i64, i64)>, Form(f): Form<BitcoinForm>) -> DashResult {
     p.require(ProjectRole::Admin)?;
     let back = format!("{}/wallets", p.base(&app));
@@ -232,26 +199,11 @@ async fn save_bitcoin(State(app): State<App>, p: Proj, Path((_pid, nid)): Path<(
         return Ok(err_redirect(&app, &back, &e.public_message()));
     }
     let network = app.store.network(nid).await.map_err(|_| Error::NotFound)?;
-    if network.family != "bitcoin" {
-        return Err(Error::NotFound.into());
-    }
-    let xpub = match btc::parse_xpub(&f.xpub, app.config.mode.is_mainnet()) {
-        Ok(x) => x,
-        Err(m) => return Ok(err_redirect(&app, &back, &m)),
+    let addresses = match wallets::save_bitcoin(&app, p.project.project_id, &network, &f.xpub).await {
+        Ok(addresses) => addresses,
+        Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
     };
-    let pid = p.project.project_id;
-    let mut addresses = Vec::new();
-    if let Some(driver) = app.drivers().get(&network.chain) {
-        let w = WalletContext { project_id: pid, xpub: Some(xpub.clone()), ..Default::default() };
-        match driver.prepare_wallet(&w).await {
-            Ok(a) => addresses = a,
-            Err(e) => return Ok(err_redirect(&app, &back, &check_failed(&e))),
-        }
-    }
-    app.store.set_project_wallet_keys(pid, nid, Some(&xpub), None, None, None).await?;
-    app.store.set_wallet_check_addresses(pid, nid, &addresses).await?;
-    app.store.set_project_wallet_enabled(pid, nid, true).await?;
-    p.audit(&app, "wallet.set", "network", Some(&network.code), serde_json::json!({ "xpub": shorten(&xpub) })).await;
+    p.audit(&app, "wallet.set", "network", Some(&network.code), serde_json::json!({ "xpub": shorten(f.xpub.trim()) })).await;
     let message = if addresses.is_empty() {
         format!("{} account key saved. Connect a node under Networks, then save again to see the first addresses.", network.name)
     } else {
@@ -270,7 +222,6 @@ struct MoneroForm {
     totp: String,
 }
 
-/// Save a Monero view-only wallet. The view key is sealed and never shown again.
 async fn save_monero(State(app): State<App>, p: Proj, Path((_pid, nid)): Path<(i64, i64)>, Form(f): Form<MoneroForm>) -> DashResult {
     p.require(ProjectRole::Admin)?;
     let back = format!("{}/wallets", p.base(&app));
@@ -278,66 +229,21 @@ async fn save_monero(State(app): State<App>, p: Proj, Path((_pid, nid)): Path<(i
         return Ok(err_redirect(&app, &back, &e.public_message()));
     }
     let network = app.store.network(nid).await.map_err(|_| Error::NotFound)?;
-    if network.family != "monero" {
-        return Err(Error::NotFound.into());
-    }
     let address = f.address.trim();
-    if let Err(m) = xmr::check_primary_address(address, app.config.mode.is_mainnet()) {
-        return Ok(err_redirect(&app, &back, &m));
-    }
-    let view_key = zeroize::Zeroizing::new(f.view_key.trim().to_ascii_lowercase());
-    if let Err(m) = xmr::check_view_key(address, &view_key) {
-        return Ok(err_redirect(&app, &back, &m));
-    }
-    let driver = app.drivers().get(&network.chain);
-    let pid = p.project.project_id;
-    // Same address again, here or in another project: keep the wallet file and its height.
-    let saved_height = app.store.monero_restore_height(pid, nid, address).await?;
-    let restore_height = match f.restore_height.trim().replace([',', '_', ' '], "") {
-        h if h.is_empty() && saved_height.is_some() => saved_height.unwrap_or_default(),
-        h if h.is_empty() => match &driver {
-            Some(d) => match d.tip_height().await {
-                Ok(tip) => tip.max(0),
-                Err(_) => {
-                    return Ok(err_redirect(
-                        &app,
-                        &back,
-                        "Enter the restore height. The wallet RPC cannot tell the current block height now.",
-                    ));
-                }
-            },
-            None => return Ok(err_redirect(&app, &back, "Enter the restore height.")),
-        },
+    let restore_height = match f.restore_height.trim().replace([',', '_', ' '], "").as_str() {
+        "" => None,
         h => match h.parse::<i64>() {
-            Ok(h) if h >= 0 => h,
-            _ => return Ok(err_redirect(&app, &back, "The restore height is a block number.")),
+            Ok(h) => Some(h),
+            Err(_) => return Ok(err_redirect(&app, &back, "The restore height is a block number.")),
         },
     };
-    if let Some(driver) = &driver {
-        let w = WalletContext {
-            project_id: pid,
-            file_project: Some(app.store.monero_file_project(pid, nid, address, restore_height).await?),
-            address: Some(address.to_string()),
-            view_key: Some(view_key.clone()),
-            restore_height: Some(restore_height),
-            ..Default::default()
-        };
-        if let Err(e) = driver.prepare_wallet(&w).await {
-            return Ok(err_redirect(&app, &back, &check_failed(&e)));
-        }
-    }
-    app.store.upsert_project_wallet_address(pid, nid, address, None).await?;
-    let sealed = app.sealer.seal_str("view_key", &view_key);
-    app.store.set_project_wallet_keys(pid, nid, None, Some(&sealed), Some(restore_height), None).await?;
-    p.audit(
-        &app,
-        "wallet.set",
-        "network",
-        Some(&network.code),
-        serde_json::json!({ "address": address, "restore_height": restore_height }),
-    )
-    .await;
-    let message = match driver {
+    let restore_height = match wallets::save_monero(&app, p.project.project_id, &network, address, &f.view_key, restore_height).await {
+        Ok(height) => height,
+        Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
+    };
+    let data = serde_json::json!({ "address": address, "restore_height": restore_height });
+    p.audit(&app, "wallet.set", "network", Some(&network.code), data).await;
+    let message = match app.drivers().get(&network.chain) {
         Some(_) => format!("{} view-only wallet saved. It scans from block {restore_height}.", network.name),
         None => format!("{} view-only wallet saved. Connect a wallet RPC under Networks to start.", network.name),
     };
@@ -380,6 +286,7 @@ mod evm {
             dashboard::{DashResult, Proj, ProjectRole, err_redirect, ok_redirect},
             views::ago,
         },
+        wallets::{self, EvmWallet},
     };
 
     const CODE_CHECK_TIMEOUT: Duration = Duration::from_secs(4);
@@ -498,18 +405,16 @@ mod evm {
         if let Err(e) = p.user.check_totp(&app, Some(&f.totp)).await {
             return Ok(err_redirect(&app, &back, &e.public_message()));
         }
-        let Some(cold) = parse_address(f.address.trim()) else {
-            return Ok(err_redirect(&app, &back, "This is not a valid EVM address. Check the upper and lower case letters."));
+        let EvmWallet { address, factory } = match wallets::save_evm(&app, p.project.project_id, &f.address).await {
+            Ok(wallet) => wallet,
+            Err(e) => return Ok(err_redirect(&app, &back, &e.public_message())),
         };
-        let factory = evm_factory::factory_address(cold);
-        let (cold_s, factory_s) = (cold.to_checksum(None), factory.to_checksum(None));
-        app.store.set_evm_cold_wallet(p.project.project_id, &cold_s, &factory_s).await?;
-        p.audit(&app, "wallet.set", "network", Some("evm"), serde_json::json!({ "address": cold_s, "factory": factory_s })).await;
+        p.audit(&app, "wallet.set", "network", Some("evm"), serde_json::json!({ "address": address, "factory": factory })).await;
         Ok(ok_redirect(
             &app,
             &back,
             &format!(
-                "Cold wallet saved. Its factory is {factory_s} on every EVM network. Earlier payments still go to the cold wallet they were made for."
+                "Cold wallet saved. Its factory is {factory} on every EVM network. Earlier payments still go to the cold wallet they were made for."
             ),
         ))
     }

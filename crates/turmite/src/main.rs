@@ -1,10 +1,21 @@
 use std::io::IsTerminal;
 
 use clap::{Parser, Subcommand};
-use turmite::{App, Config, Options, chains::registry, config::Role, site::Site};
+use turmite::{
+    App, Config, Options,
+    chains::registry,
+    config::Role,
+    setup_cli::{self, CheckArgs, HotWalletCommand, NodeCommand, SetupCommand, WalletCommand},
+    site::Site,
+};
 
 #[derive(Parser)]
-#[command(name = "turmite", version, about = "Self-hosted crypto payment gateway")]
+#[command(
+    name = "turmite",
+    version,
+    about = "Self-hosted crypto payment gateway",
+    after_help = "For agents: `turmite instructions` prints the setup step by step. No step asks a question."
+)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -38,6 +49,25 @@ enum Command {
         #[command(subcommand)]
         command: turmite::project_cli::ProjectCommand,
     },
+    /// RPC nodes: list them or add one.
+    Node {
+        #[command(subcommand)]
+        command: NodeCommand,
+    },
+    /// Where each network sends the money of a project.
+    Wallet {
+        #[command(subcommand)]
+        command: WalletCommand,
+    },
+    /// Keys on the server that pay the network fees of sweeps.
+    HotWallet {
+        #[command(subcommand)]
+        command: HotWalletCommand,
+    },
+    /// Show the coins that each project accepts, and what it still needs.
+    Check(CheckArgs),
+    /// Print the guide for coding agents.
+    Instructions,
     /// Deposit address counters.
     Counters {
         #[command(subcommand)]
@@ -187,6 +217,14 @@ async fn run(cli: Cli) -> turmite::Result<()> {
             Ok(())
         }
         Command::Project { command } => turmite::project_cli::run(command).await,
+        Command::Node { command } => setup_cli::run(SetupCommand::Node(command)).await,
+        Command::Wallet { command } => setup_cli::run(SetupCommand::Wallet(command)).await,
+        Command::HotWallet { command } => setup_cli::run(SetupCommand::HotWallet(command)).await,
+        Command::Check(args) => setup_cli::run(SetupCommand::Check(args)).await,
+        Command::Instructions => {
+            print!("{}", include_str!("../assets/instructions.md"));
+            Ok(())
+        }
         Command::Counters { command: CounterCommand::Raise { by } } => {
             if !(1..=1_000_000).contains(&by) {
                 return Err(turmite::Error::BadRequest("--by must be 1 to 1000000".into()));
@@ -205,6 +243,7 @@ async fn run(cli: Cli) -> turmite::Result<()> {
             let config = if demo { Config::from_env_demo()? } else { Config::from_env()? };
             let rates = demo.then(|| std::sync::Arc::new(turmite::rates::FixedRateProvider::demo()) as _);
             let app = App::start(config, Options { role: Some(role), demo, rates, ..Default::default() }).await?;
+            turmite::demo::remember(&app).await?;
             if role.serves_http() && app.store.user_count().await? == 0 {
                 // Hosting panels show the log and give no shell, so the log has the link.
                 let steps = turmite::auth::setup_steps(&app.config, app.site.url().as_deref());

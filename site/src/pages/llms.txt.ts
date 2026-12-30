@@ -9,7 +9,7 @@ import { BLOG, keyFacts, product, SITE } from '../lib/site';
 const line = (path: string, title: string, description: string) => `- [${title}](${markdownLink(path)}): ${description}`;
 
 /** The first pages for each task. The rest of the docs follow by section. */
-const START = ['quick-start', 'install', 'first-payment', 'verify-webhooks', 'api-reference'];
+const START = ['agents', 'quick-start', 'install', 'first-payment', 'verify-webhooks', 'api-reference'];
 const GROUPS: Partial<Record<IndexedPage['group'], string>> = { compare: 'Comparisons', about: 'About' };
 
 export const GET: APIRoute = async () => {

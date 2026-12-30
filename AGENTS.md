@@ -7,6 +7,12 @@ Self-hosted crypto payment gateway: one Rust binary and PostgreSQL. The [README]
 - `openapi.yaml`, `site/src/content/docs/` and `sdk/typescript` describe the merchant API. Change them with it. Shops of the common
   hosted-gateway API depend on its paths, fields, statuses and IPN signature: never break them.
 - Rules for project settings are in `crates/turmite/src/projects.rs`. The dashboard and `turmite project` both use them.
+- The rules for wallets and nodes are in `wallets.rs` and `nodes.rs`, for the dashboard and the command line.
+- Coding agents set up Turmite without a browser. `site/src/content/docs/agents.md` is also the text of `turmite instructions`:
+  after a change, copy the built page (`pnpm check:docs` prints the command). An MCP tool (`http/mcp.rs`) is a request of the
+  merchant API. No tool sends money.
+- Each page of the site has a Markdown copy at its address with `.md`. `data-md-skip` keeps a widget out of it. The key facts of the
+  README and of the site are the same words (`keyFacts` in `site/src/lib/site.ts`).
 - Never edit a migration that is in a release. Add a new file.
 - The bytecode in `contracts/out-min` decides every EVM deposit address. Do not change it without a migration plan.
 - A setting belongs in the dashboard, not in an environment variable.
