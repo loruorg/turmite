@@ -26,12 +26,12 @@ Demo mode uses simulated chains. No real coins move, and you need no nodes or wa
 ## Tags
 
 - `latest`: the newest stable release.
-- `X.Y.Z`: one release, for example `0.4.0`. Use this in production.
+- `X.Y.Z`: one release, for example `0.5.0`. Use this in production.
 
 Platforms: `linux/amd64` and `linux/arm64`. Each release has an SBOM and a build attestation. To check it:
 
 ```sh
-gh attestation verify oci://index.docker.io/loruorg/turmite:0.4.0 --repo loruorg/turmite
+gh attestation verify oci://index.docker.io/loruorg/turmite:0.5.0 --repo loruorg/turmite
 ```
 
 ## Processes
