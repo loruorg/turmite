@@ -19,6 +19,11 @@ Turmite is one binary, `turmite`, and the entrypoint of the Docker image. On an 
 | `turmite user reset2fa <email>` | Turns off two-factor for one user |
 | `turmite user reset-password <email>` | Sets a new random password for one user |
 | `turmite project <command>` | Makes a shop, brands its checkout and prints its API key |
+| `turmite node <command>` | Lists the networks and nodes, or adds a node |
+| `turmite wallet <command>` | Lists or sets the wallets of a project |
+| `turmite hot-wallet <command>` | Lists the hot wallets, or makes one for a project |
+| `turmite check [<ID>]` | Shows the coins that each project accepts, and what it still needs |
+| `turmite instructions` | Prints the [guide for coding agents](/docs/agents/) |
 | `turmite counters raise --by <n>` | After a database restore, skips deposit address indexes |
 | `turmite version` | Prints the version |
 | `turmite healthcheck` | Checks that the local server answers |
@@ -190,6 +195,62 @@ Options of `turmite project set`. An empty value, for example `--checkout-domain
 | `--payment-window`, `--invoice-window` | Time limits in minutes |
 
 [Add a shop from the command line](/docs/projects/#add-a-shop-from-the-command-line) has the commands in order.
+
+## turmite node
+
+Each command needs `TURMITE_DATABASE_URL` and `TURMITE_SECRET`, asks no question and writes changes to the audit log. This also applies to `turmite wallet`, `turmite hot-wallet` and `turmite check`. With `--json`, each prints JSON.
+
+| Command | Does |
+|---|---|
+| `turmite node list` | Prints each network, whether it is connected, and its nodes with the last error |
+| `turmite node add <network> <URL> [--label <name>]` | Saves a node and connects to it. The result tells if the node answers |
+
+The network names are `bitcoin`, `monero`, `ethereum`, `base`, `polygon`, `bsc`, `tron`, `solana` and `ton`. [Node URLs](/docs/nodes/#node-urls) has the format for each one. With `-` in place of the URL, the command reads it from standard input, so a key in it does not stay in the shell history:
+
+```bash
+sudo docker compose exec -T api turmite node add ethereum - < node-url.txt
+```
+
+## turmite wallet
+
+| Command | Does |
+|---|---|
+| `turmite wallet list <ID>` | Prints where each network of the project sends the money |
+| `turmite wallet set <ID> evm --address <address>` | Sets the cold wallet for Ethereum, Base, Polygon and BNB Smart Chain |
+| `turmite wallet set <ID> tron --address <address>` | Sets the address. The same for `solana` and `ton`. On TON, `--memo` adds a memo |
+| `turmite wallet set <ID> bitcoin --xpub <key>` | Sets the account public key and prints the first receive addresses. Compare them with your wallet |
+| `turmite wallet set <ID> monero --address <address> --view-key <key>` | Sets the view-only wallet. `--restore-height` gives the first block to scan. `--view-key -` reads the key from standard input |
+
+The checks are those of the [Wallets page](/docs/wallets/).
+
+## turmite hot-wallet
+
+| Command | Does |
+|---|---|
+| `turmite hot-wallet list` | Prints the ID, the family and the address of each hot wallet |
+| `turmite hot-wallet create <ID> <family> [--label <name>]` | Makes a key, assigns it to the project and prints the address to fund. The families are `evm`, `tron`, `solana` and `ton` |
+
+The worker must have started one time before you make a [hot wallet](/docs/hot-wallets/).
+
+## turmite check
+
+Prints the coins that each project accepts now. Below them, it lists what is still necessary, each with the command that does it. With a project ID, it shows only that project.
+
+```text
+$ turmite check
+Turmite 0.5.0, testnet, https://pay.example.com
+
+Project 1, My shop
+Accepts: ethbase, usdcbase
+- EVM deposits stay at their addresses until the project has a hot wallet for the fees.
+    turmite hot-wallet create 1 evm
+- The shop has no API key.
+    turmite project api-key 1
+```
+
+## turmite instructions
+
+Prints the [guide for coding agents](/docs/agents/) of the installed version. It needs no variables.
 
 ## turmite counters raise
 

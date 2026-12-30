@@ -73,6 +73,10 @@ for (const fact of read(join(DIST, 'docs/index.md')).split('## Key facts')[1].ma
   if (!readme.includes(fact)) fail('README.md', `the key facts differ from the site: ${fact}`);
 }
 
+if (read(join(DIST, 'docs/agents.md')) !== read(join(REPO, 'crates/turmite/assets/instructions.md'))) {
+  fail('docs/agents.md', '`turmite instructions` prints another text. Run: cp site/dist/docs/agents.md crates/turmite/assets/instructions.md');
+}
+
 // ---- variables and commands in code blocks ------------------------------------------
 
 /** Every `TURMITE_*`, `POSTGRES_*` and `TM_*` name that the product reads. */
@@ -171,7 +175,7 @@ for (const file of files) {
     ];
     for (const [whole, rest] of calls) {
       // PostgreSQL uses `turmite` as a user and a database name.
-      if (/psql|pg_dump|-U turmite|cd turmite/.test(joined.split('\n').find((l) => l.includes(whole.trim())) ?? '')) continue;
+      if (/psql|pg_dump|-U turmite|cd turmite|mcp add/.test(joined.split('\n').find((l) => l.includes(whole.trim())) ?? '')) continue;
       commands += 1;
       checkCommand(name, rest.replace(/["'\[\],]/g, ' ').trim().split(/\s+/).filter((w) => !/^[\[<]/.test(w)));
     }

@@ -31,6 +31,10 @@ export const questions: Question[] = [
     a: 'WooCommerce has a plugin. Another shop calls the merchant API or uses the TypeScript SDK: one request creates an invoice, and a webhook tells you when it is paid. <a href="/docs/first-payment/">Accept your first payment</a>',
   },
   {
+    q: 'Can a coding agent set it up?',
+    a: 'Yes. Each step has a command that asks no question, and each docs page has a Markdown copy. You choose the wallets, make the root account and fund the network fees. <a href="/docs/agents/">Set up with a coding agent</a>',
+  },
+  {
     q: 'Do I need to run my own nodes?',
     a: 'For Bitcoin you need Bitcoin Core, and for Monero you need monero-wallet-rpc. For the other seven networks, the URL of an RPC provider is enough. You can add more than one node per network. <a href="/docs/nodes/">Networks and nodes</a>',
   },

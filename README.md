@@ -24,6 +24,8 @@ curl -fsSL https://turmite.com/install.sh | sudo sh -s -- --site-url https://pay
 
 Read [Install on a server](https://turmite.com/docs/install/) first. To try it on your computer with simulated chains, see [Quick start](https://turmite.com/docs/quick-start/). With Dokploy, Coolify or another panel, see [Dokploy and other panels](https://turmite.com/docs/panels/).
 
+A coding agent can do the setup: give it [the guide for agents](https://turmite.com/docs/agents.md), or install the skill with `npx skills add loruorg/turmite`. Each server has an MCP server at `/v1/mcp`.
+
 ## Repository
 
 | Path | Content |
@@ -32,6 +34,7 @@ Read [Install on a server](https://turmite.com/docs/install/) first. To try it o
 | `contracts` | EVM deposit contracts (Solidity, Foundry) |
 | `sdk/typescript` | `@turmite/sdk` |
 | `plugins/woocommerce` | WooCommerce plugin |
+| `skills/turmite` | Skill for coding agents |
 | `deploy` | Docker Compose, Caddy, Kubernetes and local testnets |
 | `site` | turmite.com and the docs |
 | `openapi.yaml` | API reference |

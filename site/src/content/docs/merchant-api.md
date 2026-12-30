@@ -121,6 +121,10 @@ curl "https://pay.example.com/v1/estimate?amount=25&currency_from=usd&currency_t
 curl "https://pay.example.com/v1/min-amount?currency_from=btc&fiat_equivalent=usd"
 ```
 
+## MCP
+
+`POST /v1/mcp` is an MCP server with tools for these calls, for coding agents and assistants. It takes the same API key and has no payout tool. See [MCP server](/docs/agents/#mcp-server).
+
 ## The payment object
 
 See [The payment object](/docs/payment-object/) for each field and its type.
