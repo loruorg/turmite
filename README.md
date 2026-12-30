@@ -9,6 +9,13 @@ Self-hosted crypto payments. You run the server, the coins go to your own wallet
 - Merchant API compatible with the common hosted-gateway API: to move a shop, change the base URL, the API key and the IPN secret.
 - TypeScript SDK and a WooCommerce plugin.
 
+## Key facts
+
+- What it is: A self-hosted crypto payment gateway for shops and developers. It takes Bitcoin, Monero, Ethereum, Base, Polygon, BNB Smart Chain, Tron, Solana and TON, with USDT and USDC.
+- Price: Free, with the MIT license. No fee per payment, no account and no paid edition. You pay for your server and the network fees.
+- How to start: Try demo mode on your computer with Docker. Then install Turmite on a Linux server with one command.
+- Main difference: Customers pay to addresses that your keys control. No other company holds the money or sees your orders.
+
 ## Start
 
 ```sh

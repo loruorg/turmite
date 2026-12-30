@@ -8,6 +8,7 @@ import Icon from '../components/Icon.astro';
 import '../styles/docs.css';
 import { article, breadcrumbs, webPage } from '../lib/schema';
 import { longDate } from '../lib/site';
+import { markdownHref } from '../lib/markdown-href.mjs';
 
 interface Item {
   slug: string;
@@ -22,14 +23,14 @@ interface Props {
   labels: Record<string, string>;
   prev?: Item;
   next?: Item;
-  markdownUrl: string;
   /** The date the text last changed. */
   updated?: string;
 }
-const { slug, title, description, section, headings, labels, prev, next, markdownUrl, updated } = Astro.props;
+const { slug, title, description, section, headings, labels, prev, next, updated } = Astro.props;
 const editUrl = `https://github.com/loruorg/turmite/edit/main/site/src/content/docs/${slug}.md`;
 const pageTitle = slug === 'index' ? 'Docs' : title;
 const path = Astro.url.pathname;
+const markdownUrl = markdownHref(path);
 const schema = [
   webPage(path, pageTitle, description, updated),
   article(path, title, description, { updated }, 'TechArticle'),
@@ -37,7 +38,7 @@ const schema = [
 ];
 ---
 
-<Base title={pageTitle} description={description} current="docs" themed tools footer={false} markdownUrl={markdownUrl} schema={schema} ownImage>
+<Base title={pageTitle} description={description} current="docs" themed tools footer={false} schema={schema} ownImage>
   <div class="docs">
     <aside class="docs-sidebar" aria-label="Documentation">
       <nav aria-label="Documentation"><Sidebar current={slug} labels={labels} /></nav>

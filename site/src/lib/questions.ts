@@ -7,8 +7,28 @@ export interface Question {
 
 export const questions: Question[] = [
   {
+    q: 'What is Turmite?',
+    a: 'Free, open source software that takes crypto payments for your shop. You run it on your own server. Your shop creates an invoice, the customer pays, and your shop gets a signed webhook. <a href="/about/">About Turmite</a>',
+  },
+  {
+    q: 'Who is it for?',
+    a: 'Shops and developers that want crypto payments without a payment company in between, and that can run a Linux server. One server can run the payments of many shops.',
+  },
+  {
+    q: 'How is it different from a hosted gateway?',
+    a: 'A hosted gateway runs the service and takes a fee. With Turmite, you run the server, customers pay to addresses that your keys control, and there is no fee per payment. The updates, the backups and the nodes are then your work. <a href="/best-self-hosted-crypto-payment-gateway/">Compare gateways</a>',
+  },
+  {
     q: 'What does Turmite cost?',
-    a: 'Nothing. The code has the MIT license, and there is no paid edition, no fee per payment and no account. You pay for your server and the network fees of each chain.',
+    a: 'Nothing. The code has the MIT license, and there is no paid edition, no fee per payment and no account. You pay for your server and the network fees of each chain. <a href="/pricing/">Pricing</a>',
+  },
+  {
+    q: 'Who holds the coins?',
+    a: 'You do. Bitcoin and Monero go directly to your wallet. On Ethereum, Base, Polygon and BNB Smart Chain, a deposit contract can only pay your wallet. On Tron, Solana and TON, your server holds the key of each deposit address until the coins move to your wallet. <a href="/docs/security-model/">Security model</a>',
+  },
+  {
+    q: 'How do I connect my shop?',
+    a: 'WooCommerce has a plugin. Another shop calls the merchant API or uses the TypeScript SDK: one request creates an invoice, and a webhook tells you when it is paid. <a href="/docs/first-payment/">Accept your first payment</a>',
   },
   {
     q: 'Do I need to run my own nodes?',

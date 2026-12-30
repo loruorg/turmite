@@ -8,6 +8,8 @@ const docs = defineCollection({
     title: z.string(),
     description: z.string(),
     sidebarTitle: z.string().optional(),
+    /** Shows the key facts at the end of the page. */
+    keyFacts: z.boolean().default(false),
   }),
 });
 

@@ -1,0 +1,78 @@
+---
+import Page from '../layouts/Page.astro';
+import KeyFacts from '../components/KeyFacts.astro';
+import { pageDates, type Faq } from '../lib/site';
+
+const path = '/pricing/';
+const costs: [string, string, string][] = [
+  ['Turmite, with every feature', '0 USD', 'Nobody'],
+  ['Fee per payment', '0 USD', 'Nobody'],
+  ['Fee per payout', '0 USD', 'Nobody'],
+  ['A Linux server', 'The price of your host', 'You pay your host'],
+  ['Nodes', 'Free plans of RPC providers are enough for a trial. For a shop, use a paid plan or your own nodes', 'You pay the provider'],
+  ['Network fee of a payment', 'Set by the network', 'The customer pays the network'],
+  ['Network fee to move deposits to your wallet', 'Set by the network. None for Bitcoin and Monero', 'You pay the network'],
+  ['Network fee of a payout', 'Set by the network', 'You pay the network'],
+  ['Payment with other coins through Trocador, if you turn it on', 'In the exchange rate', 'The customer pays the exchange'],
+];
+const faqs: Faq[] = [
+  {
+    q: 'Do I need an account or a credit card?',
+    a: 'No. You download the image from Docker Hub and run it. The only account is the one that you make on your own server.',
+  },
+  {
+    q: 'Is there a limit on payments?',
+    a: 'No. There is also no limit on projects or users. The API takes 600 requests per minute from one IP address.',
+  },
+  {
+    q: 'Can I try it without paying for anything?',
+    a: 'Yes. Demo mode runs on your computer with simulated chains. A testnet install uses test coins, which are free.',
+  },
+];
+---
+
+<Page
+  title="Pricing: free, with no fee per payment"
+  h1="Pricing"
+  description="Turmite is free and open source. No fee per payment, no account and no paid edition. See what you pay for the server, nodes and network fees."
+  answer="Turmite is free. There is no fee per payment, no account and no paid edition. You pay for your server and the network fees."
+  dates={pageDates(path)}
+  trail={[{ name: 'Pricing', path }]}
+  faqs={faqs}
+>
+  <section class="wide" aria-labelledby="costs">
+    <h2 id="costs">What a shop pays</h2>
+    <table class="facts facts-many">
+      <thead>
+        <tr><th scope="col">For</th><th scope="col">Price</th><th scope="col">Who is paid</th></tr>
+      </thead>
+      <tbody>
+        {
+          costs.map(([what, price, who]) => (
+            <tr>
+              <th scope="row">{what}</th>
+              <td data-label="Price">{price}</td>
+              <td data-label="Who is paid">{who}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+  <section aria-labelledby="example">
+    <h2 id="example">An example</h2>
+    <p>
+      A shop sells 100 orders of 25 USD in a month. That is 2,500 USD. The fee of Turmite is 0 USD. At a gateway with a fee of
+      1 %, the fee is 25 USD.
+    </p>
+    <p>
+      If the customers pay in Bitcoin or Monero, the coins go directly to the wallet of the shop, and the shop pays only for
+      its server. On Ethereum, Base, Polygon and BNB Smart Chain, Turmite moves the deposits in batches, and the shop pays the
+      gas. A batch never goes out while the gas is more than 20 % of its value. <a href="/docs/sweeps/">Who pays each network fee</a>
+    </p>
+  </section>
+  <section aria-labelledby="facts">
+    <h2 id="facts">Key facts</h2>
+    <KeyFacts />
+  </section>
+</Page>
