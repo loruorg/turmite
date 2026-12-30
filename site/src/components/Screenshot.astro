@@ -1,0 +1,37 @@
+---
+// A real page of the dashboard, with the data of the demo mode.
+import { Image } from 'astro:assets';
+import payments from '../assets/dashboard/payments.png';
+import payout from '../assets/dashboard/payout.png';
+import team from '../assets/dashboard/team.png';
+import theme from '../assets/dashboard/theme.png';
+import webhooks from '../assets/dashboard/webhooks.png';
+
+const shots = {
+  payments: { src: payments, alt: 'The payments page of the Turmite dashboard: a table with order, amount, network, status and time.' },
+  payout: { src: payout, alt: 'A payout of 640 USDT on Tron in the Turmite dashboard. It waits for an approval.' },
+  team: { src: team, alt: 'The team page of a Turmite project: the members with their roles.' },
+  theme: { src: theme, alt: 'The theme settings of the Turmite checkout: ready-made themes on the left and a preview on the right.' },
+  webhooks: { src: webhooks, alt: 'The webhooks page of the Turmite dashboard: endpoints and the last deliveries with their results.' },
+};
+export type ShotName = keyof typeof shots;
+
+interface Props {
+  name: ShotName;
+  /** The picture is in the first view. */
+  first?: boolean;
+}
+const { name, first = false } = Astro.props;
+const { src, alt } = shots[name];
+---
+
+<Image class="shot" {src} {alt} widths={[480, 760, 1520]} sizes="(max-width: 800px) 100vw, 760px" loading={first ? 'eager' : 'lazy'} data-pagefind-ignore />
+
+<style>
+  .shot {
+    width: 100%;
+    height: auto;
+    margin-block: var(--space-6);
+    border: 1px solid var(--line);
+  }
+</style>

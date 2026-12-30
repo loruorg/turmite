@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { getCollection } from 'astro:content';
 import { alternatives, best, versus } from '../data/compare';
+import { gasPage } from '../data/gas';
 import { glossary } from '../data/glossary';
 import { tools, toolsHub } from '../data/tools';
 import { useCases, useCasesHub } from '../data/use-cases';
@@ -90,6 +91,13 @@ export async function indexedPages(): Promise<IndexedPage[]> {
       group: 'tools' as const,
       updated: pageDates(p.path).updated,
     })),
+    {
+      path: gasPage.path,
+      title: gasPage.h1,
+      description: 'The gas of a USDT, USDC and native coin deposit on four EVM networks, alone and in batches',
+      group: 'tools',
+      updated: pageDates(gasPage.path).updated,
+    },
     { path: '/integrations/', title: 'Integrations', description: 'Shop plugins, SDK, API and hosting panels that work with Turmite', group: 'about', updated: pageDates('/integrations/').updated },
     { path: '/about/', title: 'About Turmite', description: 'What Turmite is, the key facts and who makes it', group: 'about', updated: pageDates('/about/').updated },
     ...legal.map((p) => ({

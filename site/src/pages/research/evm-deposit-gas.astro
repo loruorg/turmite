@@ -1,0 +1,154 @@
+---
+import Page from '../../layouts/Page.astro';
+import { batches, gasPage, gasRows } from '../../data/gas';
+import { dataset } from '../../lib/schema';
+import { pageDates, type Faq } from '../../lib/site';
+
+const n = new Intl.NumberFormat('en-US');
+const each = (total: number, size: number) => n.format(Math.round(total / size));
+const usdt = gasRows.find((r) => r.network === 'Ethereum' && r.coin === 'USDT')!;
+const alone = usdt.gas[0];
+const shared = Math.round(usdt.gas[3] / 50);
+/** The dollar value of an amount of gas at 1 gwei and 3,000 USD per ETH. */
+const usd = (gas: number) => (gas * 1e-9 * 3000).toFixed(2);
+const small = Math.round((alone * 1e-9 * 3000) / 0.02);
+
+const description = `Measured on mainnet forks: one USDT deposit costs ${n.format(alone)} gas to collect on Ethereum, and ${n.format(shared)} in a batch of 50. Tables for four networks.`;
+const faqs: Faq[] = [
+  {
+    q: 'Who pays this gas?',
+    a: 'The merchant, from the hot wallet of the gateway. The customer pays the fee of the payment itself.',
+  },
+  {
+    q: 'Why does a USDT payment need two transactions?',
+    a: 'The customer sends the first one to an address that belongs to one order. The second one moves the coins from there to the wallet of the merchant. With one address for all orders you save the second transaction, but you cannot see which order was paid.',
+  },
+  {
+    q: 'Do Bitcoin and Monero have this cost?',
+    a: 'Not at the time of the payment. Turmite takes those addresses from your own wallet, so the coins are there already. You pay a fee when you spend them.',
+  },
+  {
+    q: 'Which network is the cheapest?',
+    a: 'The gas is similar on all four. The price of gas is the difference, and it changes every minute. Look at a gas tracker of each network before you decide.',
+  },
+];
+---
+
+<Page
+  {...gasPage}
+  description={description}
+  answer={`One USDT deposit on Ethereum costs ${n.format(alone)} gas to move to your wallet, and ${n.format(shared)} gas when 50 deposits go in one transaction. We measured this with the real tokens on copies of four networks.`}
+  dates={pageDates(gasPage.path)}
+  trail={[{ name: 'Deposit gas costs', path: gasPage.path }]}
+  faqs={faqs}
+  type="Article"
+  nodes={[dataset(gasPage.path, gasPage.h1, description, ['gas used', 'deposits per transaction'])]}
+>
+  <section>
+    <p>
+      A gateway that gives each order its own address must bring the coins together later. On the EVM networks, Turmite does
+      this with a small contract for each deposit. One call creates the contract and sends the coins to the cold wallet.
+      <a href="/docs/deposit-contracts/">Deposit contracts</a> explains how that works.
+    </p>
+  </section>
+  <section class="wide" aria-labelledby="each">
+    <h2 id="each">Gas for each deposit</h2>
+    <table class="facts">
+      <thead>
+        <tr>
+          <th scope="col">Coin</th>
+          {batches.map((b) => <th scope="col">{b === 1 ? '1 deposit' : `Batch of ${b}`}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          gasRows.map((r) => (
+            <tr>
+              <th scope="row">
+                {r.coin} on {r.network}
+              </th>
+              {r.gas.map((g, i) => (
+                <td>{each(g, batches[i])}</td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Where the gas goes</h2>
+    <p>
+      Each transaction costs 21,000 gas before it does anything. A deposit that goes alone pays all of it, and in a batch of
+      50 each deposit pays 420. This is about half of the drop in the table. The other half comes from contracts and
+      balances that the first deposit loads and the next ones use again.
+    </p>
+    <p>
+      The creation of the contract is the largest part that stays: 32,000 gas for the instruction and 9,000 for its 45 bytes
+      of code. The rest is the transfer. A token contract with more checks, or one behind a proxy, costs more.
+    </p>
+    <p>An emptied balance gives 4,800 gas back. The tables have the gas after this refund, as on a receipt.</p>
+  </section>
+  <section>
+    <h2>What it means for small payments</h2>
+    <p>
+      The cost in dollars is the gas times the gas price times the price of the coin of the network. At 1 gwei and USD 3,000
+      for one ETH, a single USDT deposit costs USD {usd(alone)} to collect, and in a batch of 50 it costs USD {usd(shared)}.
+      At 20 gwei, multiply by 20.
+    </p>
+    <p>
+      At that price of 1 gwei, the fee is below 2% for a single payment above USD {n.format(small)}. Turmite uses this limit:
+      a batch goes out when its gas is at most 2% of its value, or after 6 hours. It never goes out while the gas is more than
+      20% of the value. <a href="/docs/sweeps/#evm-in-batches">Sweeps</a> has all the rules.
+    </p>
+  </section>
+  <section class="wide" aria-labelledby="total">
+    <h2 id="total">Gas for each transaction</h2>
+    <table class="facts">
+      <thead>
+        <tr>
+          <th scope="col">Coin</th>
+          {batches.map((b) => <th scope="col">{b === 1 ? '1 deposit' : `${b} deposits`}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          gasRows.map((r) => (
+            <tr>
+              <th scope="row">
+                {r.coin} on {r.network}
+              </th>
+              {r.gas.map((g) => (
+                <td>{n.format(g)}</td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>How we measured</h2>
+    <p>
+      The test copies the current state of each network, sends 25 coins to each deposit address, and calls the factory of
+      Turmite one time for the full batch. The token contracts are the real ones. The cold wallet had a balance before, as in
+      a shop that runs. We compared one value with the receipt of a transaction on a local copy of Base, and it was the same.
+    </p>
+    <p>
+      Two costs are not in the tables. Base adds a fee for the data that it writes to Ethereum. The factory itself needs one
+      deployment for each network. A token can also change its code, and then its numbers change.
+    </p>
+    <p>You can repeat the test from the source code with Foundry:</p>
+    <pre><code>cd turmite/contracts
+FOUNDRY_PROFILE=fork forge test --isolate --match-contract GasTable -vv</code></pre>
+  </section>
+</Page>
+
+<style>
+  pre {
+    overflow-x: auto;
+    margin-top: var(--space-4);
+    padding: var(--space-4);
+    background: var(--surface);
+  }
+</style>

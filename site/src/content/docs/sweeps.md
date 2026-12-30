@@ -37,6 +37,8 @@ Turmite pays at most 1000 gwei, and 10000 gwei on Polygon. A transaction that is
 
 Each deposit contract can only pay the cold wallet of its factory. While the deposits wait, nobody can take them, the server included.
 
+[What it costs to collect a crypto deposit](/research/evm-deposit-gas/) has the gas that we measured on each network.
+
 ## Tron, Solana and TON: one by one
 
 The worker sweeps each deposit after it has its confirmations. A sweep that fails goes out again: at once for the first 3 failures, then once per hour. Before that, the worker checks on the chain that the first transaction cannot land any more, so it never sends the same funds two times.

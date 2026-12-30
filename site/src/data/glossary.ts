@@ -57,7 +57,7 @@ export const topics: Topic[] = [
       { id: 'spl', name: 'SPL token', text: 'A token on Solana. Each wallet has a separate token account for each token.' },
       { id: 'chain-id', name: 'Chain ID', text: 'The number of an EVM network: 1 for Ethereum, 8453 for Base, 137 for Polygon and 56 for BNB Smart Chain. Turmite refuses a node with another chain ID.' },
       { id: 'rpc-node', name: 'RPC node', text: 'A server that answers questions about a blockchain and accepts transactions. A shop can use a provider for most networks. Turmite needs your own software for Bitcoin and Monero.', links: [['Choose nodes', '/docs/node-providers/']] },
-      { id: 'network-fee', name: 'Network fee (gas)', text: 'What a network takes for a transaction. The customer pays it for the payment. The merchant pays it for a sweep or a payout.' },
+      { id: 'network-fee', name: 'Network fee (gas)', text: 'What a network takes for a transaction. The customer pays it for the payment. The merchant pays it for a sweep or a payout.', links: [['Measured gas of a deposit', '/research/evm-deposit-gas/']] },
       { id: 'confirmation', name: 'Confirmation', text: 'A block that includes the payment or comes after it. More confirmations make it less likely that the payment disappears. Turmite waits for 2 on Bitcoin, 10 on Monero, 12 on Ethereum, 10 on Base, 64 on Polygon, 15 on BNB Smart Chain, 19 on Tron, 32 on Solana and 1 on TON. You can change each number.', links: [['Default confirmations', '/docs/networks/#confirmations']] },
     ],
   },

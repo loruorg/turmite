@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import DocsLayout from '../../layouts/DocsLayout.astro';
+import Screenshot from '../../components/Screenshot.astro';
 import ApiReference from '../../components/docs/ApiReference.astro';
 import KeyFacts from '../../components/KeyFacts.astro';
 import { docsOrder, sectionOf } from '../../lib/docs-nav';
@@ -29,6 +30,8 @@ export async function getStaticPaths() {
 
 const { entry, labels, prev, next } = Astro.props;
 const { Content, headings } = await render(entry);
+/** The dashboard page that a docs page describes. */
+const shot = ({ dashboard: 'payments', 'checkout-theme': 'theme', payouts: 'payout', webhooks: 'webhooks' } as const)[entry.id];
 const isApi = entry.id === 'api-reference';
 const api = isApi ? loadApi() : null;
 const allHeadings =
@@ -57,6 +60,7 @@ const allHeadings =
   next={next}
   updated={docsUpdated(entry.id)}
 >
+  {shot && <Screenshot name={shot} first />}
   <Content />
   {isApi && <ApiReference api={api} />}
   {
