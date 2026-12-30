@@ -47,10 +47,8 @@ impl PgStore {
         .fetch_optional(&self.pool)
         .await?;
         row.map(|r| (r.get("project_id"), r.get("api_key_id"))).ok_or_else(|| {
-            Error::Unauthorized(
-                "Invalid API key. Make a new one in the dashboard under API keys, or on the server with `turmite project api-key <ID>`."
-                    .into(),
-            )
+            Error::Unauthorized("Invalid API key.".into())
+                .hint("Make a new one in the dashboard under API keys, or on the server with `turmite project api-key <ID>`.")
         })
     }
 

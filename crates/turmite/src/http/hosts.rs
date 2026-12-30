@@ -6,6 +6,7 @@
 //! the public address serves everything, a local host serves the dashboard, and no other host serves pages.
 
 use axum::{
+    body::Body,
     http::{HeaderMap, header},
     response::{IntoResponse, Response},
 };
@@ -13,7 +14,8 @@ use axum::{
 use super::{checkout::PageError, dashboard::DashError, middleware::Area};
 use crate::{
     app::App,
-    error::{Error, Result},
+    db::BrandingRow,
+    error::{self, Error, Result, WithoutHint},
     site,
 };
 
@@ -33,6 +35,28 @@ pub async fn checkout_domain_project(app: &App, headers: &HeaderMap) -> Result<O
         Some(host) if Some(&host) != app.site.host().as_ref() => app.store.project_for_checkout_domain(&host).await,
         _ => Ok(None),
     }
+}
+
+/// The project whose checkout domain served this request, when its theme does not show "Payments by Turmite".
+/// Then no public answer on this domain names Turmite.
+pub async fn own_brand(app: &App, headers: &HeaderMap) -> Result<Option<BrandingRow>> {
+    match checkout_domain_project(app, headers).await? {
+        Some(pid) => Ok(Some(app.store.branding(pid).await?).filter(|b| !b.theme.credit)),
+        None => Ok(None),
+    }
+}
+
+/// An API error for a domain with its own brand: without the hint that names Turmite.
+pub async fn neutral_api_error(app: &App, headers: &HeaderMap, resp: Response) -> Response {
+    let Some(WithoutHint { code, message }) = resp.extensions().get::<WithoutHint>().cloned() else { return resp };
+    // When the database does not answer, the short text is right on every host.
+    if matches!(own_brand(app, headers).await, Ok(None)) {
+        return resp;
+    }
+    let (mut parts, _) = resp.into_parts();
+    parts.headers.remove(header::CONTENT_LENGTH);
+    let body = error::body(parts.status, code, &message);
+    Response::from_parts(parts, Body::from(body.to_string()))
 }
 
 /// True when the cookies of this request must stay on HTTPS. A local host can use plain HTTP.

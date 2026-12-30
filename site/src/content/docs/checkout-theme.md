@@ -29,7 +29,7 @@ To try themes without an install, use the [demo on the home page](/#checkout). *
 | **Logo shape** | **Badge** is a square with your corners. **Circle** is round. **Wide** shows the full image without the store name, for a logo that has the name in it |
 | **Logo size** | 32, 44 or 60 pixels high |
 | **QR code in the accent colour** | Turmite darkens the accent until the code has enough contrast to scan. The ground stays white |
-| **Show "Payments by Turmite"** | The line at the foot of the page |
+| **Show "Payments by Turmite"** | The line at the foot of the page and the Turmite mark in the status grid. See [A checkout with your brand only](/docs/checkout/#a-checkout-with-your-brand-only) |
 
 ## Colours
 

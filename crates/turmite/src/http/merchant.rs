@@ -47,11 +47,8 @@ pub struct ApiKey {
 
 /// The error for a request without an API key.
 pub fn no_api_key() -> Error {
-    Error::Unauthorized(
-        "Send your API key in the x-api-key header. Make one in the dashboard under API keys, or on the server with \
-         `turmite project api-key <ID>`."
-            .into(),
-    )
+    Error::Unauthorized("Send your API key in the x-api-key header.".into())
+        .hint("Make one in the dashboard under API keys, or on the server with `turmite project api-key <ID>`.")
 }
 
 impl FromRequestParts<App> for ApiKey {
@@ -440,7 +437,7 @@ const DEMO_CONFIRMATIONS: i32 = 10;
 /// `turmite serve --demo` only: pay a payment on its simulated chain, so that a program can test a shop.
 async fn demo_deposit(State(app): State<App>, key: ApiKey, Body(b): Body<DemoDepositBody>) -> Result<Json<Value>> {
     if !app.demo {
-        return Err(Error::NoEndpoint("POST /v1/demo/deposit on this server. It works only with `turmite serve --demo`".into()));
+        return Err(Error::NoEndpoint("POST /v1/demo/deposit on this server".into()).hint("It works only with `turmite serve --demo`."));
     }
     let id: i64 = b.payment_id.as_deref().and_then(|s| s.trim().parse().ok()).ok_or_else(|| {
         Error::BadRequest(

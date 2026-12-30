@@ -51,7 +51,9 @@ async fn root(axum::extract::State(app): axum::extract::State<App>) -> Redirect 
 async fn not_found(method: axum::http::Method, uri: axum::http::Uri) -> Response {
     if middleware::area(uri.path()) == middleware::Area::Api {
         let path: String = uri.path().chars().take(200).collect();
-        return crate::error::Error::NoEndpoint(format!("{method} {path}")).into_response();
+        return crate::error::Error::NoEndpoint(format!("{method} {path}"))
+            .hint("The endpoints are at https://turmite.com/docs/merchant-api.md")
+            .into_response();
     }
     (StatusCode::NOT_FOUND, "Not found.").into_response()
 }
