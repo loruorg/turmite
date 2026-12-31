@@ -156,10 +156,24 @@ async fn swap_flow_credits_only_what_arrives_on_chain() {
     let frame = html(&t, &format!("{trade_path}/status")).await;
     assert!(frame.contains("Waiting for your LTC") && frame.contains("http-equiv=\"refresh\"") && frame.contains("animation-duration:"));
 
-    // The exchange says it finished: shown, but the payment is not credited.
     let row = t.app.store.trades_for_payment(common::pid(&p)).await.unwrap().remove(0);
+
+    // The exchange blocks partners that ask for a status more than once in two minutes.
+    for (age, requests) in [(110, 0), (130, 1)] {
+        sqlx::query("UPDATE exchange_trades SET polled_at = now() - make_interval(secs => $1) WHERE exchange_trade_id = $2")
+            .bind(f64::from(age))
+            .bind(row.exchange_trade_id)
+            .execute(&t.app.store.pool)
+            .await
+            .unwrap();
+        let before = stub.requests("trade").len();
+        turmite::exchange::poll(&t.app).await;
+        assert_eq!(stub.requests("trade").len() - before, requests, "status last read {age} seconds ago");
+    }
+
+    // The exchange says it finished: shown, but the payment is not credited.
     stub.set_status(&row.trade_id, "finished");
-    turmite::exchange::poll(&t.app).await;
+    turmite::exchange::refresh_trade(&t.app, &row).await.unwrap();
     assert_eq!(t.app.store.trade_by_token(&row.token).await.unwrap().unwrap().status, "finished");
     let id = common::pid(&p);
     assert_eq!(t.app.store.payment_any(id).await.unwrap().unwrap().status.as_str(), "waiting");
