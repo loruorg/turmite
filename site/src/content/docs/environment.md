@@ -49,7 +49,7 @@ Docker Compose and Caddy read three more values from `.env`. Turmite does not re
 
 | Variable | Purpose |
 |---|---|
-| `TURMITE_VERSION` | The image tag, for example `0.7.3`. `install.sh --upgrade` changes it |
+| `TURMITE_VERSION` | The image tag, for example `0.8.0`. `install.sh --upgrade` changes it |
 | `POSTGRES_PASSWORD` | The password of the `turmite` database user |
 | `TURMITE_CADDY_ADDRESS` | The Caddy site address: the host name of the site URL, or `http://:80` for plain HTTP |
 
