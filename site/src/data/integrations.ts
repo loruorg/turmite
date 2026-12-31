@@ -91,6 +91,12 @@ export const integrationGroups: IntegrationGroup[] = [
     title: 'Hosting and client billing',
     items: [
       {
+        name: 'WHMCS',
+        text: 'A gateway module for WHMCS 8.13 and 9.1. The client pays from the order form or from an invoice. A second payment goes to the credit balance of the client.',
+        docs: '/docs/whmcs/',
+        source: `${REPO}-whmcs`,
+      },
+      {
         name: 'Paymenter',
         text: 'A gateway extension for Paymenter 1.6 and later. The customer pays each invoice, and Paymenter then activates or renews the service.',
         docs: '/docs/paymenter/',

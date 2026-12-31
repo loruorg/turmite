@@ -269,7 +269,7 @@ export const versus: VersusPage[] = [
       },
       {
         q: 'Which one has a WHMCS module?',
-        a: 'SHKeeper. Turmite has none for WHMCS. It has them for Paymenter and FOSSBilling, and another billing system can call the merchant API. Both have plugins for WooCommerce, OpenCart and PrestaShop: SHKeeper for OpenCart 3 and PrestaShop 8, Turmite for OpenCart 3 and 4 and PrestaShop 8 and 9. Turmite also has them for Magento, Shopware, Odoo and others.',
+        a: 'Both. The Turmite module works with WHMCS 8.13 and 9.1. Turmite also has plugins for Paymenter and FOSSBilling, and another billing system can call the merchant API. Both have plugins for WooCommerce, OpenCart and PrestaShop: SHKeeper for OpenCart 3 and PrestaShop 8, Turmite for OpenCart 3 and 4 and PrestaShop 8 and 9. Turmite also has them for Magento, Shopware, Odoo and others.',
       },
     ],
   },
@@ -383,7 +383,7 @@ export const versus: VersusPage[] = [
         h: 'What Turmite does not have',
         p: [
           'Cryptomus converts each payment to the coin that you choose, at no charge. It has recurring payments, payouts to thousands of addresses in one call, and discounts or extra fees for each coin. Its plugins cover WooCommerce, Magento, OpenCart, PrestaShop, WHMCS and BillManager.',
-          'Turmite has plugins for WooCommerce, Magento, OpenCart, PrestaShop and other shop systems, invoices, payment links and payouts with approvals. It has none for WHMCS and BillManager. It does not convert, and it has no subscriptions.',
+          'Turmite has plugins for WooCommerce, Magento, OpenCart, PrestaShop, WHMCS and other systems, invoices, payment links and payouts with approvals. It has none for BillManager. It does not convert, and it has no subscriptions.',
         ],
       },
       {
@@ -470,7 +470,7 @@ export const versus: VersusPage[] = [
       { q: 'What does NOWPayments cost?', a: 'Its site gives a service fee of 1% per payment to start with, and discounts for volume. The network fees come on top. We read this in December 2026.' },
       { q: 'Does Turmite have a fee?', a: 'No. It has the MIT license and no paid edition.' },
       { q: 'Do both take Monero?', a: 'Yes. Turmite uses a view-only wallet, so the server sees the payments and cannot spend them.' },
-      { q: 'Which shop systems do they work with?', a: 'Both have plugins for WooCommerce, PrestaShop, Magento 2, OpenCart and Shopware. NOWPayments also has them for WHMCS, Shopify, Ecwid and Zen Cart. Turmite also has them for Odoo, Drupal Commerce, Medusa, Bagisto, Paymenter and FOSSBilling, and an SDK for TypeScript and one for PHP.' },
+      { q: 'Which shop systems do they work with?', a: 'Both have plugins for WooCommerce, PrestaShop, Magento 2, OpenCart, Shopware and WHMCS. NOWPayments also has them for Shopify, Ecwid and Zen Cart. Turmite also has them for Odoo, Drupal Commerce, Medusa, Bagisto, Paymenter and FOSSBilling, and an SDK for TypeScript and one for PHP.' },
       { q: 'Can Turmite convert a payment to USDT?', a: 'No. The coin of the customer goes to your wallet. To avoid price changes, accept only USDT and USDC.' },
       { q: 'Do I need an account for Turmite?', a: 'No. You install it on your server, and the only account is the one that you create there.' },
     ],
@@ -552,7 +552,7 @@ export const versus: VersusPage[] = [
     ],
     choose: {
       us: 'You need USDT or Monero, or you want payments that no company holds, and you can run a server.',
-      them: 'You want euros by SEPA, a licensed partner for your auditor, or a plugin for WHMCS.',
+      them: 'You want euros by SEPA, or a licensed partner for your auditor.',
     },
     faqs: [
       { q: 'What does CoinGate cost?', a: '1% per payment on the standard plan, with no monthly fee. Larger companies get their own rates. We read this in December 2026.' },

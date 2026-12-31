@@ -39,7 +39,7 @@
       "Projects with their own API keys, wallets, branding and checkout domain",
       "Team roles, two-factor sign-in and an audit log",
       "Merchant API with the paths, fields, statuses and IPN signature of the common hosted-gateway API",
-      "Plugins for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce, Medusa, Bagisto, HikaShop, VirtueMart, Paymenter, FOSSBilling and Moodle",
+      "Plugins for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce, Medusa, Bagisto, HikaShop, VirtueMart, WHMCS, Paymenter, FOSSBilling and Moodle",
       "Optional payment with any coin that Trocador lists, with your own Trocador API key"
     ],
     "limits": [
@@ -158,8 +158,7 @@
         "It takes USDT and USDC on more networks: Avalanche, Arbitrum and Optimism, and USDT on TON.",
         "It has Lightning, Litecoin, Dogecoin and XRP. Turmite has none of the four.",
         "It can pay out Bitcoin and Monero. Turmite cannot.",
-        "Its company sells setup and support for USD 2,000 a year. Turmite has no paid support.",
-        "It has a module for WHMCS. Turmite has none."
+        "Its company sells setup and support for USD 2,000 a year. Turmite has no paid support."
       ],
       "sources": [
         { "url": "https://github.com/vsys-host/shkeeper.io", "checked": "2026-12-27" },
@@ -339,7 +338,7 @@
         "It takes more than 350 coins. Turmite takes the coins of nine networks, and others only through a Trocador swap.",
         "It converts coins automatically, also to fiat money. Turmite does not convert.",
         "It has subscriptions, donation tools and a point of sale. Turmite has none of the three.",
-        "It has plugins for WHMCS, Shopify, Ecwid and Zen Cart. Turmite has none for these.",
+        "It has plugins for Shopify, Ecwid and Zen Cart. Turmite has none for these.",
         "You run no server and no node, and it has support 24 hours a day."
       ],
       "sources": [
@@ -377,7 +376,7 @@
         "It pays to your bank account on the next business day. Turmite pays only to crypto addresses.",
         "You never hold crypto, so its price cannot change your income.",
         "It is a licensed payment company and does the compliance checks. With Turmite, they are your work.",
-        "It has an in-store point of sale, and plugins for Shopify, WHMCS and BigCommerce. Turmite has none of these.",
+        "It has an in-store point of sale, and plugins for Shopify and BigCommerce. Turmite has none of these.",
         "It has been in business since 2011. Turmite had its first release in October 2026."
       ],
       "sources": [
