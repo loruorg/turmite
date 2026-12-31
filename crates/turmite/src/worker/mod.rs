@@ -4,7 +4,10 @@
 pub mod evm_sweeper;
 pub mod pool;
 
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
 use chrono::Utc;
 use rust_decimal::Decimal;
@@ -14,7 +17,7 @@ use crate::{
     app::App,
     chains::{
         AssetContext,
-        driver::{PaymentDriver, SweepCheck, SweepRequest, SweepState},
+        driver::{PaymentDriver, SweepCheck, SweepRequest, SweepState, WATCH_INTERVAL},
     },
     db::{NewSweep, PaymentRow, SweepRow},
     domain::{AssetNetwork, PaymentStatus},
@@ -23,7 +26,6 @@ use crate::{
     reducer, webhooks,
 };
 
-const WATCH_INTERVAL: Duration = Duration::from_secs(5);
 /// A sweep that failed on chain is sent again at once this many times; after that, once per
 /// `SLOW_SWEEP_RETRY_MINUTES`, because each failed try can cost network fees.
 pub const QUICK_SWEEP_RETRIES: i64 = 3;
@@ -296,6 +298,14 @@ async fn watch_network(app: &App, ids: Vec<i64>) {
     }
 }
 
+async fn watch_interval(app: &App, network_id: i64) -> Duration {
+    let driver = match app.store.network(network_id).await {
+        Ok(n) => app.drivers().get(&n.chain),
+        Err(_) => None,
+    };
+    driver.map_or(WATCH_INTERVAL, |d| d.watch_interval())
+}
+
 /// The payments to watch now, by network.
 async fn watched(app: &App) -> HashMap<i64, Vec<i64>> {
     if let Err(e) = app.refresh_drivers().await {
@@ -340,13 +350,15 @@ pub fn spawn(app: App) {
         let mut interval = tokio::time::interval(WATCH_INTERVAL);
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         // One task per network: a node that hangs must not hold back the payments of the others.
-        let mut running: HashMap<i64, JoinHandle<()>> = HashMap::new();
+        let mut running: HashMap<i64, (Instant, JoinHandle<()>)> = HashMap::new();
         loop {
             interval.tick().await;
             for (network, ids) in watched(&a).await {
-                if running.get(&network).is_none_or(JoinHandle::is_finished) {
+                // Half a tick of tolerance: a tick that comes a moment early must not wait for the next one.
+                let pause = watch_interval(&a, network).await.saturating_sub(WATCH_INTERVAL / 2);
+                if running.get(&network).is_none_or(|(start, run)| run.is_finished() && start.elapsed() >= pause) {
                     let a = a.clone();
-                    running.insert(network, tokio::spawn(async move { watch_network(&a, ids).await }));
+                    running.insert(network, (Instant::now(), tokio::spawn(async move { watch_network(&a, ids).await })));
                 }
             }
         }

@@ -29,13 +29,16 @@ use zeroize::Zeroizing;
 
 use crate::{
     chains::driver::{
-        AssetContext, DerivedAddress, Observation, PaymentDriver, SweepCheck, SweepRequest, SweepResult, SweepState, WalletContext,
+        AssetContext, DerivedAddress, Observation, PaymentDriver, SweepCheck, SweepRequest, SweepResult, SweepState, WATCH_INTERVAL,
+        WalletContext,
     },
     error::{Error, Result},
 };
 
 const SUN_PER_TRX: u64 = 1_000_000;
 const BLOCK_TIME: Duration = Duration::from_secs(3);
+/// How often a request is sent again after the node refused it because of its limit.
+const MAX_RETRIES: u32 = 2;
 const TRANSFER_CONTRACT: u64 = 1;
 const CREATE_SMART_CONTRACT: u64 = 30;
 const TRIGGER_SMART_CONTRACT: u64 = 31;
@@ -60,10 +63,58 @@ pub struct TronDriver {
     confirmations_required: i32,
     /// The node serves the TronGrid-style `/v1/accounts` history API.
     indexed: bool,
+    /// The request limit of TronGrid. None for another node.
+    credits: Option<Credits>,
     /// Newest block and newest solid block, with the time of the answer.
     heights: Mutex<[Option<(Instant, i64)>; 2]>,
     /// Block of transactions that are solidified (it cannot change).
     blocks: Mutex<HashMap<String, i64>>,
+}
+
+/// TronGrid counts a request in credits and allows a number of them per second. Above it, the node refuses every
+/// request for some seconds, and then no payment is seen.
+struct Credits {
+    per_second: f64,
+    /// When the next request can start.
+    next: tokio::sync::Mutex<tokio::time::Instant>,
+}
+
+impl Credits {
+    /// 80 % of the limit, because the API process and the worker share it: 300 a second without a key, 500 with one.
+    fn of(base_url: &str, has_key: bool) -> Option<Self> {
+        let url = url::Url::parse(base_url).ok()?;
+        let grid = url.host_str().is_some_and(|h| h.ends_with(".trongrid.io"));
+        grid.then(|| Self { per_second: if has_key { 400.0 } else { 240.0 }, next: tokio::sync::Mutex::new(tokio::time::Instant::now()) })
+    }
+
+    /// From https://www.trongrid.io/creditCosts.
+    fn cost(path: &str) -> f64 {
+        match path {
+            p if p.ends_with("/transactions/trc20") => 200.0,
+            p if p.starts_with("/v1/accounts/") => 160.0,
+            p if p.ends_with("/estimateenergy") => 300.0,
+            _ => 80.0,
+        }
+    }
+
+    async fn turn(&self, path: &str) {
+        let mut next = self.next.lock().await;
+        tokio::time::sleep_until(*next).await;
+        *next = tokio::time::Instant::now() + Duration::from_secs_f64(Self::cost(path) / self.per_second);
+    }
+
+    async fn pause(&self, time: Duration) {
+        let mut next = self.next.lock().await;
+        *next = (*next).max(tokio::time::Instant::now() + time);
+    }
+}
+
+/// How long to wait when the node refused a request because of its limit.
+fn refused_for(status: reqwest::StatusCode, body: &str) -> Option<Duration> {
+    let limited =
+        status == reqwest::StatusCode::TOO_MANY_REQUESTS || body.contains("frequency limit") || body.contains("credit rate exceeded");
+    let secs = body.split("suspended for ").nth(1).and_then(|s| s.split_whitespace().next()).and_then(|n| n.parse().ok()).unwrap_or(2);
+    limited.then(|| Duration::from_secs(u64::clamp(secs, 1, 8)))
 }
 
 /// Where a transaction is.
@@ -96,9 +147,11 @@ impl TronDriver {
     /// network than the mode's (see `check_genesis`).
     pub async fn connect(url: &str, master_seed: Option<&str>, testnet: bool, confirmations_required: i32) -> Result<Self> {
         let (base_url, api_key) = crate::chains::registry::split_api_key(url);
+        let credits = Credits::of(&base_url, api_key.is_some());
         let mut d = Self {
             client: reqwest::Client::builder().timeout(Duration::from_secs(20)).build().map_err(|e| Error::Internal(e.to_string()))?,
             base_url,
+            credits,
             api_key,
             master_seed: master_seed.map(|s| Zeroizing::new(s.to_string())),
             confirmations_required,
@@ -109,7 +162,7 @@ impl TronDriver {
         let genesis = d.rpc("/wallet/getblockbynum", json!({ "num": 0 })).await?;
         check_genesis(genesis.get("blockID").and_then(Value::as_str).unwrap_or_default(), testnet)?;
         d.latest_block().await?;
-        d.indexed = d.v1_page(&format!("/v1/accounts/{BLACK_HOLE}/transactions/trc20"), &[("limit", "1")]).await.is_ok();
+        d.indexed = d.has_history().await?;
         Ok(d)
     }
 
@@ -123,14 +176,47 @@ impl TronDriver {
         self.indexed = indexed;
     }
 
-    async fn rpc(&self, path: &str, body: Value) -> Result<Value> {
-        let mut req = self.client.post(format!("{}{}", self.base_url, path)).json(&body);
-        if let Some(k) = &self.api_key {
-            req = req.header("TRON-PRO-API-KEY", k);
+    /// Whether the node has the history API. A node that refuses or fails to answer is an error: reading balances from
+    /// a node with a history would miss a top-up after a sweep.
+    async fn has_history(&self) -> Result<bool> {
+        let path = format!("/v1/accounts/{BLACK_HOLE}/transactions/trc20");
+        let (status, body) = self.send(&path, |url| self.client.get(url).query(&[("limit", "1")])).await?;
+        if status.is_server_error() {
+            return Err(Error::Driver(format!("tron {path}: HTTP {status}")));
         }
-        let resp = req.send().await.map_err(|e| Error::Driver(format!("tron {path}: {e}")))?;
-        let status = resp.status();
-        let v: Value = resp.json().await.map_err(|e| Error::Driver(format!("tron {path}: HTTP {status}: {e}")))?;
+        let v: Value = serde_json::from_str(&body).unwrap_or_default();
+        Ok(status.is_success() && v.get("success").and_then(Value::as_bool) == Some(true))
+    }
+
+    /// Send a request in its turn, and again after the pause that the node asks for.
+    async fn send(&self, path: &str, request: impl Fn(String) -> reqwest::RequestBuilder) -> Result<(reqwest::StatusCode, String)> {
+        let failed = |e: reqwest::Error| Error::Driver(format!("tron {path}: {e}"));
+        for attempt in 0.. {
+            if let Some(c) = &self.credits {
+                c.turn(path).await;
+            }
+            let mut req = request(format!("{}{}", self.base_url, path));
+            if let Some(k) = &self.api_key {
+                req = req.header("TRON-PRO-API-KEY", k);
+            }
+            let resp = req.send().await.map_err(failed)?;
+            let status = resp.status();
+            let body = resp.text().await.map_err(failed)?;
+            let Some(pause) = refused_for(status, &body) else { return Ok((status, body)) };
+            if attempt == MAX_RETRIES {
+                break;
+            }
+            match &self.credits {
+                Some(c) => c.pause(pause).await,
+                None => tokio::time::sleep(pause).await,
+            }
+        }
+        Err(Error::Driver(format!("tron {path}: the node refuses more requests. Use a TronGrid API key or another node.")))
+    }
+
+    async fn rpc(&self, path: &str, body: Value) -> Result<Value> {
+        let (status, text) = self.send(path, |url| self.client.post(url).json(&body)).await?;
+        let v: Value = serde_json::from_str(&text).map_err(|e| Error::Driver(format!("tron {path}: HTTP {status}: {e}")))?;
         if let Some(e) = v.get("Error") {
             return Err(Error::Driver(format!("tron {path}: {e}")));
         }
@@ -160,15 +246,11 @@ impl TronDriver {
     }
 
     async fn v1_page(&self, path: &str, query: &[(&str, &str)]) -> Result<Value> {
-        let mut req = self.client.get(format!("{}{}", self.base_url, path)).query(query);
-        if let Some(k) = &self.api_key {
-            req = req.header("TRON-PRO-API-KEY", k);
+        let (status, body) = self.send(path, |url| self.client.get(url).query(query)).await?;
+        if !status.is_success() {
+            return Err(Error::Driver(format!("tron {path}: HTTP {status}")));
         }
-        let resp = req.send().await.map_err(|e| Error::Driver(format!("tron {path}: {e}")))?;
-        if !resp.status().is_success() {
-            return Err(Error::Driver(format!("tron {path}: HTTP {}", resp.status())));
-        }
-        let v: Value = resp.json().await.map_err(|e| Error::Driver(format!("tron {path}: {e}")))?;
+        let v: Value = serde_json::from_str(&body).map_err(|e| Error::Driver(format!("tron {path}: {e}")))?;
         if v.get("success").and_then(Value::as_bool) != Some(true) {
             return Err(Error::Driver(format!("tron {path}: {v}")));
         }
@@ -432,7 +514,7 @@ impl TronDriver {
 
     // ---- observe -----------------------------------------------------------
 
-    async fn observe_indexed(&self, address: &str, asset: &AssetContext, latest: i64, solid: i64) -> Result<Vec<Observation>> {
+    async fn observe_indexed(&self, address: &str, asset: &AssetContext) -> Result<Vec<Observation>> {
         let addr = parse_address(address)?;
         let mut found: Vec<(String, u128, Option<i64>)> = Vec::new();
         match asset.contract_address.as_deref() {
@@ -467,6 +549,10 @@ impl TronDriver {
                 }
             }
         }
+        if found.is_empty() {
+            return Ok(vec![]);
+        }
+        let (latest, solid) = (self.latest_block().await?, self.solid_block().await?);
         let mut seen: HashMap<String, u32> = HashMap::new();
         let mut out = Vec::new();
         for (txid, units, block) in found {
@@ -926,8 +1012,7 @@ impl PaymentDriver for TronDriver {
         asset: &AssetContext,
     ) -> Result<Vec<Observation>> {
         if self.indexed {
-            let (latest, solid) = (self.latest_block().await?, self.solid_block().await?);
-            return self.observe_indexed(address, asset, latest, solid).await;
+            return self.observe_indexed(address, asset).await;
         }
         self.observe_balance(address, asset).await
     }
@@ -973,6 +1058,11 @@ impl PaymentDriver for TronDriver {
     async fn tip_height(&self) -> Result<i64> {
         self.latest_block().await
     }
+
+    /// TronGrid also counts the credits of a day: a payment that is open for an hour uses 48,000 of 3,000,000.
+    fn watch_interval(&self) -> Duration {
+        if self.credits.is_some() { Duration::from_secs(15) } else { WATCH_INTERVAL }
+    }
 }
 
 #[cfg(test)]
@@ -987,6 +1077,7 @@ mod tests {
             master_seed: seed.map(|s| Zeroizing::new(s.to_string())),
             confirmations_required: 19,
             indexed: false,
+            credits: None,
             heights: Default::default(),
             blocks: Mutex::new(HashMap::new()),
         }
@@ -1013,6 +1104,79 @@ mod tests {
         assert!(!d.can_derive());
         assert!(d.derive_deposit(&WalletContext::default(), 1).await.is_err());
         assert!(d.validate_address(BLACK_HOLE).await.unwrap());
+    }
+
+    /// A node that refuses its first `refusals` requests for the history, with the words of TronGrid.
+    async fn strict_node(refusals: u32, has_history: bool) -> String {
+        use axum::{
+            Json, Router,
+            http::StatusCode,
+            response::IntoResponse,
+            routing::{get, post},
+        };
+        let left = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(refusals));
+        let history = move || {
+            let refuse =
+                left.fetch_update(std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst, |n| n.checked_sub(1)).is_ok();
+            async move {
+                match (refuse, has_history) {
+                    (true, _) => (StatusCode::TOO_MANY_REQUESTS, Json(json!({"Error": "request credit rate exceeded the allowed_credit(300 credits/s), and the query server is suspended for 1 s."}))).into_response(),
+                    (_, true) => Json(json!({"success": true, "data": []})).into_response(),
+                    _ => StatusCode::NOT_FOUND.into_response(),
+                }
+            }
+        };
+        let app = Router::new()
+            .route("/wallet/getblockbynum", post(|| async { Json(json!({"blockID": NILE_GENESIS})) }))
+            .route("/wallet/getnowblock", post(|| async { Json(json!({"block_header": {"raw_data": {"number": 7}}})) }))
+            .route("/v1/accounts/{address}/transactions/trc20", get(history));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        url
+    }
+
+    #[tokio::test]
+    async fn a_refused_request_does_not_turn_the_history_off() {
+        assert!(TronDriver::connect(&strict_node(1, true).await, None, true, 1).await.unwrap().is_indexed());
+        assert!(!TronDriver::connect(&strict_node(0, false).await, None, true, 1).await.unwrap().is_indexed());
+        let err = TronDriver::connect(&strict_node(9, true).await, None, true, 1).await.err().expect("the node never answers");
+        assert!(err.to_string().contains("refuses more requests"), "{err}");
+    }
+
+    #[test]
+    fn the_pause_comes_from_the_node() {
+        use reqwest::StatusCode;
+        let secs = |status, body| refused_for(status, body).map(|d| d.as_secs());
+        let key = r#"{"Error":"The user exceeds the frequency limit(500), and the query server is suspended for 4 s"}"#;
+        assert_eq!(secs(StatusCode::FORBIDDEN, key), Some(4));
+        assert_eq!(
+            secs(
+                StatusCode::OK,
+                r#"{"Error":"request credit rate exceeded the allowed_credit(300 credits/s), and the query server is suspended for 60 s."}"#
+            ),
+            Some(8)
+        );
+        assert_eq!(secs(StatusCode::TOO_MANY_REQUESTS, ""), Some(2));
+        assert_eq!(secs(StatusCode::OK, r#"{"Error":"contract does not exist"}"#), None);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn requests_to_trongrid_keep_its_limit() {
+        assert!(Credits::of("http://127.0.0.1:9090", false).is_none() && Credits::of("https://trongrid.io.example.com", true).is_none());
+        for (key, limit) in [(false, 300.0), (true, 500.0)] {
+            let c = Credits::of("https://api.trongrid.io", key).unwrap();
+            let start = tokio::time::Instant::now();
+            for _ in 0..20 {
+                c.turn("/v1/accounts/T/transactions/trc20").await;
+            }
+            c.turn("/wallet/getnowblock").await;
+            assert!(20.0 * 200.0 / start.elapsed().as_secs_f64() < limit);
+            c.pause(Duration::from_secs(5)).await;
+            let paused = tokio::time::Instant::now();
+            c.turn("/wallet/getnowblock").await;
+            assert!(paused.elapsed() >= Duration::from_secs(5));
+        }
     }
 
     #[test]
