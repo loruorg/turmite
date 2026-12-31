@@ -1117,7 +1117,7 @@ mod tests {
         let left = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(refusals));
         let history = move || {
             let refuse =
-                left.fetch_update(std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst, |n| n.checked_sub(1)).is_ok();
+                left.try_update(std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst, |n| n.checked_sub(1)).is_ok();
             async move {
                 match (refuse, has_history) {
                     (true, _) => (StatusCode::TOO_MANY_REQUESTS, Json(json!({"Error": "request credit rate exceeded the allowed_credit(300 credits/s), and the query server is suspended for 1 s."}))).into_response(),
