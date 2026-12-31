@@ -120,7 +120,7 @@ Trocador gives each exchange a KYC rating from A to D.
 | B, C | Ratings between A and D. Trocador publishes the criteria |
 | D | The exchange can hold the customer's coins until the customer passes an identity check |
 
-The default, A, protects your customers from held funds. A lower rating can give more quotes and better rates.
+The default, A, protects your customers from held funds. Few exchanges with rating A take a fixed amount, so for many coins the customer sees "The exchange cannot do this swap now". Set B to get more quotes.
 
 ### Hide it in some countries
 
