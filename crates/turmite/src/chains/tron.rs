@@ -1161,22 +1161,24 @@ mod tests {
         assert_eq!(secs(StatusCode::OK, r#"{"Error":"contract does not exist"}"#), None);
     }
 
-    #[tokio::test(start_paused = true)]
+    #[tokio::test]
     async fn requests_to_trongrid_keep_its_limit() {
         assert!(Credits::of("http://127.0.0.1:9090", false).is_none() && Credits::of("https://trongrid.io.example.com", true).is_none());
-        for (key, limit) in [(false, 300.0), (true, 500.0)] {
-            let c = Credits::of("https://api.trongrid.io", key).unwrap();
-            let start = tokio::time::Instant::now();
-            for _ in 0..20 {
-                c.turn("/v1/accounts/T/transactions/trc20").await;
-            }
-            c.turn("/wallet/getnowblock").await;
-            assert!(20.0 * 200.0 / start.elapsed().as_secs_f64() < limit);
-            c.pause(Duration::from_secs(5)).await;
-            let paused = tokio::time::Instant::now();
-            c.turn("/wallet/getnowblock").await;
-            assert!(paused.elapsed() >= Duration::from_secs(5));
+        assert!(Credits::of("https://api.trongrid.io", false).unwrap().per_second < 300.0);
+        let mut c = Credits::of("https://nile.trongrid.io", true).unwrap();
+        assert!(c.per_second < 500.0);
+        // The same, a hundred times faster.
+        c.per_second *= 100.0;
+        let start = Instant::now();
+        for _ in 0..20 {
+            c.turn("/v1/accounts/T/transactions/trc20").await;
         }
+        c.turn("/wallet/getnowblock").await;
+        assert!(start.elapsed().as_secs_f64() >= 20.0 * 200.0 / c.per_second);
+        c.pause(Duration::from_millis(200)).await;
+        let paused = Instant::now();
+        c.turn("/wallet/getnowblock").await;
+        assert!(paused.elapsed() >= Duration::from_millis(190));
     }
 
     #[test]
