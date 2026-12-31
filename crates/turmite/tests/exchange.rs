@@ -474,9 +474,10 @@ async fn a_swap_keeps_who_started_it() {
     assert!(get(admin.clone(), format!("/dashboard/p/{pid}/payments?order={}", row.trade_id)).await.contains(&link));
     assert!(!get(admin.clone(), format!("/dashboard/p/{pid}/payments?order=unknown")).await.contains(&link));
     let page = get(admin, link.clone()).await;
-    assert!(page.contains(&row.trade_id) && page.contains("127.0.0.1") && page.contains("pt-BR") && page.contains("Mozilla/5.0 (Test)"));
+    assert!(page.contains(&row.trade_id) && page.contains("<dd>127.0.0.1</dd>"));
+    assert!(page.contains("<dd>pt-BR,pt;q=0.9</dd>") && page.contains("<dd>Mozilla/5.0 (Test)</dd>"));
     let page = get(format!("turmite_session={viewer}"), link).await;
-    assert!(page.contains(&row.trade_id) && !page.contains("127.0.0.1") && !page.contains("Mozilla/5.0 (Test)"));
+    assert!(page.contains(&row.trade_id) && !page.contains("<dd>127.0.0.1</dd>") && !page.contains("Mozilla/5.0 (Test)"));
 }
 
 #[tokio::test]
