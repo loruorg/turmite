@@ -176,7 +176,7 @@ async fn new_rate(State(state): State<Shared>, headers: HeaderMap, Query(q): Que
         "quotes": { "quotes": [
             { "provider": "Quarry", "kycrating": "A", "amount_from": from.to_string(), "waste": "1.2" },
             { "provider": "Larkspur", "kycrating": "B", "amount_from": (from * Decimal::new(102, 2)).round_dp(8).to_string(), "waste": "3.1" }
-        ], "expiresAt": (chrono::Utc::now() + chrono::Duration::minutes(30)).format("%Y-%m-%d %H:%M:%S%:z").to_string() }
+        ] }
     }))
     .into_response()
 }
@@ -210,10 +210,14 @@ async fn new_trade(State(state): State<Shared>, headers: HeaderMap, Query(q): Qu
         "address_user": param(&q, "address"), "address_user_memo": param(&q, "address_memo"),
         "refund_address": param(&q, "refund"), "refund_address_memo": param(&q, "refund_memo"),
         "password": "", "id_provider": format!("P{id}"), "payment": true,
-        "quotes": { "support": {}, "expiresAt": (chrono::Utc::now() + chrono::Duration::minutes(30)).format("%Y-%m-%d %H:%M:%S%:z").to_string() },
+        "quotes": { "support": {} },
         "details": {}
     });
-    s.swaps.insert(id, Swap { body: body.clone(), started: Instant::now(), forced: None });
+    // As in the live API, only the status of the swap says when the quote ends.
+    let mut status = body.clone();
+    status["quotes"]["expiresAt"] =
+        json!((chrono::Utc::now() + chrono::Duration::minutes(30)).format("%Y-%m-%d %H:%M:%S%.6f%:z").to_string());
+    s.swaps.insert(id, Swap { body: status, started: Instant::now(), forced: None });
     Json(body).into_response()
 }
 

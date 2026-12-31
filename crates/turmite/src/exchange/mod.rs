@@ -303,7 +303,7 @@ pub async fn start_trade(
             refund_address: refund,
             refund_memo,
             status: &trade.status,
-            expires_at: trade.expires_at.or(rate.expires_at),
+            expires_at: trade.expires_at,
             customer_ip: &visitor.ip.key(),
             customer_user_agent: visitor.user_agent.as_deref(),
             customer_language: visitor.language.as_deref(),
@@ -344,7 +344,7 @@ pub async fn refresh_trade(app: &App, t: &TradeRow) -> Result<()> {
         }
     };
     let status = normalize_status(&remote.status);
-    let changed = app.store.update_trade_status(t.exchange_trade_id, status, remote.hashout.as_deref()).await?;
+    let changed = app.store.update_trade_status(t.exchange_trade_id, status, remote.hashout.as_deref(), remote.expires_at).await?;
     if changed {
         tracing::info!(trade = %t.trade_id, payment_id = t.payment_id, status, "swap status changed");
         if app.demo && status == "finished" {

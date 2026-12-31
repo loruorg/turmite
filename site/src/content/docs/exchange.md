@@ -61,7 +61,7 @@ The `api` process sends the requests at checkout. All requests go to `https://ap
 
 1. Turmite asks Trocador for a quote with `new_rate`. The request has the customer's coin as `ticker_from` and `network_from`, the payment coin as `ticker_to` and `network_to`, and `amount_to` set to the amount that is still due. It also has `payment=True`, `min_kycrating` and `markup`.
 2. Turmite creates the swap with `new_trade`. The request has the quote ID, `fixed=True`, `payment=True`, `address` set to the payment's own deposit address, and the refund address if the customer gave one. It also has a webhook URL on your server: on the project's checkout domain when it has one, else on the site URL.
-3. Trocador returns the exchange's deposit address (`address_provider`), its memo (`address_provider_memo`) and the amount to send (`amount_from`). Turmite refuses the swap when `amount_from` is less than the minimum or more than the maximum of the customer's coin in the coin list. The checkout shows the deposit address, the memo and the amount.
+3. Trocador returns the exchange's deposit address (`address_provider`), its memo (`address_provider_memo`) and the amount to send (`amount_from`). Turmite refuses the swap when `amount_from` is less than the minimum or more than the maximum of the customer's coin in the coin list. Turmite then reads the status of the swap with `trade`, because only that answer says when the quote ends. The checkout shows the deposit address, the memo, the amount and the end of the quote.
 4. The exchange sends the payment coin to the deposit address.
 5. The worker sees the transfer and counts the confirmations, as for a direct payment.
 6. The payment becomes `finished`. Your shop receives the normal webhooks.

@@ -248,9 +248,17 @@ impl Trocador {
         if trade.address_provider.is_empty() {
             return Err(Error::Unavailable("The exchange returned no deposit address.".into()));
         }
+        // The answer to a new swap does not say when the quote ends. The status of the swap does.
         if trade.expires_at.is_none() {
-            trade.expires_at = t.rate.expires_at;
+            trade.expires_at = match self.trade(&trade.trade_id).await {
+                Ok(status) => status.expires_at,
+                Err(e) => {
+                    e.log();
+                    None
+                }
+            };
         }
+        trade.expires_at = trade.expires_at.or(t.rate.expires_at);
         Ok(trade)
     }
 

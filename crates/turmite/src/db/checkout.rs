@@ -421,8 +421,8 @@ impl PgStore {
             "INSERT INTO exchange_trades (payment_id, project_id, token, hook_secret, webhook_key, trade_id, provider, \
                kyc_rating, coin_from, ticker_from, network_from, ticker_to, network_to, amount_from, amount_to, \
                address_provider, address_provider_memo, refund_address, refund_memo, status, expires_at, \
-               customer_ip, customer_user_agent, customer_language) \
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) RETURNING {TRADE_COLS}"
+               customer_ip, customer_user_agent, customer_language, polled_at) \
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,now()) RETURNING {TRADE_COLS}"
         )))
         .bind(t.payment_id)
         .bind(t.project_id)
@@ -497,17 +497,25 @@ impl PgStore {
     }
 
     /// Save a polled status. Returns true when the status changed.
-    pub async fn update_trade_status(&self, exchange_trade_id: i64, status: &str, hashout: Option<&str>) -> Result<bool> {
+    pub async fn update_trade_status(
+        &self,
+        exchange_trade_id: i64,
+        status: &str,
+        hashout: Option<&str>,
+        expires_at: Option<DateTime<Utc>>,
+    ) -> Result<bool> {
         let changed: Option<bool> = sqlx::query_scalar(
             "UPDATE exchange_trades t SET \
                status_changed_at = CASE WHEN t.status <> $1 THEN now() ELSE t.status_changed_at END, \
-               status = $1, hashout = COALESCE($2, t.hashout), polled_at = now(), updated_at = now() \
+               status = $1, hashout = COALESCE($2, t.hashout), expires_at = COALESCE($4, t.expires_at), \
+               polled_at = now(), updated_at = now() \
              FROM (SELECT status AS old FROM exchange_trades WHERE exchange_trade_id = $3) o \
              WHERE t.exchange_trade_id = $3 RETURNING o.old <> $1",
         )
         .bind(status)
         .bind(hashout)
         .bind(exchange_trade_id)
+        .bind(expires_at)
         .fetch_optional(&self.pool)
         .await?;
         Ok(changed.unwrap_or(false))

@@ -152,6 +152,7 @@ async fn swap_flow_credits_only_what_arrives_on_chain() {
 
     let page = html(&t, &trade_path).await;
     assert!(page.contains("ltc1demo") && page.contains("Quarry") && page.contains("KYC rating") && page.contains("1 LTC = "));
+    assert!(page.contains("Send the exact amount before "), "the customer knows when the quote ends");
     assert!(page.contains("Send exactly") && page.contains(&format!("src=\"{trade_path}/status\"")));
     let frame = html(&t, &format!("{trade_path}/status")).await;
     assert!(frame.contains("Waiting for your LTC") && frame.contains("http-equiv=\"refresh\"") && frame.contains("animation-duration:"));
