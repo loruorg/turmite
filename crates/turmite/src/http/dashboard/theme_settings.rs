@@ -38,7 +38,7 @@ pub(super) fn theme_from_form(query: &str) -> Result<Option<Theme>, Error> {
     let get = |name: &str| form.get(name).map(String::as_str).unwrap_or("");
     let color = |name: &str| {
         let v = get(name);
-        Color::parse(v).ok_or_else(|| Error::BadRequest(format!("`{v}` is not a colour. Enter a hex value such as #1d4ed8.")))
+        Color::parse(v).ok_or_else(|| Error::BadRequest(format!("`{v}` is not a color. Enter a hex value such as #1d4ed8.")))
     };
     let palette = |scheme: &str| -> Result<Palette, Error> {
         Ok(Palette {
@@ -84,7 +84,7 @@ fn swatches(t: &Theme) -> Vec<Swatch> {
     vec![
         row("Page", "Behind the card", "page", |p| p.page),
         row("Card", "Behind the text", "card", |p| p.card),
-        row("Text", "The other greys follow it", "text", |p| p.text),
+        row("Text", "The other grays follow it", "text", |p| p.text),
         row("Accent", "Buttons, progress, countdown", "accent", |p| p.accent),
     ]
 }

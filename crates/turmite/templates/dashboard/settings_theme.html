@@ -20,11 +20,11 @@
   <form id="theme" class="card-pad form form-wide" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/settings/theme" data-preview="{{ preview }}">
     {% let c = mode %}{% include "dashboard/choice.html" %}
     <table class="swatches">
-      <thead><tr><th scope="col">Colours</th><th scope="col">Light</th><th scope="col">Dark</th></tr></thead>
+      <thead><tr><th scope="col">Colors</th><th scope="col">Light</th><th scope="col">Dark</th></tr></thead>
       <tbody>
       {% for s in swatches %}<tr>
         <th scope="row">{{ s.label }}<span class="hint">{{ s.hint }}</span></th>
-        {% for (name, value) in s.fields %}<td><span class="swatch"><input type="color" value="{{ value }}" data-for="{{ name }}" aria-label="{{ s.label }}, {% if loop.first %}light{% else %}dark{% endif %}: colour picker" hidden><input class="mono" id="{{ name }}" name="{{ name }}" value="{{ value }}" pattern="#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})" title="A hex colour such as #1d4ed8" aria-label="{{ s.label }}, {% if loop.first %}light{% else %}dark{% endif %}" spellcheck="false" autocomplete="off" required></span></td>{% endfor %}
+        {% for (name, value) in s.fields %}<td><span class="swatch"><input type="color" value="{{ value }}" data-for="{{ name }}" aria-label="{{ s.label }}, {% if loop.first %}light{% else %}dark{% endif %}: color picker" hidden><input class="mono" id="{{ name }}" name="{{ name }}" value="{{ value }}" pattern="#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})" title="A hex color such as #1d4ed8" aria-label="{{ s.label }}, {% if loop.first %}light{% else %}dark{% endif %}" spellcheck="false" autocomplete="off" required></span></td>{% endfor %}
       </tr>{% endfor %}
       </tbody>
     </table>
@@ -34,7 +34,7 @@
       <div class="row row-tight"><input id="radius" name="radius" type="range" min="0" max="{{ crate::theme::MAX_RADIUS }}" value="{{ theme.radius }}"><output for="radius">{{ theme.radius }} px</output></div>
     </div>
     <div class="choices">{% for c in choices %}{% include "dashboard/choice.html" %}{% endfor %}</div>
-    <label class="check"><input type="checkbox" name="qr_accent" value="1"{% if theme.qr_accent %} checked{% endif %}> QR code in the accent colour</label>
+    <label class="check"><input type="checkbox" name="qr_accent" value="1"{% if theme.qr_accent %} checked{% endif %}> QR code in the accent color</label>
     <label class="check"><input type="checkbox" name="credit" value="1"{% if theme.credit %} checked{% endif %}> Show "Payments by Turmite"</label>
     <div class="row form-end">
       {% if can_edit %}<button class="btn" type="submit">Save theme</button>{% endif %}

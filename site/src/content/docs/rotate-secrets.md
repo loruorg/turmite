@@ -13,7 +13,7 @@ Replace a secret when a person who knew it leaves, or when you think that it lea
 | IPN secret | **Settings → General → IPN secret → Rotate**, with a fresh two-factor code | Each delivery from then on, retries included, is signed with the new secret. Change the secret in your shop at the same time |
 | Webhook endpoint secret | Add a new endpoint, switch your receiver to it, then delete the old endpoint | The old endpoint gets no more events |
 | Password | **Account**, with the current password. If it is lost, `turmite user reset-password <email>` | Ends the user's other sessions |
-| Two-factor | `turmite user reset2fa <email>`, then enrol again | Ends all sessions of the user. See [CLI](/docs/cli/) |
+| Two-factor | `turmite user reset2fa <email>`, then enroll again | Ends all sessions of the user. See [CLI](/docs/cli/) |
 | Node URL or node API key | Add the node with the new URL, then remove the old node | Removing a node needs a fresh two-factor code |
 | Trocador API key | Enter the new key on **Settings → Exchange** | The old key is no longer used |
 | Hot wallet key | Make or import a new hot wallet. See [Replace a hot wallet](/docs/hot-wallets/#replace-a-hot-wallet) | The old key stays sealed in the database. It holds no balance |

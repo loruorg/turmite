@@ -34,7 +34,7 @@ You need the `root` or `admin` role.
 Then set up the project:
 
 1. Open **Wallets** and add a wallet for each network you accept. See [Wallets per chain](/docs/wallets/).
-2. Open **Settings → Theme** and set the logo and the colours. See [Checkout theme](/docs/checkout-theme/). Then set the return URL in **Settings → Checkout**.
+2. Open **Settings → Theme** and set the logo and the colors. See [Checkout theme](/docs/checkout-theme/). Then set the return URL in **Settings → Checkout**.
 3. For EVM, Tron or Solana, assign a [hot wallet](/docs/hot-wallets/) to the project.
 4. Open **API keys** and create a key for the shop.
 5. Open **Webhooks** and add the shop's endpoint.
@@ -70,7 +70,7 @@ The two shops then pay into the same wallets, and each payment still gets its ow
 | **General** | **Project name**, **Payment window (minutes)**, **Invoice window (minutes)**, **IPN signature header** | `project_admin` | No |
 | **General** | IPN secret: **Show secret** | `developer` | Yes |
 | **General** | IPN secret: **Rotate** | `project_admin` | Yes |
-| **Checkout** | Logo, theme, accent colour, message, support links, **Return URL**, **Allowed return hosts** | `project_admin` | No |
+| **Checkout** | Logo, theme, accent color, message, support links, **Return URL**, **Allowed return hosts** | `project_admin` | No |
 | **Exchange** | Trocador API key, markup, KYC rating, allowed coins, hidden countries | `project_admin` | Yes |
 | **Domain** | **Host name** of the checkout domain | `root` or `admin` | Yes |
 

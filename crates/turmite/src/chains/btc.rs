@@ -52,7 +52,7 @@ pub struct BtcDriver {
     /// Project wallets that are loaded and watch the xpub, with the end of the watched range.
     ready: std::sync::Mutex<HashMap<i64, (String, u64)>>,
     /// Deposit addresses that have their label on this node.
-    labelled: std::sync::Mutex<HashSet<String>>,
+    labeled: std::sync::Mutex<HashSet<String>>,
     /// One wallet setup at a time.
     setup: tokio::sync::Mutex<()>,
     unconfirmed: Unconfirmed,
@@ -80,7 +80,7 @@ impl BtcDriver {
             user,
             password,
             ready: Default::default(),
-            labelled: Default::default(),
+            labeled: Default::default(),
             setup: Default::default(),
             unconfirmed: Default::default(),
         };
@@ -243,11 +243,11 @@ impl BtcDriver {
     /// Label a deposit address with itself. `observe` lists by label, and a node that did not hand out the
     /// address (after a failover) has no label for it.
     async fn label(&self, project_id: i64, address: &str) -> Result<()> {
-        if self.labelled.lock().unwrap_or_else(|e| e.into_inner()).contains(address) {
+        if self.labeled.lock().unwrap_or_else(|e| e.into_inner()).contains(address) {
             return Ok(());
         }
         self.wallet(project_id, "setlabel", json!([address, address])).await?;
-        self.labelled.lock().unwrap_or_else(|e| e.into_inner()).insert(address.to_string());
+        self.labeled.lock().unwrap_or_else(|e| e.into_inner()).insert(address.to_string());
         Ok(())
     }
 

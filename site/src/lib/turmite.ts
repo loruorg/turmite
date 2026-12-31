@@ -1,5 +1,5 @@
-// A turmite on a square grid. Rule letters: R = turn right, L = turn left, one letter per cell colour.
-// On a cell of colour c: turn by rule[c], set the colour to (c + 1) % n, move one cell forward.
+// A turmite on a square grid. Rule letters: R = turn right, L = turn left, one letter per cell color.
+// On a cell of color c: turn by rule[c], set the color to (c + 1) % n, move one cell forward.
 const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
 
@@ -52,7 +52,7 @@ export function heroTurmite(): Turmite {
   return t;
 }
 
-/** SVG path for the coloured cells, one unit per cell, inset by `gap`. */
+/** SVG path for the colored cells, one unit per cell, inset by `gap`. */
 export function cellsPath(t: Turmite, gap = 0.08): string {
   const s = 1 - gap;
   const o = gap / 2;

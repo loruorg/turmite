@@ -71,7 +71,7 @@ async fn first_run_creates_root_and_a_project() {
 async fn login_with_two_factor() {
     let t = common::start(Default::default()).await;
     let c = setup_root(&t).await;
-    // Enrol two-factor.
+    // Enroll two-factor.
     assert_eq!(form(&c, &t, "/dashboard/account/2fa/start", &[]).await.status(), 303);
     let user = t.app.store.user_by_email("root@example.com").await.unwrap().unwrap();
     let secret = t.app.sealer.open("totp", user.totp_secret.as_ref().unwrap()).unwrap();

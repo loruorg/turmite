@@ -2,7 +2,7 @@
 // of time that returns boxes. The page plays them with WebGL, and the build draws one moment as SVG.
 
 export interface Box {
-  /** Centre on the ground, and the height of the base. */
+  /** Center on the ground, and the height of the base. */
   x: number;
   z: number;
   y: number;
@@ -19,9 +19,9 @@ export interface Scene {
   loop: number;
   /** Time of the still picture. */
   still: number;
-  /** World units across the picture, and the point in its centre. */
+  /** World units across the picture, and the point in its center. */
   span: number;
-  centre: [number, number, number];
+  center: [number, number, number];
   at(t: number): Box[];
 }
 
@@ -60,7 +60,7 @@ const nodes: Scene = {
   loop: 13,
   still: 7,
   span: 53,
-  centre: [0, 1.5, 0],
+  center: [0, 1.5, 0],
   at(t) {
     const out: Box[] = [];
     const move = span(t, 4.2, 5.2) - span(t, 11, 12);
@@ -98,7 +98,7 @@ const payouts: Scene = {
   loop: 12,
   still: 4.4,
   span: 50,
-  centre: [2, 2.4, 0],
+  center: [2, 2.4, 0],
   at(t) {
     const out: Box[] = [];
     // Start time, size and lane. None is at the walls while they are down.
@@ -129,7 +129,7 @@ const swap: Scene = {
   loop: 12,
   still: 6.3,
   span: 54,
-  centre: [1, 2, 0],
+  center: [1, 2, 0],
   at(t) {
     const out: Box[] = [];
     for (let i = 0; i < 16; i++) {
@@ -166,7 +166,7 @@ const shops: Scene = {
   loop: 12,
   still: 7.4,
   span: 56,
-  centre: [0, 1.5, 0],
+  center: [0, 1.5, 0],
   at(t) {
     const out: Box[] = [];
     const tones = [0, 0.5, 1];
@@ -208,7 +208,7 @@ const dot = (a: readonly number[], x: number, y: number, z: number) => a[0] * x 
 
 /** Position in the picture, in percent from the left and the top. */
 export function project(scene: Scene, x: number, y: number, z: number): [number, number] {
-  const [cx, cy, cz] = scene.centre;
+  const [cx, cy, cz] = scene.center;
   const u = dot(AXES.right, x - cx, y - cy, z - cz) / scene.span;
   const v = (dot(AXES.up, x - cx, y - cy, z - cz) / scene.span) * ASPECT;
   return [50 + u * 100, 50 - v * 100];

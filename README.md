@@ -2,7 +2,7 @@
 
 Self-hosted crypto payments. You run the server, the coins go to your own wallets, and no third party holds funds or sees your orders.
 
-- Payments and invoices with a hosted checkout that has your logo and colours.
+- Payments and invoices with a hosted checkout that has your logo and colors.
 - Bitcoin (watch-only xpub), Monero (view-only wallet), Ethereum, Base, Polygon, BNB Smart Chain, Tron, Solana and TON, with USDT and USDC where the chain has them.
 - Signed webhooks, payouts from hot wallets with approvals, projects, team roles and two-factor sign-in.
 - With your own Trocador key, customers can pay with other coins.

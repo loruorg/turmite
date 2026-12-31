@@ -93,7 +93,7 @@ scripts/e2e.sh                # every test, with the real-chain tests on every c
 - Keep each pull request to one change.
 - Tick the box of the [Contributor License Agreement](https://github.com/loruorg/turmite/blob/main/CONTRIBUTOR_LICENSE_AGREEMENT.md) in the description. You keep the rights to your code.
 - Add or update tests for the change.
-- Update the docs in `site/src/content/docs/` when behaviour changes.
+- Update the docs in `site/src/content/docs/` when behavior changes.
 - Write user-facing text in ASD-STE100 Simplified Technical English: short sentences, active voice, one fact per sentence.
 - Do not add telemetry, analytics or third-party trackers.
 - Do not add an environment variable that turns a feature on or off. Settings belong in the dashboard. Open an issue first if you think a new variable is necessary.

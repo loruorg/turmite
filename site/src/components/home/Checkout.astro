@@ -1,5 +1,5 @@
 ---
-// The band is the payment page of the shop in the demo: it has the page colour, the background and the
+// The band is the payment page of the shop in the demo: it has the page color, the background and the
 // corners of the theme. scripts/checkout-demo.ts applies a theme to the band and to the checkout.
 import css from '../../../../crates/turmite/assets/checkout.css?raw';
 import CheckoutDemo from './CheckoutDemo.astro';
@@ -10,7 +10,7 @@ const backgrounds = [...css.matchAll(/^\[(data-bg(?:=\w+)?)\] \.page({.*})$/gm)]
 const fonts = [...css.matchAll(/^\[(data-font=\w+)\]({--sans.*})$/gm)].map((m) => `.band[${m[1]}] :is(form, .top)${m[2]}`);
 const themed = [...backgrounds, ...fonts].join('\n');
 const palettes = presets.map((p) => ({ ...p, look: p.theme.mode === 'dark' ? p.theme.dark : p.theme.light }));
-const colours = [
+const colors = [
   ['page', 'Page'],
   ['card', 'Card'],
   ['text', 'Text'],
@@ -30,7 +30,7 @@ const states = [['pick', 'Coins'], ['wait', 'Waiting'], ['confirm', 'Confirming'
   <div class="wrap cols">
     <header>
       <h2 id="checkout-title">Your checkout, your brand</h2>
-      <p class="lead">Pick a shop, then change its colours, corners, font and logo. The checkout is the real one, with demo coins.</p>
+      <p class="lead">Pick a shop, then change its colors, corners, font and logo. The checkout is the real one, with demo coins.</p>
     </header>
 
     <form data-brand hidden>
@@ -60,9 +60,9 @@ const states = [['pick', 'Coins'], ['wait', 'Waiting'], ['confirm', 'Confirming'
           </label>
         </div>
         <fieldset class="row">
-          <legend class="name">Colours</legend>
+          <legend class="name">Colors</legend>
           <div class="wells">
-            {colours.map(([id, label]) => (
+            {colors.map(([id, label]) => (
               <label><input type="color" name={id} value="#ffffff" /><span>{label}</span></label>
             ))}
           </div>

@@ -101,7 +101,7 @@ A deposit counts when it has the number of confirmations of its network. The def
 2. To lower the number, enter a two-factor code.
 3. Click **Save**.
 
-Keep the default or raise it. A low number pays out an order for a deposit that a chain reorganisation can remove. Do not use 0 on mainnet. On TON, the number has no effect.
+Keep the default or raise it. A low number pays out an order for a deposit that a chain reorganization can remove. Do not use 0 on mainnet. On TON, the number has no effect.
 
 **Network on** in the same form turns the network on or off.
 

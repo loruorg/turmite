@@ -6,7 +6,7 @@
   font-weight: 100 900;
 }
 
-/* Design tokens. Black and white, flat. Status colours appear only in the checkout. */
+/* Design tokens. Black and white, flat. Status colors appear only in the checkout. */
 :root {
   --bg: #fff;
   --fg: #000;
