@@ -102,12 +102,12 @@ fn truthy(v: &Value, key: &str) -> bool {
 }
 
 fn date(v: &Value) -> Option<DateTime<Utc>> {
-    let s = v.as_str()?;
-    DateTime::parse_from_rfc3339(s)
+    // `2026-01-01T10:00:00Z`, `2026-01-01 10:00:00+00:00`, or no offset, which is UTC.
+    let s = v.as_str()?.trim().replacen(' ', "T", 1);
+    DateTime::parse_from_rfc3339(&s)
         .map(|d| d.with_timezone(&Utc))
         .ok()
-        .or_else(|| chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S%.f").ok().map(|n| n.and_utc()))
-        .or_else(|| chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S%.f").ok().map(|n| n.and_utc()))
+        .or_else(|| chrono::NaiveDateTime::parse_from_str(&s, "%Y-%m-%dT%H:%M:%S%.f").ok().map(|n| n.and_utc()))
 }
 
 /// `quotes` is a list, or an object holding `quotes` and `expiresAt`.
@@ -136,7 +136,8 @@ fn parse_trade(v: &Value) -> Result<Trade> {
         amount_to: dec(&v, "amount_to").unwrap_or_default(),
         address_provider: text(&v, "address_provider").unwrap_or_default(),
         address_provider_memo: text(&v, "address_provider_memo").filter(|m| m != "0" && !m.eq_ignore_ascii_case("none")),
-        hashout: v.get("details").and_then(|d| text(d, "hashout")),
+        // `Error` until the exchange has sent the coins.
+        hashout: v.get("details").and_then(|d| text(d, "hashout")).filter(|h| h != "Error"),
         expires_at: quotes(&v).1.or_else(|| v.get("expiresAt").and_then(date)),
     })
 }
@@ -274,6 +275,17 @@ mod tests {
         assert_eq!(t.address_provider_memo, None);
         assert_eq!(t.hashout.as_deref(), Some("0xhash"));
         assert!(t.expires_at.is_some());
+        // The answer of the live API to a new swap.
+        let live = json!([{"trade_id": "e3HV", "status": "waiting", "address_provider_memo": "", "details": {"hashout": "Error"},
+            "quotes": {"kyc_list": ["A", "B"], "expiresAt": "2026-12-31 21:50:37+00:00"}}]);
+        let t = parse_trade(&live).unwrap();
+        assert_eq!(t.expires_at.unwrap().to_rfc3339(), "2026-12-31T21:50:37+00:00");
+        assert_eq!((t.hashout, t.address_provider_memo), (None, None));
+        for (s, ok) in
+            [("2026-12-31T21:50:37", true), ("2026-12-31 21:50:37.123456", true), ("2026-12-31T23:50:37+02:00", true), ("soon", false)]
+        {
+            assert_eq!(date(&json!(s)).is_some_and(|d| d.to_rfc3339().starts_with("2026-12-31T21:50:37")), ok, "{s}");
+        }
         let list = json!([{"trade_id": 42, "status": "finished"}]);
         assert_eq!(parse_trade(&list).unwrap().trade_id, "42");
         assert!(parse_trade(&json!([])).is_err());

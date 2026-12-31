@@ -176,7 +176,7 @@ async fn new_rate(State(state): State<Shared>, headers: HeaderMap, Query(q): Que
         "quotes": { "quotes": [
             { "provider": "Quarry", "kycrating": "A", "amount_from": from.to_string(), "waste": "1.2" },
             { "provider": "Larkspur", "kycrating": "B", "amount_from": (from * Decimal::new(102, 2)).round_dp(8).to_string(), "waste": "3.1" }
-        ], "expiresAt": (chrono::Utc::now() + chrono::Duration::minutes(30)).to_rfc3339() }
+        ], "expiresAt": (chrono::Utc::now() + chrono::Duration::minutes(30)).format("%Y-%m-%d %H:%M:%S%:z").to_string() }
     }))
     .into_response()
 }
@@ -210,7 +210,7 @@ async fn new_trade(State(state): State<Shared>, headers: HeaderMap, Query(q): Qu
         "address_user": param(&q, "address"), "address_user_memo": param(&q, "address_memo"),
         "refund_address": param(&q, "refund"), "refund_address_memo": param(&q, "refund_memo"),
         "password": "", "id_provider": format!("P{id}"), "payment": true,
-        "quotes": { "support": {}, "expiresAt": (chrono::Utc::now() + chrono::Duration::minutes(30)).to_rfc3339() },
+        "quotes": { "support": {}, "expiresAt": (chrono::Utc::now() + chrono::Duration::minutes(30)).format("%Y-%m-%d %H:%M:%S%:z").to_string() },
         "details": {}
     });
     s.swaps.insert(id, Swap { body: body.clone(), started: Instant::now(), forced: None });

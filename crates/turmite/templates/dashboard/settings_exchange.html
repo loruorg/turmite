@@ -21,7 +21,7 @@
         <span class="hint">0 % shares Trocador's fee with you. A higher markup gives customers worse rates.</span></div>
       <div class="field"><label for="kyc">Lowest KYC rating</label>
         <select id="kyc" name="min_kyc">{% for r in ratings %}<option value="{{ r }}"{% if *r == min_kyc %} selected{% endif %}>{{ r }}{% if *r == "A" %} (no KYC){% endif %}{% if *r == "D" %} (can hold funds){% endif %}</option>{% endfor %}</select>
-        <span class="hint">A means no KYC. D means the exchange can hold funds until a customer verifies.</span></div>
+        <span class="hint">A means no KYC. Few exchanges have it, so many swaps find no quote. D means the exchange can hold funds until a customer verifies.</span></div>
     </div>
     <div class="field"><label for="cl">Allowed coins</label><input id="cl" class="mono" name="coins" value="{{ coins }}" placeholder="All coins"><span class="hint">Empty allows every coin ({{ coin_count }} listed now). Else tickers, comma separated: <code>btc, xmr, ltc</code>. Add a network with a colon: <code>usdt:trc20</code>.</span></div>
     <div class="field"><label for="hc">Hidden in these countries</label><input id="hc" class="mono" name="countries" value="{{ hidden_countries }}" placeholder="No country"><span class="hint">Visitors from these countries do not see the option. Two-letter codes, comma separated: <code>us, ca</code>. <code>europe</code> means all of Europe. {% if country.is_empty() %}The server does not know your country now. If its proxy reports no country, a list here hides the option from everyone. <a href="https://turmite.com/docs/exchange/#hide-it-in-some-countries">Set it up</a>{% else %}Your own country now: <code>{{ country|lower }}</code>.{% endif %}</span></div>
