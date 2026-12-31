@@ -1,4 +1,4 @@
-// Repaints a section cell by cell: cells in the next colours grow over the section, the page changes under
+// Repaints a section cell by cell: cells in the next colors grow over the section, the page changes under
 // them, and they leave in the same order.
 import type { Palette } from '../lib/theme';
 

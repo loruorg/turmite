@@ -49,7 +49,7 @@ Docker Compose and Caddy read three more values from `.env`. Turmite does not re
 
 | Variable | Purpose |
 |---|---|
-| `TURMITE_VERSION` | The image tag, for example `0.7.2`. `install.sh --upgrade` changes it |
+| `TURMITE_VERSION` | The image tag, for example `0.7.3`. `install.sh --upgrade` changes it |
 | `POSTGRES_PASSWORD` | The password of the `turmite` database user |
 | `TURMITE_CADDY_ADDRESS` | The Caddy site address: the host name of the site URL, or `http://:80` for plain HTTP |
 
@@ -177,7 +177,7 @@ Use an address on a domain with SPF and DKIM for your SMTP provider. Otherwise t
 |---|---|---|
 | Project name, payment window, invoice window | Settings → General | Project |
 | IPN signature header, IPN secret | Settings → General | Project |
-| Colours, corners, font, background, logo, custom CSS | Settings → Theme | Project |
+| Colors, corners, font, background, logo, custom CSS | Settings → Theme | Project |
 | Message, support links, return URL, allowed return hosts | Settings → Checkout | Project |
 | Trocador API key, markup, lowest KYC rating, allowed coins, hidden countries | Settings → Exchange | Project |
 | Checkout domain | Settings → Domain | Project |

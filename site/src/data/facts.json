@@ -10,7 +10,7 @@
     "licenseUrl": "https://github.com/loruorg/turmite/blob/main/LICENSE",
     "price": "0",
     "currency": "USD",
-    "version": "0.7.2",
+    "version": "0.7.3",
     "firstRelease": "2026-10-25",
     "repo": "https://github.com/loruorg/turmite",
     "releases": "https://github.com/loruorg/turmite/releases",
@@ -32,7 +32,7 @@
       { "name": "TON", "native": "TON", "usdc": false, "usdt": false, "key": "One key per payment, until the sweep to your cold wallet" }
     ],
     "features": [
-      "Hosted checkout with your colours, font, logo and domain",
+      "Hosted checkout with your colors, font, logo and domain",
       "Invoices, payments and payment links",
       "Signed webhooks: HMAC-SHA512 per payment, and a timestamped HMAC-SHA256 signature",
       "Payouts from hot wallets on the EVM networks, Solana, Tron and TON, with limits and two-factor approval",

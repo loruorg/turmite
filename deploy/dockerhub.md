@@ -3,7 +3,7 @@
 Self-hosted crypto payments. You run the server, the coins go to your own wallets, and no third party holds funds or sees your orders. Free and open source (MIT).
 
 - Bitcoin, Monero, Ethereum, Base, Polygon, BNB Smart Chain, Tron, Solana and TON, with USDT and USDC where the chain has them.
-- A hosted checkout with your logo and colours, invoices, payment links and signed webhooks.
+- A hosted checkout with your logo and colors, invoices, payment links and signed webhooks.
 - Payouts with limits and approvals, team roles, two-factor sign-in and an audit log.
 - A merchant API compatible with the common hosted-gateway API.
 
@@ -36,12 +36,12 @@ The same guide is at https://turmite.com/docs/agents.md. Each server has an MCP 
 ## Tags
 
 - `latest`: the newest stable release.
-- `X.Y.Z`: one release, for example `0.7.2`. Use this in production.
+- `X.Y.Z`: one release, for example `0.7.3`. Use this in production.
 
 Platforms: `linux/amd64` and `linux/arm64`. Each release has an SBOM and a build attestation. To check it:
 
 ```sh
-gh attestation verify oci://index.docker.io/loruorg/turmite:0.7.2 --repo loruorg/turmite
+gh attestation verify oci://index.docker.io/loruorg/turmite:0.7.3 --repo loruorg/turmite
 ```
 
 ## Processes

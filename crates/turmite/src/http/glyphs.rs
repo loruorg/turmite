@@ -1,4 +1,4 @@
-//! Monochrome coin and network marks as inline SVG. They take the text colour.
+//! Monochrome coin and network marks as inline SVG. They take the text color.
 
 const OPEN: &str = r#"<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">"#;
 

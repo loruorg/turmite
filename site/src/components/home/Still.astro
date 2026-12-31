@@ -15,7 +15,7 @@ const bodies = frameBodies(step, makeCells()).map((b) => ({
   shade: b.fee ? SHADE_FEE : SHADE,
 }));
 const half = view.span / 2;
-// A closed body gets a hairline in its own colour, or the browser shows seams between the cells.
+// A closed body gets a hairline in its own color, or the browser shows seams between the cells.
 const solid = view.cell === 1;
 const shift = step === 5 ? view.shift[0] * half : 0;
 ---

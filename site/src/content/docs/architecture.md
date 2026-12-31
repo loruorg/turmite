@@ -98,7 +98,7 @@ Allow these in your firewall if it limits outgoing traffic.
 | `crates/turmite/src/reducer.rs` | Payment status from the deposits |
 | `crates/turmite/src/rates.rs` | Exchange rates: CoinGecko, Coinbase as check and fallback, cached for 60 seconds |
 | `crates/turmite/src/updates.rs` | Update checks |
-| `crates/turmite/src/branding.rs` | Logos, colours, return hosts |
+| `crates/turmite/src/branding.rs` | Logos, colors, return hosts |
 | `crates/turmite/src/mail.rs` | Email over SMTP |
 | `crates/turmite/templates/` | Server-rendered HTML for the dashboard and the checkout |
 | `crates/turmite/assets/` | Static files embedded in the binary, served at `/assets/` |

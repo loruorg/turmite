@@ -1,4 +1,4 @@
-// Docs page behaviour. Every feature here is optional: the page reads and works without it.
+// Docs page behavior. Every feature here is optional: the page reads and works without it.
 
 const COPY = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V4H4v12h4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="2"/></svg>';

@@ -5,7 +5,7 @@ description: The invoice page and the payment page that customers see, the state
 sidebarTitle: Checkout
 ---
 
-Turmite serves the pages that customers use to pay. The pages have your logo and colours. See [Checkout theme](/docs/checkout-theme/).
+Turmite serves the pages that customers use to pay. The pages have your logo and colors. See [Checkout theme](/docs/checkout-theme/).
 
 ## Pages
 
@@ -60,7 +60,7 @@ The customer does not need to reload the page.
 
 The status frame shows a 7 x 7 grid with the Turmite mark, or with one cell in the middle when the theme does not show "Payments by Turmite". The confirmations fill the grid. The number of confirmations comes from the network settings. See [Networks and nodes](/docs/nodes/#confirmations).
 
-Green means paid. Red means failed. The [theme](/docs/checkout-theme/#colours) does not change them.
+Green means paid. Red means failed. The [theme](/docs/checkout-theme/#colors) does not change them.
 
 ## Reduced motion
 
@@ -94,7 +94,7 @@ All these URLs must use `https://` on a mainnet install. A testnet install also 
 
 ## Text and links
 
-The project name in **Settings → General** is the store name on the checkout. For the logo and the colours, see [Checkout theme](/docs/checkout-theme/). The other settings are in **Settings → Checkout**. You need the `project_admin` role.
+The project name in **Settings → General** is the store name on the checkout. For the logo and the colors, see [Checkout theme](/docs/checkout-theme/). The other settings are in **Settings → Checkout**. You need the `project_admin` role.
 
 | Setting | Effect |
 |---|---|

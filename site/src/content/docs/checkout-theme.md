@@ -1,7 +1,7 @@
 ---
 title: Checkout theme
-seoTitle: 'Crypto checkout theme: colours, logo and CSS'
-description: Set the colours, corners, font, background and logo of the payment pages, copy a theme between projects, and add your own CSS.
+seoTitle: 'Crypto checkout theme: colors, logo and CSS'
+description: Set the colors, corners, font, background and logo of the payment pages, copy a theme between projects, and add your own CSS.
 sidebarTitle: Checkout theme
 ---
 
@@ -19,21 +19,21 @@ To try themes without an install, use the [demo on the home page](/#checkout). *
 | Setting | Effect |
 |---|---|
 | **Scheme** | **Auto** follows the customer's system. **Light** and **Dark** show one palette to everyone |
-| **Page**, **Card**, **Text**, **Accent** | The four colours of each palette. See [Colours](#colours) |
+| **Page**, **Card**, **Text**, **Accent** | The four colors of each palette. See [Colors](#colors) |
 | **Corners** | The corner radius of the card, 0 to 28 pixels. The boxes, the fields and the buttons follow it. Below 8 pixels, the coins and the coin buttons are square too |
 | **Font** | **Inter** comes from your server. **System**, **Rounded** and **Serif** use fonts of the customer's device. **Mono** is JetBrains Mono, from your server |
-| **Background** | The page behind the card: **Plain**, **Dots**, **Grid** or **Glow**. Glow uses the accent colour |
+| **Background** | The page behind the card: **Plain**, **Dots**, **Grid** or **Glow**. Glow uses the accent color |
 | **Card** | **Outline**, **Shadow** or **Flat** |
 | **Buttons** | **Match** follows the corners. **Pill** is fully round |
-| **Header** | The logo, the store name and the amount on the left or in the centre |
+| **Header** | The logo, the store name and the amount on the left or in the center |
 | **Logo shape** | **Badge** is a square with your corners. **Circle** is round. **Wide** shows the full image without the store name, for a logo that has the name in it |
 | **Logo size** | 32, 44 or 60 pixels high |
-| **QR code in the accent colour** | Turmite darkens the accent until the code has enough contrast to scan. The ground stays white |
+| **QR code in the accent color** | Turmite darkens the accent until the code has enough contrast to scan. The ground stays white |
 | **Show "Payments by Turmite"** | The line at the foot of the page and the Turmite mark in the status grid. See [A checkout with your brand only](/docs/checkout/#a-checkout-with-your-brand-only) |
 
-## Colours
+## Colors
 
-You set four colours for the light palette and four for the dark palette. Enter a hex value such as `#1d4ed8`, or use the picker. Turmite makes the greys, the lines and the fields from **Card** and **Text**.
+You set four colors for the light palette and four for the dark palette. Enter a hex value such as `#1d4ed8`, or use the picker. Turmite makes the grays, the lines and the fields from **Card** and **Text**.
 
 Turmite keeps the page readable:
 
@@ -41,7 +41,7 @@ Turmite keeps the page readable:
 - The text on a button is black or white, whichever is easier to read on **Accent**.
 - When **Accent** is almost the same as **Card**, buttons, lines and the countdown get a stronger shade of it.
 
-Green for paid and red for failed do not change with the accent. On some cards, Turmite moves them nearer to the text colour so that they stay readable.
+Green for paid and red for failed do not change with the accent. On some cards, Turmite moves them nearer to the text color so that they stay readable.
 
 ## Logo
 
@@ -51,7 +51,7 @@ The logo has its own form on the same tab.
 - Turmite scales the image to fit 512 x 512 pixels and stores it as PNG.
 - With an image URL, Turmite downloads the image once. The customer's browser loads the logo from Turmite, not from your site.
 - The browser tab shows the logo too.
-- Without a logo, the page shows the first letter of the project name on the accent colour.
+- Without a logo, the page shows the first letter of the project name on the accent color.
 
 ## Copy a theme
 

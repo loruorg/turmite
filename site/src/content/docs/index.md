@@ -19,7 +19,7 @@ Turmite is a crypto payment gateway that you run on your own server. Your shop c
 | Connect a shop that you write yourself | [First payment](/docs/first-payment/) |
 | Give the setup to a coding agent | [Set up with a coding agent](/docs/agents/) |
 | Connect WooCommerce | [WooCommerce](/docs/woocommerce/) |
-| Give the checkout your colours and logo | [Checkout theme](/docs/checkout-theme/) |
+| Give the checkout your colors and logo | [Checkout theme](/docs/checkout-theme/) |
 | Move from a hosted gateway | [Migrate](/docs/migrate/) |
 | Know what happens if the server is hacked | [Security model](/docs/security-model/) |
 | Fix a problem | [Troubleshooting](/docs/troubleshooting/) |

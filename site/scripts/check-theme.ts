@@ -1,4 +1,4 @@
-// The demo and the server must make the same colours from a palette. The server's tests write the file.
+// The demo and the server must make the same colors from a palette. The server's tests write the file.
 import { readFileSync } from 'node:fs';
 import { tokens, type Palette } from '../src/lib/theme.ts';
 
@@ -14,4 +14,4 @@ for (const { palette, tokens: want } of rows) {
   }
 }
 if (failed) process.exit(1);
-console.log(`Theme colours: ${rows.length} palettes match the server.`);
+console.log(`Theme colors: ${rows.length} palettes match the server.`);

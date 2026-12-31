@@ -115,7 +115,7 @@ export const useCases: UseCase[] = [
       },
       {
         h: 'Your name on the page',
-        p: ['The payment page has your logo, colours and support contacts, and it can run on your own domain. It works with JavaScript off, so it also opens in strict company browsers.'],
+        p: ['The payment page has your logo, colors and support contacts, and it can run on your own domain. It works with JavaScript off, so it also opens in strict company browsers.'],
       },
     ],
     limits: ['Turmite makes the payment page. It does not make a tax invoice as PDF. The invoice generator in our tools does.', 'It sends no mail to your client. You send the link.', 'It does not convert to a bank account.'],
@@ -195,7 +195,7 @@ export const useCases: UseCase[] = [
       items: [
         'Select New project in the dashboard and enter the name of the shop.',
         'Set the wallets of this shop. The coins of one shop never go to the wallet of another.',
-        'Set the logo and the colours, and give the shop its checkout domain, for example pay.shop-two.com.',
+        'Set the logo and the colors, and give the shop its checkout domain, for example pay.shop-two.com.',
         'Create an API key for the shop and add its people to the team.',
       ],
     },

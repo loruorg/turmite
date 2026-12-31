@@ -1,5 +1,5 @@
-//! The checkout theme of a project: colours, shape, type, background and logo. The project picks a few values.
-//! This module derives every other shade and keeps text readable. `site/src/lib/theme.ts` has the same colour
+//! The checkout theme of a project: colors, shape, type, background and logo. The project picks a few values.
+//! This module derives every other shade and keeps text readable. `site/src/lib/theme.ts` has the same color
 //! rules for the demo on the website, and `tests/fixtures/palettes.json` keeps both equal.
 
 use serde::{Deserialize, Serialize};
@@ -50,7 +50,7 @@ impl Color {
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
     }
 
-    /// This colour with `t` (0 to 1) of `other` in it.
+    /// This color with `t` (0 to 1) of `other` in it.
     fn mix(self, other: Color, t: f64) -> Color {
         let c = |i: usize| (f64::from(self.0[i]) + (f64::from(other.0[i]) - f64::from(self.0[i])) * t).round() as u8;
         Color([c(0), c(1), c(2)])
@@ -81,14 +81,14 @@ impl From<Color> for String {
 impl TryFrom<String> for Color {
     type Error = String;
     fn try_from(s: String) -> std::result::Result<Self, String> {
-        Color::parse(&s).ok_or_else(|| format!("`{s}` is not a colour like #1d4ed8"))
+        Color::parse(&s).ok_or_else(|| format!("`{s}` is not a color like #1d4ed8"))
     }
 }
 
 const BLACK: Color = Color::new(0x0a, 0x0a, 0x0a);
 const WHITE: Color = Color::new(0xff, 0xff, 0xff);
 
-/// The colours that a project picks for one scheme.
+/// The colors that a project picks for one scheme.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Palette {
@@ -107,7 +107,7 @@ impl Palette {
         accent: Color::new(0xf4, 0xf4, 0xf4),
     };
 
-    /// Every colour token of checkout.css for this palette.
+    /// Every color token of checkout.css for this palette.
     pub fn tokens(&self) -> Vec<(&'static str, Color)> {
         let Palette { page, card, text, .. } = *self;
         let shade = |t: f64| card.mix(text, t);
@@ -196,7 +196,7 @@ pub struct Theme {
     pub logo: Logo,
     pub logo_size: LogoSize,
     pub align: Align,
-    /// QR code in the accent colour, darkened until a camera reads it well.
+    /// QR code in the accent color, darkened until a camera reads it well.
     pub qr_accent: bool,
     /// The line "Payments by Turmite".
     pub credit: bool,
@@ -274,7 +274,7 @@ impl Theme {
         Ok(())
     }
 
-    /// The colour schemes of the page, for its `color-scheme` meta element.
+    /// The color schemes of the page, for its `color-scheme` meta element.
     pub fn schemes(&self) -> &'static str {
         let name = |p: &Palette| if p.card.is_dark() { "dark" } else { "light" };
         match self.mode {
@@ -298,7 +298,7 @@ impl Theme {
         )
     }
 
-    /// Custom properties for checkout.css. Empty for the default colours and shape, which that file has.
+    /// Custom properties for checkout.css. Empty for the default colors and shape, which that file has.
     pub fn css(&self) -> String {
         let d = Theme::default();
         let mut out = String::new();
@@ -358,7 +358,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn colours() {
+    fn colors() {
         assert_eq!(Color::parse("#ABC").unwrap().to_string(), "#aabbcc");
         assert_eq!(Color::parse("12ab34").unwrap().to_string(), "#12ab34");
         for bad in ["#12ab3", "red", "", "#12ab34ff", "#12 b34"] {
@@ -376,7 +376,7 @@ mod tests {
         assert_eq!(Theme::from_json(&d.to_json()).unwrap(), d);
         assert_eq!(Theme::from_json("{}").unwrap(), d, "every field has a default");
         assert!(Theme::from_json(r##"{"radius": 40}"##).is_err());
-        assert!(Theme::from_json(r##"{"colour": "#fff"}"##).unwrap_err().to_string().contains("colour"));
+        assert!(Theme::from_json(r##"{"color": "#fff"}"##).unwrap_err().to_string().contains("color"));
         assert!(Theme::from_json(r##"{"light": {"page":"#fff","card":"#fff","text":"#ccc","accent":"#000"}}"##).is_err());
     }
 
@@ -408,7 +408,7 @@ mod tests {
     }
 
     #[test]
-    fn derived_colours_stay_readable_for_random_palettes() {
+    fn derived_colors_stay_readable_for_random_palettes() {
         let mut seed = 7u32;
         let mut next = || {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -426,7 +426,7 @@ mod tests {
     }
 
     #[test]
-    fn the_website_has_the_same_colour_rules() {
+    fn the_website_has_the_same_color_rules() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/palettes.json");
         let mut palettes: Vec<Palette> = presets().iter().flat_map(|p| [p.theme.light, p.theme.dark]).collect();
         let c = |s| Color::parse(s).unwrap();

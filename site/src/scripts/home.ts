@@ -1,4 +1,4 @@
-// Home page behaviour. The page reads and works without it.
+// Home page behavior. The page reads and works without it.
 import { startAnt } from './ant2d';
 import { startCheckout } from './checkout-demo';
 import { whenVisible } from './visible';
@@ -44,10 +44,10 @@ if (story && box && canvas && !reduce) {
     story.classList.add('no-stage');
   } else {
     story.classList.add('is-live');
-    let centres: number[] = [];
+    let centers: number[] = [];
     const wide = matchMedia('(min-width: 861px)');
     const measure = () => {
-      centres = steps.map((s) => {
+      centers = steps.map((s) => {
         const r = s.getBoundingClientRect();
         // On a phone the text under the stage counts, on a wide screen the middle of the step.
         return r.top + scrollY + (wide.matches ? r.height / 2 : s.firstElementChild!.clientHeight / 2 + parseFloat(getComputedStyle(s).paddingTop));
@@ -56,9 +56,9 @@ if (story && box && canvas && !reduce) {
     const seek = () => {
       const y = scrollY + innerHeight * (wide.matches ? 0.5 : 0.72);
       let i = 0;
-      while (i < centres.length - 1 && y > centres[i + 1]) i++;
-      const next = centres[i + 1];
-      const f = next === undefined ? 0 : clamp((y - centres[i]) / (next - centres[i]), 0, 1);
+      while (i < centers.length - 1 && y > centers[i + 1]) i++;
+      const next = centers[i + 1];
+      const f = next === undefined ? 0 : clamp((y - centers[i]) / (next - centers[i]), 0, 1);
       // Each picture holds while its text is in the middle.
       const hold = 0.18;
       const g = clamp((f - hold) / (1 - 2 * hold), 0, 1);

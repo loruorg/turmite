@@ -67,8 +67,8 @@ export interface View {
   tilt: number;
   /** World units that fit in the smaller side of the stage. */
   span: number;
-  /** Height of the point in the centre of the stage. */
-  centre: number;
+  /** Height of the point in the center of the stage. */
+  center: number;
   /** Shift of the picture on the stage, in stage halves: right and up are positive. */
   shift: [number, number];
   /** Edge length of a cell. 1 closes the gaps. */
@@ -78,12 +78,12 @@ export interface View {
 const deg = Math.PI / 180;
 /** One view per step of the story: hero, checkout, confirmations, webhook, wallet, fee. */
 export const VIEWS: View[] = [
-  { azimuth: 45 * deg, tilt: 56 * deg, span: 45, centre: 0, shift: [0.02, 0], cell: 0.88 },
-  { azimuth: 0, tilt: 0, span: 43, centre: 0, shift: [0, 0], cell: 0.96 },
-  { azimuth: 33 * deg, tilt: 60 * deg, span: 43, centre: 2, shift: [0, 0], cell: 0.9 },
-  { azimuth: 33 * deg, tilt: 60 * deg, span: 43, centre: 2, shift: [0, 0.34], cell: 0.9 },
-  { azimuth: 45 * deg, tilt: 60 * deg, span: 19, centre: 4, shift: [0, 0], cell: 1 },
-  { azimuth: 45 * deg, tilt: 60 * deg, span: 25, centre: 4, shift: [-0.2, 0], cell: 0.92 },
+  { azimuth: 45 * deg, tilt: 56 * deg, span: 45, center: 0, shift: [0.02, 0], cell: 0.88 },
+  { azimuth: 0, tilt: 0, span: 43, center: 0, shift: [0, 0], cell: 0.96 },
+  { azimuth: 33 * deg, tilt: 60 * deg, span: 43, center: 2, shift: [0, 0], cell: 0.9 },
+  { azimuth: 33 * deg, tilt: 60 * deg, span: 43, center: 2, shift: [0, 0.34], cell: 0.9 },
+  { azimuth: 45 * deg, tilt: 60 * deg, span: 19, center: 4, shift: [0, 0], cell: 1 },
+  { azimuth: 45 * deg, tilt: 60 * deg, span: 25, center: 4, shift: [-0.2, 0], cell: 0.92 },
 ];
 
 export const SHADE = { top: '#0a0a0a', x: '#3d3d3d', z: '#6b6b6b' };
@@ -125,12 +125,12 @@ export function faces(cells: Vec3[], view: View): Faces {
   return out;
 }
 
-/** SVG matrix from ground units to screen units (y down), with the view's centre at 0,0. */
+/** SVG matrix from ground units to screen units (y down), with the view's center at 0,0. */
 export function groundMatrix(view: View): string {
   const c = Math.cos(view.azimuth);
   const s = Math.sin(view.azimuth);
   const k = Math.cos(view.tilt);
-  const m = [c, k * s, -s, k * c, 0, view.centre * Math.sin(view.tilt)];
+  const m = [c, k * s, -s, k * c, 0, view.center * Math.sin(view.tilt)];
   return `matrix(${m.map((n) => +n.toFixed(4)).join(' ')})`;
 }
 

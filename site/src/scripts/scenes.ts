@@ -6,18 +6,18 @@ const VERT = `#version 300 es
 precision highp float;
 in vec3 corner;
 in vec3 normal;
-in vec4 place;  // centre x, base y, centre z, tone
+in vec4 place;  // center x, base y, center z, tone
 in vec3 size;
 uniform vec3 right;
 uniform vec3 up;
 uniform vec3 toCamera;
-uniform vec3 centre;
+uniform vec3 center;
 uniform vec2 scale;
 uniform vec3 ink;
 uniform vec3 pale;
 flat out float shade;
 void main() {
-  vec3 w = place.xyz + vec3(corner.x, corner.y + 0.5, corner.z) * size - centre;
+  vec3 w = place.xyz + vec3(corner.x, corner.y + 0.5, corner.z) * size - center;
   gl_Position = vec4(dot(w, right) * scale.x, dot(w, up) * scale.y, -dot(w, toCamera) * 0.01, 1.0);
   int face = normal.y > 0.5 ? 0 : normal.x > 0.5 ? 1 : 2;
   shade = mix(ink[face], pale[face], place.w);
@@ -48,7 +48,7 @@ export function playScene(figure: HTMLElement): (on: boolean) => void {
   set('right', AXES.right);
   set('up', AXES.up);
   set('toCamera', AXES.toCamera);
-  set('centre', scene.centre);
+  set('center', scene.center);
   set('ink', INK);
   set('pale', PALE);
   gl.uniform2f(gl.getUniformLocation(program, 'scale'), 2 / scene.span, (2 * ASPECT) / scene.span);

@@ -338,7 +338,7 @@ async fn a_project_has_its_own_theme() {
     assert!(sheet(&page(&t, &pay).await.1) == old);
 
     // JSON import, and custom CSS after the theme.
-    let r = dash_post(&t, &cookie, &format!("{base}/json"), &[("json", "{\"colour\": 1}")]).await;
+    let r = dash_post(&t, &cookie, &format!("{base}/json"), &[("json", "{\"color\": 1}")]).await;
     assert!(flash(&r).starts_with("error"));
     let r = dash_post(&t, &cookie, &format!("{base}/json"), &[("json", "{\"mode\": \"light\", \"radius\": 0}")]).await;
     assert!(flash(&r).starts_with("ok"), "{}", flash(&r));

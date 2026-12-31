@@ -1,4 +1,4 @@
-// The checkout theme on the website: the same colour rules as crates/turmite/src/theme.rs.
+// The checkout theme on the website: the same color rules as crates/turmite/src/theme.rs.
 // scripts/check-theme.ts compares both.
 import presetFile from '../../../crates/turmite/assets/themes.json' with { type: 'json' };
 
@@ -66,7 +66,7 @@ function until(c: Rgb, goal: Rgb, ground: Rgb, min: number) {
 
 const isDark = (c: Rgb) => luminance(c) < 0.18;
 
-/** Every colour of the checkout style sheet for a palette. */
+/** Every color of the checkout style sheet for a palette. */
 export function tokens(p: Palette): Record<string, string> {
   const [page, card, text] = [rgb(p.page), rgb(p.card), rgb(p.text)];
   const shade = (t: number) => mix(card, text, t);

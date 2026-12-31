@@ -96,7 +96,7 @@ pub trait PayoutChain: Send + Sync {
     fn bump_after_secs(&self) -> Option<i64> {
         None
     }
-    /// Session lock key that serialises signing and broadcasting per wallet, with the SQL to take it inside
+    /// Session lock key that serializes signing and broadcasting per wallet, with the SQL to take it inside
     /// the signing transaction too.
     fn lock_key(&self, _chain: &str, _address: &str) -> Option<String> {
         None

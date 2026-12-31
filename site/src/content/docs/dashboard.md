@@ -37,7 +37,7 @@ The **Project** menu at the top of the sidebar switches between projects. Admins
 | Payouts | Tabs **Payouts**, **New payout**, **Address book** and **Limits**. See [Payouts](/docs/payouts/) |
 | API keys | Create and revoke keys for the merchant API |
 | Webhooks | Endpoints with **Send test** and **Delete**, and deliveries with **Retry**. See [Webhooks](/docs/webhooks/) |
-| Settings | Tabs **General** (name, payment and invoice windows, IPN signature header, IPN secret), **Theme** (colours, corners, font, logo, custom CSS), **Checkout** (message, support contacts, return URL and hosts), **Exchange** (Trocador) and **Domain** (checkout domain) |
+| Settings | Tabs **General** (name, payment and invoice windows, IPN signature header, IPN secret), **Theme** (colors, corners, font, logo, custom CSS), **Checkout** (message, support contacts, return URL and hosts), **Exchange** (Trocador) and **Domain** (checkout domain) |
 | Team | Project members and their roles |
 
 Global admins also see a **Server** section in the sidebar:

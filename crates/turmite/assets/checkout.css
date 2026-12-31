@@ -344,7 +344,7 @@ code.sel::selection,code.sel ::selection{background:var(--accent);color:var(--ac
 .fresh .prog>span{animation:roll .5s .25s var(--out) both}
 @keyframes roll{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
 
-/* paid: the colour spreads from the seal over the box */
+/* paid: the color spreads from the seal over the box */
 .st-paid.fresh{animation:none}
 .st-paid.fresh::before{content:"";position:absolute;left:46px;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:var(--ok);opacity:0;animation:wash .9s .5s var(--out) both;pointer-events:none}
 @keyframes wash{0%{transform:scale(.5);opacity:0}10%{opacity:.3}to{transform:scale(38);opacity:0}}

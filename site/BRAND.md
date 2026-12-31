@@ -32,11 +32,11 @@ The binary embeds a copy of `logo.svg` in `crates/turmite/assets/`.
 - Keep clear space of one cell (4 units, about 30 % of the mark width) on each side.
 - Smallest size: 16 px for the mark, 80 px wide for the wordmark.
 
-## Colour
+## Color
 
-- Black `#000` on white `#fff`, or white on black. No other colours, gradients, outlines or shadows.
-- In SVG, use `currentColor` so the mark takes the text colour.
-- The checkout uses green `#0b7a36` for paid and red `#c42b1c` for failed. These are status colours, not brand colours.
+- Black `#000` on white `#fff`, or white on black. No other colors, gradients, outlines or shadows.
+- In SVG, use `currentColor` so the mark takes the text color.
+- The checkout uses green `#0b7a36` for paid and red `#c42b1c` for failed. These are status colors, not brand colors.
 
 ## Type
 
@@ -45,6 +45,6 @@ The binary embeds a copy of `logo.svg` in `crates/turmite/assets/`.
 
 ## Do not
 
-- Do not rotate, skew or recolour the mark.
+- Do not rotate, skew or recolor the mark.
 - Do not change the cell gaps or round the square cells.
 - Do not set the wordmark in another typeface.

@@ -581,7 +581,7 @@ impl Grid {
     /// `filled` cells (not counting the middle) fill outward; those after `old_filled` are new and animate in.
     fn cells(self, filled: usize, old_filled: usize) -> Vec<Cell> {
         let mut order: Vec<(i32, i32)> = (0..GRID * GRID).map(|i| (i % GRID, i / GRID)).filter(|c| !self.0.contains(c)).collect();
-        // Ring by ring from the centre, clockwise from the top.
+        // Ring by ring from the center, clockwise from the top.
         order.sort_by(|a, b| {
             let key = |&(x, y): &(i32, i32)| {
                 let (dx, dy) = (f64::from(x - 3), f64::from(y - 3));
@@ -1320,7 +1320,7 @@ mod tests {
             let cells = Grid::new(credit).cells(8, 3);
             assert_eq!(cells.len(), 49);
             assert_eq!(cells.iter().filter(|c| c.class == "t").count(), middle);
-            assert_eq!(cells[24].class, "t", "the centre is always on");
+            assert_eq!(cells[24].class, "t", "the center is always on");
             let all = Grid::new(credit);
             assert_eq!(all.cells_for(1.0), 49 - middle);
             assert_eq!(all.cells(all.free(), 0).iter().filter(|c| c.class == "f n").count(), all.free());

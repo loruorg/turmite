@@ -22,7 +22,7 @@ uniform vec3 right;
 uniform vec3 up;
 uniform vec3 toCamera;
 uniform vec4 frame;    // scale x, y, shift x, y
-uniform float centre;
+uniform float center;
 flat out vec3 shade;
 uniform vec3 shades[6];
 
@@ -52,7 +52,7 @@ void main() {
   p.y += (1.0 - t1) * pointer.z * 3.2 * exp(-d * d / 26.0);
 
   vec3 w = p + vec3(corner.x, corner.y + 0.5, corner.z) * cell;
-  w.y -= centre;
+  w.y -= center;
   gl_Position = vec4(dot(w, right) * frame.x + frame.z, dot(w, up) * frame.y + frame.w, -dot(w, toCamera) * 0.008, 1.0);
 
   int face = normal.y > 0.5 ? 0 : normal.x > 0.5 ? 1 : 2;
@@ -106,7 +106,7 @@ export function createStage(canvas: HTMLCanvasElement, onFrame: (position: numbe
   const u = (name: string) => gl.getUniformLocation(program, name);
   const at = {
     build: u('build'), close: u('close'), taken: u('taken'), ripple: u('ripple'), time: u('time'), pointer: u('pointer'),
-    cell: u('cell'), right: u('right'), up: u('up'), toCamera: u('toCamera'), frame: u('frame'), centre: u('centre'),
+    cell: u('cell'), right: u('right'), up: u('up'), toCamera: u('toCamera'), frame: u('frame'), center: u('center'),
   };
   gl.uniform3fv(u('shades'), [SHADE.top, SHADE.x, SHADE.z, SHADE_FEE.top, SHADE_FEE.x, SHADE_FEE.z].flatMap(rgb));
   gl.enable(gl.DEPTH_TEST);
@@ -136,7 +136,7 @@ export function createStage(canvas: HTMLCanvasElement, onFrame: (position: numbe
       azimuth: lerp(a.azimuth, b.azimuth, f),
       tilt: lerp(a.tilt, b.tilt, f),
       span: a.span * Math.pow(b.span / a.span, f),
-      centre: lerp(a.centre, b.centre, f),
+      center: lerp(a.center, b.center, f),
       shift: [lerp(a.shift[0], b.shift[0], f), lerp(a.shift[1], b.shift[1], f)],
       cell: lerp(a.cell, b.cell, f * f * f),
     };
@@ -162,7 +162,7 @@ export function createStage(canvas: HTMLCanvasElement, onFrame: (position: numbe
     // On a low stage the webhook text needs more room below the blocks.
     const lift = height < 500 ? view.shift[1] * 0.55 : 0;
     gl.uniform4f(at.frame, unit / width, unit / height, view.shift[0], view.shift[1] + lift);
-    gl.uniform1f(at.centre, view.centre);
+    gl.uniform1f(at.center, view.center);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, CUBE_VERTICES, COUNT);
     onFrame(position);
