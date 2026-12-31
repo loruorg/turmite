@@ -298,7 +298,10 @@ button.link:hover{color:var(--fg);text-decoration:underline}
 .form-end{position:sticky;bottom:0;margin:4px -22px -20px;padding:14px 22px;background:var(--bg);border-radius:0 0 var(--r) var(--r);box-shadow:0 -1px 0 var(--line)}
 @media (max-width:480px){
   .seg span{padding:5px 8px}
-  .swatches td{width:84px;padding-right:8px}
+  .swatches{table-layout:fixed}
+  .swatches th{white-space:normal}
+  .swatches thead th:not(:first-child){width:88px}
+  .swatches td{padding-right:8px}
   .swatch{flex-direction:column;align-items:stretch;gap:5px}
   .swatch input[type=color]{width:100%}
   .swatch input.mono{padding-inline:7px}
@@ -313,7 +316,6 @@ input[type=range]{flex:1;max-width:300px;padding:0;border:0;accent-color:var(--i
 .preset-art i+i{width:60%;opacity:.4}
 .preset-art b{height:14px;margin-top:4px}
 .row-tight{align-items:center;gap:14px}
-fieldset{min-width:0}
 .logo-row{display:flex;gap:16px;align-items:center;min-width:0}
 .logo-row .field{flex:1;min-width:0}
 .logo-row input{width:100%;min-width:0}
