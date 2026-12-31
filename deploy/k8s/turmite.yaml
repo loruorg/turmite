@@ -1,6 +1,6 @@
 # Turmite on Kubernetes: PostgreSQL, the API and the worker.
 #
-#   docker run --rm -it -v "$PWD:/data" --user "$(id -u):$(id -g)" loruorg/turmite:0.8.1 \
+#   docker run --rm -it -v "$PWD:/data" --user "$(id -u):$(id -g)" loruorg/turmite:0.8.2 \
 #     init --site-url https://pay.example.com
 #   kubectl create namespace turmite
 #   kubectl -n turmite create secret generic turmite-env --from-env-file=.env
@@ -89,7 +89,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: api
-          image: loruorg/turmite:0.8.1
+          image: loruorg/turmite:0.8.2
           args: ["serve", "--role", "api"]
           envFrom:
             - secretRef: { name: turmite-env }
@@ -135,7 +135,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: worker
-          image: loruorg/turmite:0.8.1
+          image: loruorg/turmite:0.8.2
           args: ["serve", "--role", "worker"]
           envFrom:
             - secretRef: { name: turmite-env }
