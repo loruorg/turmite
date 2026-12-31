@@ -76,7 +76,7 @@
         "It has Lightning. Turmite does not.",
         "Its install includes a Bitcoin node. Turmite connects to a Bitcoin Core node that you supply.",
         "It has a point-of-sale app, crowdfunding pages, payment requests and pull payments. Turmite has invoices and payment links.",
-        "It has plugins for many shop systems. Turmite has one, for WooCommerce.",
+        "It has plugins for Shopify, Wix and other systems for which Turmite has none.",
         "The project started in 2017 and publishes case studies. Namecheap reports 1.1 million transactions through it."
       ],
       "sources": [
@@ -159,7 +159,7 @@
         "It has Lightning, Litecoin, Dogecoin and XRP. Turmite has none of the four.",
         "It can pay out Bitcoin and Monero. Turmite cannot.",
         "Its company sells setup and support for USD 2,000 a year. Turmite has no paid support.",
-        "It has modules for WHMCS, OpenCart and PrestaShop."
+        "It has a module for WHMCS. Turmite has none."
       ],
       "sources": [
         { "url": "https://github.com/vsys-host/shkeeper.io", "checked": "2026-12-27" },
@@ -339,7 +339,7 @@
         "It takes more than 350 coins. Turmite takes the coins of nine networks, and others only through a Trocador swap.",
         "It converts coins automatically, also to fiat money. Turmite does not convert.",
         "It has subscriptions, donation tools and a point of sale. Turmite has none of the three.",
-        "It has ready-made plugins for more shop systems.",
+        "It has plugins for WHMCS, Shopify, Ecwid and Zen Cart. Turmite has none for these.",
         "You run no server and no node, and it has support 24 hours a day."
       ],
       "sources": [
@@ -377,7 +377,7 @@
         "It pays to your bank account on the next business day. Turmite pays only to crypto addresses.",
         "You never hold crypto, so its price cannot change your income.",
         "It is a licensed payment company and does the compliance checks. With Turmite, they are your work.",
-        "It has an in-store point of sale, and plugins for Shopify, Magento 2, WHMCS and BigCommerce.",
+        "It has an in-store point of sale, and plugins for Shopify, WHMCS and BigCommerce. Turmite has none of these.",
         "It has been in business since 2011. Turmite had its first release in October 2026."
       ],
       "sources": [
@@ -428,17 +428,17 @@
   "pages": {
     "/research/evm-deposit-gas/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/vs/payram/": { "published": "2026-12-30", "updated": "2026-12-30" },
-    "/vs/moneropay/": { "published": "2026-12-30", "updated": "2026-12-30" },
-    "/vs/nowpayments/": { "published": "2026-12-30", "updated": "2026-12-30" },
-    "/vs/bitpay/": { "published": "2026-12-30", "updated": "2026-12-30" },
-    "/vs/coingate/": { "published": "2026-12-30", "updated": "2026-12-30" },
-    "/alternatives/nowpayments/": { "published": "2026-12-30", "updated": "2026-12-30" },
+    "/vs/moneropay/": { "published": "2026-12-30", "updated": "2027-01-01" },
+    "/vs/nowpayments/": { "published": "2026-12-30", "updated": "2027-01-01" },
+    "/vs/bitpay/": { "published": "2026-12-30", "updated": "2027-01-01" },
+    "/vs/coingate/": { "published": "2026-12-30", "updated": "2027-01-01" },
+    "/alternatives/nowpayments/": { "published": "2026-12-30", "updated": "2027-01-01" },
     "/alternatives/bitpay/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/glossary/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/use-cases/": { "published": "2026-12-30", "updated": "2026-12-30" },
-    "/use-cases/digital-products/": { "published": "2026-12-30", "updated": "2026-12-30" },
+    "/use-cases/digital-products/": { "published": "2026-12-30", "updated": "2027-01-01" },
     "/use-cases/invoices/": { "published": "2026-12-30", "updated": "2026-12-30" },
-    "/use-cases/hosting-companies/": { "published": "2026-12-30", "updated": "2026-12-30" },
+    "/use-cases/hosting-companies/": { "published": "2026-12-30", "updated": "2027-01-01" },
     "/use-cases/multiple-shops/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/use-cases/marketplace-payouts/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/tools/": { "published": "2026-12-30", "updated": "2026-12-30" },
@@ -449,12 +449,12 @@
     "/pricing/": { "published": "2026-12-30", "updated": "2026-12-30" },
     "/integrations/": { "published": "2026-12-30", "updated": "2027-01-01" },
     "/about/": { "published": "2026-12-27", "updated": "2026-12-27" },
-    "/best-self-hosted-crypto-payment-gateway/": { "published": "2026-12-27", "updated": "2026-12-30" },
-    "/vs/btcpay-server/": { "published": "2026-12-27", "updated": "2026-12-27" },
+    "/best-self-hosted-crypto-payment-gateway/": { "published": "2026-12-27", "updated": "2027-01-01" },
+    "/vs/btcpay-server/": { "published": "2026-12-27", "updated": "2027-01-01" },
     "/vs/bitcart/": { "published": "2026-12-27", "updated": "2026-12-27" },
-    "/vs/shkeeper/": { "published": "2026-12-27", "updated": "2026-12-27" },
-    "/vs/coinpayments/": { "published": "2026-12-27", "updated": "2026-12-27" },
-    "/vs/cryptomus/": { "published": "2026-12-27", "updated": "2026-12-27" },
+    "/vs/shkeeper/": { "published": "2026-12-27", "updated": "2027-01-01" },
+    "/vs/coinpayments/": { "published": "2026-12-27", "updated": "2027-01-01" },
+    "/vs/cryptomus/": { "published": "2026-12-27", "updated": "2027-01-01" },
     "/alternatives/btcpay-server/": { "published": "2026-12-27", "updated": "2026-12-30" },
     "/alternatives/bitcart/": { "published": "2026-12-27", "updated": "2026-12-27" },
     "/alternatives/shkeeper/": { "published": "2026-12-27", "updated": "2026-12-27" },
