@@ -128,5 +128,5 @@ To cancel a paid order, do steps 1 and 2 first. Medusa then records the refund w
 
 ## Next
 
-- [Checkout theme](/docs/checkout-theme/): add your logo and colours.
+- [Checkout theme](/docs/checkout-theme/): add your logo and colors.
 - [Go-live checklist](/docs/go-live/)

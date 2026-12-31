@@ -105,7 +105,7 @@ The table has the default statuses.
 | `refunded` | refunded, if this payment paid the order or the order is on hold | Refunded, if this payment paid the order or the order is on hold |
 | `failed` | cancelled. Turmite does not set this status now | Cancelled. Turmite does not set this status now |
 
-A payment can finish after the order was cancelled. See [Late payments](/docs/statuses/#late-payments). The order then becomes paid.
+A payment can finish after the order was canceled. See [Late payments](/docs/statuses/#late-payments). The order then becomes paid.
 
 ## Test the plugins
 
@@ -131,5 +131,5 @@ On mainnet, the IPN URL must be a public `https` URL. Turmite does not follow re
 
 ## Next
 
-- [Checkout theme](/docs/checkout-theme/): add your logo and colours.
+- [Checkout theme](/docs/checkout-theme/): add your logo and colors.
 - [Go-live checklist](/docs/go-live/)

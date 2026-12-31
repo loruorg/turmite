@@ -127,5 +127,5 @@ The plugin writes its log to `var/log/TurmitePayment-<date>.log`. The log contai
 
 ## Next
 
-- [Checkout theme](/docs/checkout-theme/): add your logo and colours.
+- [Checkout theme](/docs/checkout-theme/): add your logo and colors.
 - [Go-live checklist](/docs/go-live/)

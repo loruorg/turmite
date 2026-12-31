@@ -140,5 +140,5 @@ The module writes its log to `var/log/turmite.log`. The log contains no secrets.
 
 ## Next
 
-- [Checkout theme](/docs/checkout-theme/): add your logo and colours.
+- [Checkout theme](/docs/checkout-theme/): add your logo and colors.
 - [Go-live checklist](/docs/go-live/)
