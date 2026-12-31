@@ -25,6 +25,10 @@ pub const MARKUPS: [&str; 4] = ["0", "1", "1.65", "3"];
 pub const KYC_RATINGS: [&str; 4] = ["A", "B", "C", "D"];
 /// Swap statuses that can still change.
 pub const OPEN_STATUSES: [&str; 4] = ["new", "waiting", "confirming", "sending"];
+/// Trocador asks for at most one status request per swap every two minutes: its webhook reports the changes.
+const POLL_SECS: i64 = 120;
+/// The simulated exchange sends no webhook.
+const DEMO_POLL_SECS: i64 = 20;
 
 /// Exchange ticker and network candidates for each payment ticker. The first one the
 /// exchange lists wins.
@@ -358,7 +362,8 @@ async fn demo_deliver(app: &App, t: &TradeRow) -> Result<()> {
 
 /// One pass: refresh open swaps, then the coin list when it is a day old.
 pub async fn poll(app: &App) {
-    match app.store.due_trades(20, 50).await {
+    let min_age = if app.demo { DEMO_POLL_SECS } else { POLL_SECS };
+    match app.store.due_trades(min_age, 50).await {
         Ok(trades) => {
             for t in trades {
                 if let Err(e) = refresh_trade(app, &t).await {

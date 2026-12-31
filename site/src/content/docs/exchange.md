@@ -68,7 +68,7 @@ The `api` process sends the requests at checkout. All requests go to `https://ap
 
 `payment=True` asks for a fixed amount out. The exchange must deliver `amount_to` to the deposit address. If the customer already paid part of the amount, `amount_to` is the rest.
 
-The worker reads the status of each open swap with `trade`. It runs every 10 seconds and reads each swap at most every 20 seconds, for up to 3 days. A call from Trocador to the webhook URL makes Turmite read the status at once. Turmite does not trust the body of that call.
+The worker reads the status of each open swap with `trade`. It runs every 10 seconds and reads each swap at most every 2 minutes, for up to 3 days. A call from Trocador to the webhook URL makes Turmite read the status at once. Turmite does not trust the body of that call.
 
 The worker also downloads Trocador's coin list once a day. After a failed download, it waits one hour.
 

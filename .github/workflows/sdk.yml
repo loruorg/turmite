@@ -8,7 +8,10 @@ on:
     paths: [sdk/typescript/**, .github/workflows/sdk.yml]
   workflow_dispatch:
 
-concurrency: sdk
+concurrency:
+  # Each run waits for its turn. A newer push cancels no run on main.
+  group: sdk
+  queue: max
 
 permissions:
   contents: read
