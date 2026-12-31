@@ -16,7 +16,7 @@ The exchange option is off by default. You turn it on per project, and it needs 
 1. On the invoice page, the customer clicks **Pay with another coin**. Turmite creates a payment in one of the project's coins. The payment page has the same link. It keeps the payment's coin.
 2. The customer selects a coin from the list, or searches for it. Popular coins come first. The list shows 36 coins, and a search finds the others.
 3. The customer can enter a **Refund address** for that coin. For a coin that uses a memo, the refund address is required, and the customer can also enter a **Refund memo**.
-4. The customer clicks **Get the deposit address**.
+4. The page says that you keep the customer's IP address, browser and language. The customer clicks **Get the deposit address**.
 5. The swap page shows the exact amount, the exchange's deposit address, its QR code and the memo if the coin needs one. It also shows the exchange, its KYC rating, the rate and the **Swap ID**.
 6. The customer sends the coin to that address before the time on the page.
 7. The status frame shows the swap in four steps. When the payment coin arrives, it shows the normal confirmation progress.
@@ -61,7 +61,7 @@ The `api` process sends the requests at checkout. All requests go to `https://ap
 
 1. Turmite asks Trocador for a quote with `new_rate`. The request has the customer's coin as `ticker_from` and `network_from`, the payment coin as `ticker_to` and `network_to`, and `amount_to` set to the amount that is still due. It also has `payment=True`, `min_kycrating` and `markup`.
 2. Turmite creates the swap with `new_trade`. The request has the quote ID, `fixed=True`, `payment=True`, `address` set to the payment's own deposit address, and the refund address if the customer gave one. It also has a webhook URL on your server: on the project's checkout domain when it has one, else on the site URL.
-3. Trocador returns the exchange's deposit address (`address_provider`), its memo (`address_provider_memo`) and the amount to send (`amount_from`). Turmite refuses the swap when `amount_from` is less than the minimum or more than the maximum of the customer's coin in the coin list. The checkout shows the deposit address, the memo and the amount.
+3. Trocador returns the exchange's deposit address (`address_provider`), its memo (`address_provider_memo`) and the amount to send (`amount_from`). Turmite refuses the swap when `amount_from` is less than the minimum or more than the maximum of the customer's coin in the coin list. Turmite then reads the status of the swap with `trade`, because only that answer says when the quote ends. The checkout shows the deposit address, the memo, the amount and the end of the quote.
 4. The exchange sends the payment coin to the deposit address.
 5. The worker sees the transfer and counts the confirmations, as for a direct payment.
 6. The payment becomes `finished`. Your shop receives the normal webhooks.
@@ -120,7 +120,7 @@ Trocador gives each exchange a KYC rating from A to D.
 | B, C | Ratings between A and D. Trocador publishes the criteria |
 | D | The exchange can hold the customer's coins until the customer passes an identity check |
 
-The default, A, protects your customers from held funds. A lower rating can give more quotes and better rates.
+The default, A, protects your customers from held funds. Few exchanges with rating A take a fixed amount, so for many coins the customer sees "The exchange cannot do this swap now". Set B to get more quotes.
 
 ### Hide it in some countries
 
@@ -135,6 +135,25 @@ Turmite takes the country from the `CF-IPCountry` header. In Cloudflare, open yo
 When the list has a country, the option is also hidden from visitors whose country is unknown. This includes visitors who use Tor. On a server without the header, a list hides the option from everyone. The settings page shows your own country as the server sees it, so you can check the header there.
 
 A visitor can send a false header to a server that also answers without Cloudflare. Let only Cloudflare reach ports 80 and 443. See [Firewall](/docs/reverse-proxy/#firewall).
+
+### Know who started a swap
+
+Trocador can forward a question from the authorities about a swap, also long after it ended. It holds you responsible for a swap when you cannot give the customer's IP address.
+
+Turmite keeps this data with each swap that a customer starts, and never deletes it:
+
+- The IP address and the time.
+- The `User-Agent` header, which names the browser and the device.
+- The `Accept-Language` header.
+
+It keeps nothing about a customer who pays directly. The swap form tells the customer before the swap starts. Write it in the privacy policy of your shop too.
+
+To answer a question:
+
+1. Open **Payments** and enter the swap ID in the search field.
+2. Open the payment. **Swaps** shows the data. You need the `project_admin` role.
+
+Behind a proxy, Turmite needs the right [client IP address](/docs/reverse-proxy/#client-ip-addresses). **Settings → Exchange** shows your own address as the server sees it. If it is not your public address, correct `TURMITE_TRUSTED_PROXIES` before you turn the exchange on.
 
 ## Swap statuses
 
@@ -162,6 +181,8 @@ To refund a payment that Turmite received, use a payout. See [Payouts](/docs/pay
 
 ## Limits
 
+- One IP address can start 5 swaps per minute, and the server starts at most 10 per minute, because each quote makes Trocador ask many exchanges. Above that, the page asks the customer to wait one minute or to pay directly.
+- The same customer request opens the swap that already runs, until its quote expires. It makes no new quote.
 - A customer can start a swap only while the payment is `waiting` or `partially_paid` and its window is open.
 - Turmite does not hide coins whose minimum or maximum amount does not fit. When the exchange refuses the amount, the page shows an error. The customer can choose another coin or pay directly.
 - Each quote has an expiry time. The customer must pay the exchange before that time.
@@ -170,7 +191,7 @@ To refund a payment that Turmite received, use a payout. See [Payouts](/docs/pay
 
 ## The payment object and webhooks
 
-A payment through the exchange has the normal fields. `pay_currency`, `pay_amount` and `network` describe the coin that arrives at the deposit address. They do not describe the coin that the customer sent. The API, the webhooks and the dashboard do not show the swap. Webhooks are the same as for a direct payment. Ship on `finished`.
+A payment through the exchange has the normal fields. `pay_currency`, `pay_amount` and `network` describe the coin that arrives at the deposit address. They do not describe the coin that the customer sent. The API and the webhooks do not show the swap. The payment page of the dashboard shows it under **Swaps**. Webhooks are the same as for a direct payment. Ship on `finished`.
 
 ## Testnet installs
 

@@ -31,7 +31,7 @@ The **Project** menu at the top of the sidebar switches between projects. Admins
 | Page | Use |
 |---|---|
 | Overview | Setup steps, totals of the last 30 days and recent payments. A warning lists payments whose sweep is late or failed |
-| Payments | List and detail of payments. The detail page shows each sweep with its status, and has **Mark as paid** and **Mark as refunded** |
+| Payments | List and detail of payments. The search takes an order ID or a swap ID. The detail page shows each sweep and [swap](/docs/exchange/) with its status, and has **Mark as paid** and **Mark as refunded** |
 | Invoices | Invoices, and **New payment link** to make one by hand |
 | Wallets | Settlement setup per network, and **Deploy now** for the EVM factory. See [Wallets per chain](/docs/wallets/) |
 | Payouts | Tabs **Payouts**, **New payout**, **Address book** and **Limits**. See [Payouts](/docs/payouts/) |

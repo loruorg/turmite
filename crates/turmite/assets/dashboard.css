@@ -316,6 +316,7 @@ input[type=range]{flex:1;max-width:300px;padding:0;border:0;accent-color:var(--i
 .preset-art i+i{width:60%;opacity:.4}
 .preset-art b{height:14px;margin-top:4px}
 .row-tight{align-items:center;gap:14px}
+.row-top{align-items:flex-start}
 .logo-row{display:flex;gap:16px;align-items:center;min-width:0}
 .logo-row .field{flex:1;min-width:0}
 .logo-row input{width:100%;min-width:0}

@@ -20,6 +20,11 @@
   </tbody></table></div>{% endif %}
 </section>
 
+{% if !swaps.is_empty() %}
+<div class="section-title"><h2>Swaps</h2></div>
+{% for swap in swaps %}<section class="card"><dl class="kv">{% for (k, v) in swap %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl></section>{% endfor %}
+{% endif %}
+
 {% if !sweeps.is_empty() || !stuck.is_empty() %}
 <div class="section-title"><h2>Sweeps to your wallet</h2></div>
 {% if !stuck.is_empty() %}<p class="alert" role="alert" style="margin-bottom:12px">{{ stuck }}</p>{% endif %}

@@ -40,7 +40,7 @@ pub fn strip_prefix(prefix: &str, mut req: Request) -> Request {
 }
 
 /// The client address: the socket peer, or the rightmost untrusted `X-Forwarded-For` hop
-/// when the peer is a trusted proxy.
+/// when the peer is a trusted proxy. When every hop is trusted, the address that Cloudflare reports.
 #[derive(Clone, Copy, Debug)]
 pub struct ClientIp(pub IpAddr);
 
@@ -69,19 +69,32 @@ pub fn client_ip(app: &App, peer: Option<IpAddr>, headers: &HeaderMap) -> IpAddr
     let trusted = |ip: &IpAddr| app.config.trusted_proxies.iter().any(|n| n.contains(ip));
     let hops: Vec<&str> =
         headers.get_all("x-forwarded-for").iter().flat_map(|v| v.to_str().unwrap_or("").split(',')).map(str::trim).collect();
+    let mut hops = hops.into_iter().rev();
     // From the nearest hop to the farthest. Each trusted hop vouches for the one before it. An entry
     // that is not an address ends the chain: what is left of it can be forged.
     let mut client = peer;
-    for hop in hops.into_iter().rev() {
-        if !trusted(&client) {
-            break;
-        }
+    while trusted(&client) {
+        let Some(hop) = hops.next() else {
+            // Traefik replaces the header with the address of Cloudflare, so the visitor is only in Cloudflare's own header.
+            return cloudflare_visitor(headers).unwrap_or(client);
+        };
         match parse_hop(hop) {
             Some(ip) => client = ip,
             None => break,
         }
     }
     client
+}
+
+/// The visitor as Cloudflare reports it. Anyone can send this header, so use it only behind a trusted hop.
+fn cloudflare_visitor(headers: &HeaderMap) -> Option<IpAddr> {
+    // Of several values, the last one is from the nearest proxy.
+    headers.get_all("cf-connecting-ip").iter().next_back()?.to_str().ok().and_then(parse_hop)
+}
+
+/// True when `ip` is the address of a proxy that the server does not know, not of the visitor.
+pub fn is_proxy_address(ip: ClientIp, headers: &HeaderMap) -> bool {
+    !crate::netguard::is_public_ip(ip.0) || cloudflare_visitor(headers).is_some_and(|v| v != ip.0)
 }
 
 /// An address in `X-Forwarded-For`. Some proxies add the port.
@@ -116,6 +129,28 @@ impl FromRequestParts<App> for Country {
         // Of several values, the last one is from the nearest proxy.
         let value = parts.headers.get_all(COUNTRY_HEADER).iter().next_back().filter(|_| trusted);
         Ok(Country(value.and_then(|v| v.to_str().ok()).and_then(crate::exchange::countries::code)))
+    }
+}
+
+/// Who sent a checkout request.
+#[derive(Clone, Debug)]
+pub struct Visitor {
+    pub ip: ClientIp,
+    pub country: Country,
+    pub user_agent: Option<String>,
+    pub language: Option<String>,
+}
+
+impl FromRequestParts<App> for Visitor {
+    type Rejection = std::convert::Infallible;
+    async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self, Self::Rejection> {
+        let ip = ClientIp::from_request_parts(parts, app).await?;
+        let country = Country::from_request_parts(parts, app).await?;
+        let text = |name| {
+            let v = parts.headers.get(name)?;
+            Some(String::from_utf8_lossy(v.as_bytes()).chars().take(500).collect::<String>())
+        };
+        Ok(Visitor { ip, country, user_agent: text(header::USER_AGENT), language: text(header::ACCEPT_LANGUAGE) })
     }
 }
 

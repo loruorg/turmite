@@ -31,7 +31,7 @@ Run one `worker` for each install. You can run more than one `api`. Each `api` c
 
 1. The shop calls `POST /v1/payment`, or the customer selects a coin on an invoice.
 2. `api` gives the payment a [deposit address](#deposit-addresses). The status is `waiting`.
-3. `worker` reads the address through the node of the network every 5 seconds. A transfer sets `confirming`.
+3. `worker` reads the address through the node of the network every 5 seconds, or every 15 seconds through TronGrid. A transfer sets `confirming`.
 4. When the transfers with enough confirmations cover 99 % of the amount, the status is `confirmed`. In the same pass, `worker` credits the funds and sets `finished`.
 5. Each change writes a webhook to a queue in the database. `worker` sends it.
 6. `worker` [sweeps](/docs/sweeps/) the deposit, on the networks that need it.
@@ -53,7 +53,7 @@ The deposit seed is a random value from the first start. It is in the database, 
 
 | Work | Interval |
 |---|---|
-| Check the open payments, one task per network | 5 seconds |
+| Check the open payments, one task per network | 5 seconds, TronGrid 15 seconds |
 | Send the due webhooks | 5 seconds |
 | Sign and track payouts | 5 seconds |
 | Read the open swaps | 10 seconds |

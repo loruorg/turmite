@@ -86,6 +86,10 @@ pub struct TradeRow {
     pub expires_at: Option<DateTime<Utc>>,
     pub status_changed_at: DateTime<Utc>,
     pub created_at: DateTime<Utc>,
+    /// The customer who started the swap. None for a swap of a version that did not keep it.
+    pub customer_ip: Option<String>,
+    pub customer_user_agent: Option<String>,
+    pub customer_language: Option<String>,
 }
 
 /// Fields of a new trade.
@@ -112,6 +116,9 @@ pub struct NewTrade<'a> {
     pub refund_memo: Option<&'a str>,
     pub status: &'a str,
     pub expires_at: Option<DateTime<Utc>>,
+    pub customer_ip: &'a str,
+    pub customer_user_agent: Option<&'a str>,
+    pub customer_language: Option<&'a str>,
 }
 
 const BRANDING_COLS: &str = "project_id, name, logo_hash, logo_url, theme, theme_css, checkout_message, \
@@ -119,7 +126,8 @@ const BRANDING_COLS: &str = "project_id, name, logo_hash, logo_url, theme, theme
 
 const TRADE_COLS: &str = "exchange_trade_id, payment_id, project_id, token, hook_secret, webhook_key, trade_id, provider, \
     kyc_rating, coin_from, ticker_from, network_from, ticker_to, network_to, amount_from, amount_to, address_provider, \
-    address_provider_memo, refund_address, refund_memo, status, hashout, expires_at, status_changed_at, created_at";
+    address_provider_memo, refund_address, refund_memo, status, hashout, expires_at, status_changed_at, created_at, \
+    customer_ip, customer_user_agent, customer_language";
 
 /// The saved theme. One that this version cannot read must not close the checkout: it gets the default.
 fn theme_from_row(r: &PgRow) -> Theme {
@@ -174,6 +182,9 @@ fn trade_from_row(r: &PgRow) -> TradeRow {
         expires_at: r.get("expires_at"),
         status_changed_at: r.get("status_changed_at"),
         created_at: r.get("created_at"),
+        customer_ip: r.get("customer_ip"),
+        customer_user_agent: r.get("customer_user_agent"),
+        customer_language: r.get("customer_language"),
     }
 }
 
@@ -409,8 +420,9 @@ impl PgStore {
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
             "INSERT INTO exchange_trades (payment_id, project_id, token, hook_secret, webhook_key, trade_id, provider, \
                kyc_rating, coin_from, ticker_from, network_from, ticker_to, network_to, amount_from, amount_to, \
-               address_provider, address_provider_memo, refund_address, refund_memo, status, expires_at) \
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING {TRADE_COLS}"
+               address_provider, address_provider_memo, refund_address, refund_memo, status, expires_at, \
+               customer_ip, customer_user_agent, customer_language, polled_at) \
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,now()) RETURNING {TRADE_COLS}"
         )))
         .bind(t.payment_id)
         .bind(t.project_id)
@@ -433,6 +445,9 @@ impl PgStore {
         .bind(t.refund_memo)
         .bind(t.status)
         .bind(t.expires_at)
+        .bind(t.customer_ip)
+        .bind(t.customer_user_agent)
+        .bind(t.customer_language)
         .fetch_one(&self.pool)
         .await?;
         Ok(trade_from_row(&row))
@@ -482,17 +497,25 @@ impl PgStore {
     }
 
     /// Save a polled status. Returns true when the status changed.
-    pub async fn update_trade_status(&self, exchange_trade_id: i64, status: &str, hashout: Option<&str>) -> Result<bool> {
+    pub async fn update_trade_status(
+        &self,
+        exchange_trade_id: i64,
+        status: &str,
+        hashout: Option<&str>,
+        expires_at: Option<DateTime<Utc>>,
+    ) -> Result<bool> {
         let changed: Option<bool> = sqlx::query_scalar(
             "UPDATE exchange_trades t SET \
                status_changed_at = CASE WHEN t.status <> $1 THEN now() ELSE t.status_changed_at END, \
-               status = $1, hashout = COALESCE($2, t.hashout), polled_at = now(), updated_at = now() \
+               status = $1, hashout = COALESCE($2, t.hashout), expires_at = COALESCE($4, t.expires_at), \
+               polled_at = now(), updated_at = now() \
              FROM (SELECT status AS old FROM exchange_trades WHERE exchange_trade_id = $3) o \
              WHERE t.exchange_trade_id = $3 RETURNING o.old <> $1",
         )
         .bind(status)
         .bind(hashout)
         .bind(exchange_trade_id)
+        .bind(expires_at)
         .fetch_optional(&self.pool)
         .await?;
         Ok(changed.unwrap_or(false))

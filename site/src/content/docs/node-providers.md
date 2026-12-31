@@ -31,7 +31,7 @@ For an install from the panel Compose file, [`deploy/panel/nodes.yml`](https://g
 
 ## How many requests Turmite sends
 
-Turmite checks an open payment every 5 seconds. After it is paid, it checks it every 5 minutes until one day after the payment window. Each check takes 1 to 4 requests. A payment that is paid in a few minutes uses about 1000 requests in total.
+Turmite checks an open payment every 5 seconds, and every 15 seconds through TronGrid. After it is paid, it checks it every 5 minutes until one day after the payment window. Each check takes 1 to 4 requests. A payment that is paid in a few minutes uses about 1000 requests in total.
 
 ## Public endpoints for a trial
 
@@ -43,7 +43,7 @@ These need no key. On 28 December 2026 we read the chain, the height and one rea
 | Base | `https://base-rpc.publicnode.com`, `https://base.drpc.org` | dRPC: 100 blocks per log request | `mainnet.base.org` limits log requests |
 | Polygon | `https://polygon-bor-rpc.publicnode.com`, `https://polygon.drpc.org` | PublicNode: state of the last 80 to 119 blocks. dRPC: 100 blocks per log request | |
 | BNB Smart Chain | `https://bsc-rpc.publicnode.com` | | `bsc-dataseed.bnbchain.org` refuses log requests. `bsc.drpc.org` hit its rate limit |
-| Tron | `https://api.trongrid.io` | 300 credits per second without a key. The free plan has 3,000,000 credits per day. One request for the block height costs 80. Without a key, one of three runs hit the rate limit | |
+| Tron | `https://api.trongrid.io` | 300 credits per second without a key. The free plan has 500 per second and 3,000,000 per day. Each check of an open payment costs 200. Turmite keeps its requests below the limit per second, so without a key it checks one payment per second | |
 | Tron | `https://tron-rpc.publicnode.com` | Balances only, no history | |
 | Solana | `https://solana-rpc.publicnode.com` | | `api.mainnet-beta.solana.com` limits requests per IP address. Payments passed, but the check took minutes |
 | TON | `https://toncenter.com/api/v2` | 1 request per second without a key | |

@@ -4,6 +4,7 @@ use askama::Template;
 use axum::{
     Form, Router,
     extract::State,
+    http::HeaderMap,
     routing::{get, post},
 };
 use rust_decimal::Decimal;
@@ -15,7 +16,7 @@ use crate::{
     branding,
     db::{BrandingRow, BrandingUpdate, ExchangeSettings},
     exchange,
-    http::middleware::Country,
+    http::middleware::{ClientIp, Country, is_proxy_address},
     projects,
 };
 
@@ -123,6 +124,9 @@ struct ExchangePage {
     hidden_countries: String,
     /// The country of this request. Empty when the server does not get it.
     country: &'static str,
+    /// The address of this request, and whether it is the address of a proxy.
+    ip: String,
+    ip_is_proxy: bool,
     coin_count: usize,
     supported: bool,
     can_edit: bool,
@@ -130,7 +134,7 @@ struct ExchangePage {
     ratings: Vec<&'static str>,
 }
 
-async fn exchange_page(State(app): State<App>, country: Country, p: Proj) -> DashResult {
+async fn exchange_page(State(app): State<App>, country: Country, ip: ClientIp, headers: HeaderMap, p: Proj) -> DashResult {
     let pid = p.project.project_id;
     let s = app.store.exchange_settings(pid).await?;
     let coin_count = app.store.exchange_coins().await?.len();
@@ -148,6 +152,8 @@ async fn exchange_page(State(app): State<App>, country: Country, p: Proj) -> Das
             coins: s.coins.join(", "),
             hidden_countries: s.hidden_countries.join(", ").to_ascii_lowercase(),
             country: country.0.unwrap_or_default(),
+            ip: ip.key(),
+            ip_is_proxy: is_proxy_address(ip, &headers),
             coin_count,
             supported: exchange::supported(&app),
             can_edit: p.role >= ProjectRole::Admin,

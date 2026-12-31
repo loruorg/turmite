@@ -88,6 +88,8 @@ pub struct NewPayment<'a> {
 pub struct PaymentFilter {
     pub status: Option<String>,
     pub order_id: Option<String>,
+    /// An order ID, or the ID of a swap into the payment.
+    pub reference: Option<String>,
     pub invoice_id: Option<i64>,
     pub date_from: Option<DateTime<Utc>>,
     pub date_to: Option<DateTime<Utc>>,
@@ -401,9 +403,11 @@ impl PgStore {
         let dir = if f.ascending { "ASC" } else { "DESC" };
         let filter = "project_id = $1 AND ($2::text IS NULL OR status = $2) AND ($3::text IS NULL OR order_id = $3) \
              AND ($4::timestamptz IS NULL OR created_at >= $4) AND ($5::timestamptz IS NULL OR created_at <= $5) \
-             AND ($6::bigint IS NULL OR invoice_id = $6)";
+             AND ($6::bigint IS NULL OR invoice_id = $6) \
+             AND ($7::text IS NULL OR order_id = $7 OR EXISTS (SELECT 1 FROM exchange_trades t \
+                    WHERE t.payment_id = payments.payment_id AND t.trade_id = $7))";
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "SELECT {PAYMENT_COLS} FROM payments WHERE {filter} ORDER BY {sort} {dir}, payment_id {dir} LIMIT $7 OFFSET $8"
+            "SELECT {PAYMENT_COLS} FROM payments WHERE {filter} ORDER BY {sort} {dir}, payment_id {dir} LIMIT $8 OFFSET $9"
         )))
         .bind(project_id)
         .bind(&f.status)
@@ -411,6 +415,7 @@ impl PgStore {
         .bind(f.date_from)
         .bind(f.date_to)
         .bind(f.invoice_id)
+        .bind(&f.reference)
         .bind(page.limit)
         .bind(page.offset)
         .fetch_all(&self.pool)
@@ -422,6 +427,7 @@ impl PgStore {
             .bind(f.date_from)
             .bind(f.date_to)
             .bind(f.invoice_id)
+            .bind(&f.reference)
             .fetch_one(&self.pool)
             .await?;
         Ok((rows.iter().map(payment_from_row).collect::<Result<_>>()?, total))

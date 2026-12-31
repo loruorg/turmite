@@ -9,7 +9,7 @@
     <option value="">All statuses</option>
     {% for (v, l) in statuses %}<option value="{{ v }}"{% if status == *v %} selected{% endif %}>{{ l }}</option>{% endfor %}
   </select>
-  <input type="search" name="order" value="{{ order }}" placeholder="Order ID" aria-label="Order ID">
+  <input type="search" name="order" value="{{ order }}" placeholder="Order ID or swap ID" aria-label="Order ID or swap ID">
   <button class="btn btn-2" type="submit">Filter</button>
 </form>
 <section class="card">

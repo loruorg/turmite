@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 use rust_decimal::Decimal;
@@ -122,6 +122,9 @@ pub struct WalletContext {
     pub hot_address: Option<String>,
 }
 
+/// Time between two looks at the open payments of a network, unless its driver needs more.
+pub const WATCH_INTERVAL: Duration = Duration::from_secs(5);
+
 /// Where derivation indexes come from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum IndexScope {
@@ -177,6 +180,10 @@ pub trait PaymentDriver: Send + Sync {
     /// Height of the chain tip as the node sees it (health checks, "last block").
     async fn tip_height(&self) -> Result<i64> {
         Err(crate::error::Error::Driver("tip height is not available for this chain".into()))
+    }
+    /// Time between two looks at the open payments.
+    fn watch_interval(&self) -> Duration {
+        WATCH_INTERVAL
     }
     /// False when deposits land in the merchant's own wallet (watch-only chains).
     fn needs_sweep(&self) -> bool {

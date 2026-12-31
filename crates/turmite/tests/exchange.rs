@@ -152,6 +152,7 @@ async fn swap_flow_credits_only_what_arrives_on_chain() {
 
     let page = html(&t, &trade_path).await;
     assert!(page.contains("ltc1demo") && page.contains("Quarry") && page.contains("KYC rating") && page.contains("1 LTC = "));
+    assert!(page.contains("Send the exact amount before "), "the customer knows when the quote ends");
     assert!(page.contains("Send exactly") && page.contains(&format!("src=\"{trade_path}/status\"")));
     let frame = html(&t, &format!("{trade_path}/status")).await;
     assert!(frame.contains("Waiting for your LTC") && frame.contains("http-equiv=\"refresh\"") && frame.contains("animation-duration:"));
@@ -427,4 +428,69 @@ async fn a_wrong_key_is_refused_when_saved() {
         .await
         .unwrap();
     assert!(page.contains("Trocador API key") && !page.contains("bad-key"));
+}
+
+#[tokio::test]
+async fn a_swap_keeps_who_started_it() {
+    let (t, stub, pid, key) = setup().await;
+    let p = usdt_payment(&t, &key).await;
+    let (id, token) = (common::pid(&p), token_of(&p));
+    let chosen = html(&t, &format!("/x/{token}?coin=ltc%3AMainnet")).await;
+    assert!(chosen.contains("keeps your IP address, browser and language"), "the customer knows it before the swap");
+
+    let start = |refund: &'static str| {
+        let form = [("coin", "ltc:Mainnet"), ("refund", refund)];
+        t.client
+            .post(t.url(&format!("/x/{token}")))
+            .header("user-agent", "Mozilla/5.0 (Test)")
+            .header("accept-language", "pt-BR,pt;q=0.9")
+            .form(&form)
+            .send()
+    };
+    let first = start("ltc1qrefund").await.unwrap();
+    assert_eq!(first.status(), 303);
+    let row = t.app.store.trades_for_payment(id).await.unwrap().remove(0);
+    assert_eq!(row.customer_ip.as_deref(), Some("127.0.0.1"));
+    assert_eq!(row.customer_user_agent.as_deref(), Some("Mozilla/5.0 (Test)"));
+    assert_eq!(row.customer_language.as_deref(), Some("pt-BR,pt;q=0.9"));
+
+    // The same request opens the running swap. Another refund address needs a new one.
+    let again = start("ltc1qrefund").await.unwrap();
+    assert_eq!(again.headers()["location"], first.headers()["location"]);
+    assert_eq!((stub.requests("new_rate").len(), stub.requests("new_trade").len()), (1, 1));
+    assert_ne!(start("ltc1qother").await.unwrap().headers()["location"], first.headers()["location"]);
+
+    // An admin finds the swap by its ID and sees the customer. A viewer sees only the swap.
+    let admin = admin_cookie(&t).await;
+    let uid = t.app.store.create_user("viewer@shop.example.com", "unused", "member").await.unwrap();
+    t.app.store.set_member(pid, uid, "read_only").await.unwrap();
+    let viewer = turmite::crypto::random_hex(24);
+    let hash = turmite::crypto::sha256_hex(viewer.as_bytes());
+    t.app.store.create_session(&hash, uid, None, None, chrono::Utc::now() + chrono::Duration::hours(1)).await.unwrap();
+    let get = |cookie: String, path: String| {
+        let r = t.client.get(t.url(&path)).header("cookie", cookie).send();
+        async { r.await.unwrap().text().await.unwrap() }
+    };
+    let link = format!("/dashboard/p/{pid}/payments/{id}");
+    assert!(get(admin.clone(), format!("/dashboard/p/{pid}/payments?order={}", row.trade_id)).await.contains(&link));
+    assert!(!get(admin.clone(), format!("/dashboard/p/{pid}/payments?order=unknown")).await.contains(&link));
+    let page = get(admin, link.clone()).await;
+    assert!(page.contains(&row.trade_id) && page.contains("<dd>127.0.0.1</dd>"));
+    assert!(page.contains("<dd>pt-BR,pt;q=0.9</dd>") && page.contains("<dd>Mozilla/5.0 (Test)</dd>"));
+    let page = get(format!("turmite_session={viewer}"), link).await;
+    assert!(page.contains(&row.trade_id) && !page.contains("<dd>127.0.0.1</dd>") && !page.contains("Mozilla/5.0 (Test)"));
+}
+
+#[tokio::test]
+async fn new_swaps_have_a_rate_limit() {
+    let (t, stub, _, key) = setup().await;
+    let token = token_of(&usdt_payment(&t, &key).await);
+    for n in 0..7 {
+        let r = swap(&t, &token, &[("coin", "ltc:Mainnet"), ("refund", &format!("ltc1qrefund{n}"))]).await;
+        assert_eq!(r.status(), if n < 5 { 303 } else { 200 }, "swap {n}");
+        if n >= 5 {
+            assert!(r.text().await.unwrap().contains("Too many new swaps at the moment. Wait one minute, or pay in USDT."));
+        }
+    }
+    assert_eq!(stub.requests("new_rate").len(), 5, "a refused swap asks for no quote");
 }

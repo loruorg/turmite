@@ -35,6 +35,7 @@
       {% endif %}
       <button class="btn btn-block" type="submit">Get the deposit address</button>
       <p class="hint">Trocador finds the best fixed rate among exchanges with KYC rating {{ min_kyc }} or better. The exchange does the swap, not <bdi>{{ look.short_store() }}</bdi>.</p>
+      <p class="hint">For each swap, <bdi>{{ look.short_store() }}</bdi> keeps your IP address, browser and language, and gives them to the authorities if they ask. Trocador requires this.</p>
     </form>
   {% else %}
     <form class="search" method="get" action="{{ base }}/x/{{ token }}" role="search">
