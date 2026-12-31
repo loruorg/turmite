@@ -77,7 +77,7 @@ Crypto has no automatic charge. Paymenter makes an invoice for each period and t
 | `refunded` | Paymenter records the refund on the transaction and adds a credit note to the invoice |
 | `failed` | The same as `expired`. Turmite does not set this status now |
 
-A payment can finish after it expired. See [Late payments](/docs/statuses/#late-payments). The extension accepts it. When the invoice was canceled before that, the transaction is recorded and the invoice stays cancelled. A second payment for a paid invoice is recorded too, with a note.
+A payment can finish after it expired. See [Late payments](/docs/statuses/#late-payments). The extension accepts it. When the invoice was canceled before that, the transaction is recorded and the invoice stays canceled. A second payment for a paid invoice is recorded too, with a note.
 
 To refund a customer, send the money yourself and click **Mark as refunded** in Turmite. The refund button in Paymenter cannot send crypto.
 
