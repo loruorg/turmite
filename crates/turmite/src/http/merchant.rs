@@ -322,6 +322,7 @@ async fn list_payments(State(app): State<App>, key: ApiKey, Params(q): Params<Li
     let filter = PaymentFilter {
         status: q.status.filter(|s| !s.is_empty()),
         order_id: q.order_id.filter(|s| !s.is_empty()),
+        reference: None,
         invoice_id: match q.invoice_id.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             Some(s) => Some(s.parse().map_err(|_| Error::BadRequest("`invoiceId` is not a number.".into()))?),
             None => None,

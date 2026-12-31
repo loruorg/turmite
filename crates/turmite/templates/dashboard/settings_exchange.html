@@ -13,6 +13,7 @@
   <form class="card-pad form" method="post" action="{{ shell.base }}/dashboard/p/{{ pid }}/settings/exchange">
     <fieldset {% if !can_edit %}disabled{% endif %} class="form">
     <label class="check"><input type="checkbox" name="enabled" value="1"{% if enabled %} checked{% endif %}> Show "Pay with another coin" on the checkout</label>
+    <p class="hint">Trocador requires you to keep the IP address, browser and language of each customer who starts a swap. The payment page shows them to project admins. {% if !ip_is_proxy %}Your own address now: <code>{{ ip }}</code>.{% else %}The server sees <code>{{ ip }}</code> for you. This is the address of a proxy, so it would keep the wrong address for each customer. <a href="https://turmite.com/docs/reverse-proxy/#client-ip-addresses">Set it up</a>{% endif %}</p>
     <div class="field"><label for="key">Trocador API key</label><input id="key" class="mono" name="api_key" type="password" autocomplete="off" placeholder="{% if key_set %}Set. Enter a new key to replace it.{% else %}Paste your key{% endif %}"><span class="hint">Get a key from the Trocador partner program. It is stored encrypted and never shown again.{% if key_set %} Status: set.{% endif %}</span></div>
     <div class="row">
       <div class="field"><label for="mk">Your markup</label>

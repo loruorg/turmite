@@ -47,6 +47,8 @@ Treat `code` as an open set. Later versions can add values. Handle an unknown co
 |---|---|
 | Merchant API, per client IP address | 600 requests per minute |
 | Checkout pages, per client IP address | 300 requests per minute |
+| New swaps, per client IP address | 5 per minute |
+| New swaps, for the whole server | 10 per minute |
 | `POST /v1/auth`, per IP address and per email address | 10 attempts per minute |
 | Wrong two-factor codes in `POST /v1/payout/{batch_id}/verify`, per user | 5, then the user is locked for 15 minutes |
 

@@ -10,7 +10,7 @@ use serde::Deserialize;
 use super::{DashResult, Proj, ProjectRole, Shell, err_redirect, ok_redirect, page};
 use crate::{
     app::App,
-    db::{Page, PaymentFilter},
+    db::{Page, PaymentFilter, TradeRow},
     error::Error,
     http::{
         checkout::{fmt_amount, fmt_fiat},
@@ -53,7 +53,7 @@ struct ListPage {
 async fn list(State(app): State<App>, p: Proj, Query(q): Query<ListQuery>) -> DashResult {
     let filter = PaymentFilter {
         status: q.status.clone().filter(|s| !s.is_empty()),
-        order_id: q.order.clone().filter(|s| !s.is_empty()),
+        reference: q.order.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string),
         ..Default::default()
     };
     let page_no = q.page.unwrap_or(0).max(0);
@@ -105,6 +105,8 @@ struct DetailPage {
     checkout_url: String,
     txs: Vec<TxLine>,
     sweeps: Vec<SweepLine>,
+    /// The fields of each swap into this payment, newest first.
+    swaps: Vec<Vec<(&'static str, String)>>,
     /// Why the funds still wait at the deposit address, when they wait too long.
     stuck: String,
     can_act: bool,
@@ -113,12 +115,32 @@ struct DetailPage {
     pay_amount: String,
 }
 
+/// A swap for the payment page. Who started it is for project admins only.
+fn swap_fields(t: &TradeRow, admin: bool) -> Vec<(&'static str, String)> {
+    let kyc = t.kyc_rating.as_deref().map(|r| format!(", KYC rating {r}")).unwrap_or_default();
+    let mut fields = vec![
+        ("Swap ID", t.trade_id.clone()),
+        ("Exchange", format!("{}{kyc}", t.provider)),
+        ("Customer sends", format!("{} {} on {}", fmt_amount(t.amount_from), t.ticker_from.to_ascii_uppercase(), t.network_from)),
+        ("Status", status_label(&t.status)),
+        ("Started", datetime(t.created_at)),
+    ];
+    if admin {
+        let known = |v: &Option<String>| v.clone().unwrap_or_else(|| "Not recorded".into());
+        fields.push(("Customer's IP address", known(&t.customer_ip)));
+        fields.push(("Customer's language", known(&t.customer_language)));
+        fields.push(("Customer's browser", known(&t.customer_user_agent)));
+    }
+    fields
+}
+
 async fn detail(State(app): State<App>, p: Proj, Path((_pid, id)): Path<(i64, i64)>) -> DashResult {
     let pay = app.store.payment(p.project.project_id, id).await?.ok_or(Error::NotFound)?;
     let an = app.store.asset_network(pay.asset_network_id).await?;
     let net = &an.network;
     let txs = app.store.payment_transactions(id).await?;
     let sweeps = app.store.sweeps_for_payment(id).await?;
+    let swaps = app.store.trades_for_payment(id).await?;
     let mut fields = vec![
         ("Order", pay.order_id.clone().unwrap_or_else(|| "–".into())),
         ("Description", pay.order_description.clone().unwrap_or_else(|| "–".into())),
@@ -182,6 +204,7 @@ async fn detail(State(app): State<App>, p: Proj, Path((_pid, id)): Path<(i64, i6
                     })
                     .collect()
             },
+            swaps: swaps.iter().map(|t| swap_fields(t, p.role >= ProjectRole::Admin)).collect(),
             stuck: stuck_lines(&app, p.project.project_id, &p.base(&app))
                 .await?
                 .into_iter()

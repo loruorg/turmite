@@ -16,6 +16,7 @@ use crate::{
     db::{ExchangeCoin, ExchangeSettings, NewTrade, PaymentRow, TradeRow},
     domain::{AssetNetwork, PaymentStatus},
     error::{Error, Result},
+    http::middleware::Visitor,
     ids,
 };
 pub use trocador::Trocador;
@@ -196,17 +197,40 @@ fn check_limits(coin: &ExchangeCoin, amount: Decimal) -> Result<()> {
     Ok(())
 }
 
+/// An open swap that already answers this request: the same coin, amount and refund address, and its quote still runs.
+async fn running_trade(
+    app: &App,
+    p: &PaymentRow,
+    from: &ExchangeCoin,
+    due: Decimal,
+    refund: Option<&str>,
+    memo: Option<&str>,
+) -> Result<Option<TradeRow>> {
+    Ok(app.store.trades_for_payment(p.payment_id).await?.into_iter().find(|t| {
+        matches!(t.status.as_str(), "new" | "waiting")
+            && t.expires_at.is_some_and(|e| e > Utc::now())
+            && (t.ticker_from.as_str(), t.network_from.as_str()) == (from.ticker.as_str(), from.network.as_str())
+            && t.amount_to == due
+            && t.refund_address.as_deref() == refund
+            && t.refund_memo.as_deref() == memo
+    }))
+}
+
 /// Ask for the best fixed-rate quote and start a swap into the payment's deposit address.
+/// The swap keeps who asked for it: Trocador holds the shop responsible for a swap without the customer's address.
 pub async fn start_trade(
     app: &App,
     p: &PaymentRow,
     from: &ExchangeCoin,
     refund: Option<&str>,
     refund_memo: Option<&str>,
-    country: Option<&str>,
+    visitor: &Visitor,
 ) -> Result<TradeRow> {
+    let refund = refund.filter(|r| !r.is_empty());
+    let refund_memo = refund_memo.filter(|r| !r.is_empty());
     let settings = app.store.exchange_settings(p.project_id).await?;
-    let client = client(app, &settings, country)?.ok_or_else(|| Error::BadRequest("This shop does not take other coins.".into()))?;
+    let client =
+        client(app, &settings, visitor.country.0)?.ok_or_else(|| Error::BadRequest("This shop does not take other coins.".into()))?;
     if !allowed(&settings, from) {
         return Err(Error::BadRequest("This shop does not take this coin.".into()));
     }
@@ -218,6 +242,13 @@ pub async fn start_trade(
     let due = amount_due(p);
     if due <= Decimal::ZERO {
         return Err(Error::BadRequest("Nothing is left to pay.".into()));
+    }
+    if let Some(t) = running_trade(app, p, from, due, refund, refund_memo).await? {
+        return Ok(t);
+    }
+    if !app.limits.swap.hit(&visitor.ip.limit_key()) || !app.limits.all_swaps.hit("") {
+        let text = format!("Too many new swaps at the moment. Wait one minute, or pay in {}.", an.asset.symbol);
+        return Err(Error::Locked(text));
     }
     let quote = trocador::RateRequest {
         ticker_from: &from.ticker,
@@ -269,10 +300,13 @@ pub async fn start_trade(
             amount_to: due,
             address_provider: &trade.address_provider,
             address_provider_memo: trade.address_provider_memo.as_deref(),
-            refund_address: refund.filter(|r| !r.is_empty()),
-            refund_memo: refund_memo.filter(|r| !r.is_empty()),
+            refund_address: refund,
+            refund_memo,
             status: &trade.status,
             expires_at: trade.expires_at.or(rate.expires_at),
+            customer_ip: &visitor.ip.key(),
+            customer_user_agent: visitor.user_agent.as_deref(),
+            customer_language: visitor.language.as_deref(),
         })
         .await
 }

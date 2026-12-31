@@ -107,7 +107,7 @@ To serve Turmite under a path of another site, see [Run under a path](/docs/path
 
 ## Client IP addresses
 
-Turmite uses the client IP for rate limits and the audit log. The limits are 10 sign-in attempts a minute per IP address and per email address, 600 merchant API requests a minute per IP address, and 300 checkout requests a minute per IP address.
+Turmite uses the client IP for rate limits, the audit log and the [record of who started a swap](/docs/exchange/#know-who-started-a-swap). The limits are 10 sign-in attempts a minute per IP address and per email address, 600 merchant API requests a minute per IP address, and 300 checkout requests a minute per IP address.
 
 Turmite reads `X-Forwarded-For` only when the connection comes from an address in `TURMITE_TRUSTED_PROXIES`. It then reads the header from right to left and uses the first address that is not a trusted proxy. An entry that is not an IP address ends the search. The default list is loopback and the private ranges, which include the Docker network that Caddy uses.
 
@@ -140,6 +140,10 @@ cf=$({ curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.
 echo "TURMITE_TRUSTED_PROXIES=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 $cf" | sudo tee -a /opt/turmite/.env
 cd /opt/turmite && sudo docker compose up -d
 ```
+
+In a panel such as Dokploy or Coolify, set the same value as an environment variable. Print it with `echo "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 $cf"`. The proxy of these panels replaces `X-Forwarded-For` with Cloudflare's address. Turmite then takes the visitor's address from Cloudflare's `CF-Connecting-IP` header. It reads this header only when each address in `X-Forwarded-For` is a trusted proxy.
+
+To check the result, sign in to the dashboard and open **Server → Audit log**. The last entry must have your own public IP address.
 
 Keep only one `TURMITE_TRUSTED_PROXIES` line in `.env`. Cloudflare changes its ranges rarely. Run the command again from time to time, and remove the old line.
 

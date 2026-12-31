@@ -56,6 +56,10 @@ pub struct Limits {
     pub api: Limiter,
     /// Checkout page loads per client IP: 300 a minute.
     pub checkout: Limiter,
+    /// New swaps per client IP: 5 a minute.
+    pub swap: Limiter,
+    /// New swaps of the whole server: 10 a minute. Each one makes the exchange ask dozens of providers for a rate.
+    pub all_swaps: Limiter,
 }
 
 impl Default for Limits {
@@ -66,6 +70,8 @@ impl Default for Limits {
             totp: Limiter::new(5, Duration::from_secs(15 * 60)),
             api: Limiter::new(600, Duration::from_secs(60)),
             checkout: Limiter::new(300, Duration::from_secs(60)),
+            swap: Limiter::new(5, Duration::from_secs(60)),
+            all_swaps: Limiter::new(10, Duration::from_secs(60)),
         }
     }
 }

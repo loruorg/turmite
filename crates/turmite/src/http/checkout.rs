@@ -25,7 +25,11 @@ use crate::{
     domain::{AssetNetwork, PaymentStatus},
     error::Error,
     exchange,
-    http::{dashboard::render, glyphs, middleware::Country},
+    http::{
+        dashboard::render,
+        glyphs,
+        middleware::{Country, Visitor},
+    },
     payments, theme,
 };
 
@@ -1024,7 +1028,7 @@ async fn exchange_page(
 async fn start_swap(
     State(app): State<App>,
     headers: HeaderMap,
-    country: Country,
+    visitor: Visitor,
     Path(token): Path<String>,
     Form(f): Form<SwapForm>,
 ) -> PageResult {
@@ -1032,21 +1036,21 @@ async fn start_swap(
     check_host(&app, &headers, p.project_id).await?;
     let q = PickQuery { q: String::new(), coin: f.coin.clone() };
     let Some(coin) = find_coin(&app, &f.coin).await? else {
-        return exchange_view(&app, &p, country, &q, &f, "Choose a coin.").await;
+        return exchange_view(&app, &p, visitor.country, &q, &f, "Choose a coin.").await;
     };
     let refund = f.refund.trim();
     let refund_memo = f.refund_memo.trim();
     if refund.len() > 200 || refund_memo.len() > 100 || refund.chars().any(char::is_whitespace) {
-        return exchange_view(&app, &p, country, &q, &f, "The refund address is not valid.").await;
+        return exchange_view(&app, &p, visitor.country, &q, &f, "The refund address is not valid.").await;
     }
     if coin.memo && refund.is_empty() {
-        return exchange_view(&app, &p, country, &q, &f, &format!("{} needs a refund address.", coin.name)).await;
+        return exchange_view(&app, &p, visitor.country, &q, &f, &format!("{} needs a refund address.", coin.name)).await;
     }
-    match exchange::start_trade(&app, &p, &coin, Some(refund), Some(refund_memo), country.0).await {
+    match exchange::start_trade(&app, &p, &coin, Some(refund), Some(refund_memo), &visitor).await {
         Ok(t) => Ok(Redirect::to(&app.path(&format!("/x/{}", t.token))).into_response()),
         Err(e) => {
             e.log();
-            exchange_view(&app, &p, country, &q, &f, &e.public_message()).await
+            exchange_view(&app, &p, visitor.country, &q, &f, &e.public_message()).await
         }
     }
 }

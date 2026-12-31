@@ -105,13 +105,17 @@ async fn parallel_wrong_two_factor_codes_do_not_pass_the_lock() {
 async fn client_address_behind_proxies() {
     use turmite::http::middleware::{ClientIp, client_ip};
     let t = common::start(Default::default()).await;
-    let ip = |peer: &str, xff: &[&str]| {
+    let cloudflare = |peer: &str, xff: &[&str], visitor: Option<&str>| {
         let mut h = axum::http::HeaderMap::new();
+        if let Some(v) = visitor {
+            h.append("cf-connecting-ip", v.parse().unwrap());
+        }
         for v in xff {
             h.append("x-forwarded-for", v.parse().unwrap());
         }
         client_ip(&t.app, Some(peer.parse().unwrap()), &h).to_string()
     };
+    let ip = |peer: &str, xff: &[&str]| cloudflare(peer, xff, None);
     // Direct visitor: the header is a lie.
     assert_eq!(ip("198.51.100.7", &["1.1.1.1"]), "198.51.100.7");
     // Caddy or Traefik on the Docker network.
@@ -126,6 +130,15 @@ async fn client_address_behind_proxies() {
     // Visitors of the private network stay apart.
     assert_eq!(ip("172.18.0.3", &["192.168.1.20"]), "192.168.1.20");
     assert_eq!(ip("172.18.0.3", &[]), "172.18.0.3");
+
+    // Cloudflare, then a proxy that replaces the header. The last address is of Cloudflare (here 10.9.0.1, trusted).
+    let visitor = Some("203.0.113.50");
+    assert_eq!(cloudflare("172.18.0.3", &["10.9.0.1"], visitor), "203.0.113.50");
+    assert_eq!(cloudflare("172.18.0.3", &["2001:db8::9, 10.9.0.1"], visitor), "2001:db8::9", "a proxy that keeps the header");
+    // A visitor who is not behind Cloudflare can send the header too.
+    assert_eq!(cloudflare("172.18.0.3", &["198.51.100.7"], visitor), "198.51.100.7");
+    assert_eq!(cloudflare("198.51.100.7", &[], visitor), "198.51.100.7");
+    assert_eq!(cloudflare("172.18.0.3", &["1.1.1.1, unknown"], visitor), "172.18.0.3");
 
     let key = |s: &str| ClientIp(s.parse().unwrap()).limit_key();
     assert_eq!(key("2a01:4f8:1:2:3::4"), key("2a01:4f8:1:2:ffff::1"));
