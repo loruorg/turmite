@@ -33,6 +33,18 @@ export const integrationGroups: IntegrationGroup[] = [
     ],
   },
   {
+    id: 'billing',
+    title: 'Hosting and client billing',
+    items: [
+      {
+        name: 'WHMCS',
+        text: 'A gateway module for WHMCS 8.13 and 9.1. The client pays from the order form or from an invoice. A second payment goes to the credit balance of the client.',
+        docs: '/docs/whmcs/',
+        source: `${REPO}-whmcs`,
+      },
+    ],
+  },
+  {
     id: 'code',
     title: 'Your own code',
     items: [

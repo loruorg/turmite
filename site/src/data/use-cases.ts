@@ -144,6 +144,7 @@ export const useCases: UseCase[] = [
       items: [
         'Install Turmite with the install script, Kubernetes files or a panel such as Dokploy or Coolify.',
         'Create an API key for the billing system and keep it on that server only.',
+        'With WHMCS, install the Turmite module and enter the key. The module does the next two steps.',
         'For each invoice of your billing, call POST /v1/invoice with the invoice number as order_id.',
         'Turn the service on, or add the next period, when the webhook has the status finished.',
       ],

@@ -39,7 +39,7 @@
       "Projects with their own API keys, wallets, branding and checkout domain",
       "Team roles, two-factor sign-in and an audit log",
       "Merchant API with the paths, fields, statuses and IPN signature of the common hosted-gateway API",
-      "WooCommerce plugin for the classic checkout and the block checkout",
+      "WooCommerce plugin for the classic checkout and the block checkout, and a WHMCS module",
       "Optional payment with any coin that Trocador lists, with your own Trocador API key"
     ],
     "limits": [
@@ -159,7 +159,7 @@
         "It has Lightning, Litecoin, Dogecoin and XRP. Turmite has none of the four.",
         "It can pay out Bitcoin and Monero. Turmite cannot.",
         "Its company sells setup and support for USD 2,000 a year. Turmite has no paid support.",
-        "It has modules for WHMCS, OpenCart and PrestaShop."
+        "It has modules for OpenCart and PrestaShop. Turmite has none for these."
       ],
       "sources": [
         { "url": "https://github.com/vsys-host/shkeeper.io", "checked": "2026-12-27" },
@@ -377,7 +377,7 @@
         "It pays to your bank account on the next business day. Turmite pays only to crypto addresses.",
         "You never hold crypto, so its price cannot change your income.",
         "It is a licensed payment company and does the compliance checks. With Turmite, they are your work.",
-        "It has an in-store point of sale, and plugins for Shopify, Magento 2, WHMCS and BigCommerce.",
+        "It has an in-store point of sale, and plugins for Shopify, Magento 2 and BigCommerce.",
         "It has been in business since 2011. Turmite had its first release in October 2026."
       ],
       "sources": [

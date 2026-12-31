@@ -18,6 +18,7 @@ export const docsNav: { section: string; items: string[] }[] = [
       'networks',
       'sdk',
       'woocommerce',
+      'whmcs',
       'api-reference',
     ],
   },

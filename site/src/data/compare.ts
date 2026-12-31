@@ -269,7 +269,7 @@ export const versus: VersusPage[] = [
       },
       {
         q: 'Which one has a WHMCS module?',
-        a: 'SHKeeper. It also has modules for WooCommerce, OpenCart 3 and PrestaShop 8. Turmite has a plugin for WooCommerce only.',
+        a: 'Both. The Turmite module works with WHMCS 8.13 and 9.1. Both have a plugin for WooCommerce, and SHKeeper also has modules for OpenCart 3 and PrestaShop 8.',
       },
     ],
   },
@@ -383,7 +383,7 @@ export const versus: VersusPage[] = [
         h: 'What Turmite does not have',
         p: [
           'Cryptomus converts each payment to the coin that you choose, at no charge. It has recurring payments, payouts to thousands of addresses in one call, and discounts or extra fees for each coin. Its plugins cover WooCommerce, Magento, OpenCart, PrestaShop, WHMCS and BillManager.',
-          'Turmite has a WooCommerce plugin, invoices, payment links and payouts with approvals. It does not convert, and it has no subscriptions.',
+          'Turmite has plugins for WooCommerce and WHMCS, invoices, payment links and payouts with approvals. It does not convert, and it has no subscriptions.',
         ],
       },
       {
@@ -470,7 +470,7 @@ export const versus: VersusPage[] = [
       { q: 'What does NOWPayments cost?', a: 'Its site gives a service fee of 1% per payment to start with, and discounts for volume. The network fees come on top. We read this in December 2026.' },
       { q: 'Does Turmite have a fee?', a: 'No. It has the MIT license and no paid edition.' },
       { q: 'Do both take Monero?', a: 'Yes. Turmite uses a view-only wallet, so the server sees the payments and cannot spend them.' },
-      { q: 'Do both have a WooCommerce plugin?', a: 'Yes. NOWPayments also has plugins for WHMCS, PrestaShop, Magento 2, OpenCart, Shopify and others. Turmite has the WooCommerce plugin, an SDK and an API.' },
+      { q: 'Do both have a WooCommerce plugin?', a: 'Yes, and both have one for WHMCS. NOWPayments also has plugins for PrestaShop, Magento 2, OpenCart, Shopify and others. Turmite also has an SDK and an API.' },
       { q: 'Can Turmite convert a payment to USDT?', a: 'No. The coin of the customer goes to your wallet. To avoid price changes, accept only USDT and USDC.' },
       { q: 'Do I need an account for Turmite?', a: 'No. You install it on your server, and the only account is the one that you create there.' },
     ],
@@ -552,7 +552,7 @@ export const versus: VersusPage[] = [
     ],
     choose: {
       us: 'You need USDT or Monero, or you want payments that no company holds, and you can run a server.',
-      them: 'You want euros by SEPA, a licensed partner for your auditor, and plugins for WHMCS, PrestaShop or OpenCart.',
+      them: 'You want euros by SEPA, a licensed partner for your auditor, and plugins for PrestaShop or OpenCart.',
     },
     faqs: [
       { q: 'What does CoinGate cost?', a: '1% per payment on the standard plan, with no monthly fee. Larger companies get their own rates. We read this in December 2026.' },
