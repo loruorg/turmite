@@ -7,7 +7,8 @@ Self-hosted crypto payments. You run the server, the coins go to your own wallet
 - Signed webhooks, payouts from hot wallets with approvals, projects, team roles and two-factor sign-in.
 - With your own Trocador key, customers can pay with other coins.
 - Merchant API compatible with the common hosted-gateway API: to move a shop, change the base URL, the API key and the IPN secret.
-- TypeScript SDK and a WooCommerce plugin.
+- [Plugins](https://turmite.com/integrations/) for WooCommerce, PrestaShop, OpenCart, Magento, Shopware, Odoo, Drupal Commerce, Medusa, Bagisto, HikaShop, VirtueMart, WHMCS, Paymenter, FOSSBilling, Moodle and n8n.
+- SDKs for [TypeScript](https://turmite.com/docs/sdk/) and [PHP](https://turmite.com/docs/php/).
 
 ## Key facts
 

@@ -7,7 +7,7 @@ Self-hosted crypto payments. You run the server, the coins go to your own wallet
 - Payouts with limits and approvals, team roles, two-factor sign-in and an audit log.
 - A merchant API compatible with the common hosted-gateway API.
 
-[Website](https://turmite.com) | [Docs](https://turmite.com/docs/) | [Source](https://github.com/loruorg/turmite) | [WooCommerce plugin](https://turmite.com/docs/woocommerce/) | [TypeScript SDK](https://www.npmjs.com/package/@turmite/sdk)
+[Website](https://turmite.com) | [Docs](https://turmite.com/docs/) | [Source](https://github.com/loruorg/turmite) | [Plugins and SDKs](https://turmite.com/integrations/)
 
 ## Install on a server
 
