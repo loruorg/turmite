@@ -22,7 +22,7 @@ The extension is tested with OpenCart 4.1.0.4, 4.0.2.3, 3.0.5.1 and 3.0.3.9.
 
 ## Install
 
-1. Download the package for your version from the latest release on [GitHub](https://github.com/loruorg/turmite-opencart/releases). Do not rename the file. OpenCart 4 takes the name of the extension from it.
+1. Download the package for your version from the [OpenCart Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=53096) or from the latest release on [GitHub](https://github.com/loruorg/turmite-opencart/releases). Do not rename the file. OpenCart 4 takes the name of the extension from it.
 2. In the admin, open **Extensions** → **Installer** and upload the file.
 3. In OpenCart 4, find **Turmite crypto payments** in the list on the same page and click **Install**.
 4. Open **Extensions** → **Extensions** and select **Payments**.

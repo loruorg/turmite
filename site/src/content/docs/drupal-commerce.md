@@ -18,7 +18,7 @@ The module is tested with Commerce 3.4 on Drupal 10.6 and 11.5, and with Commerc
 
 ## Install
 
-1. Download the zip from the [releases](https://github.com/loruorg/turmite-drupal/releases) and extract it in `modules/contrib`. The folder is `commerce_turmite`.
+1. In the folder of your site, run `composer require drupal/commerce_turmite`. Without Composer, download the module from [Drupal.org](https://www.drupal.org/project/commerce_turmite) and extract it in `modules/contrib`.
 2. Open **Extend**, select **Commerce Turmite** and click **Install**. Or run `drush install commerce_turmite`.
 
 ## Connect the module
