@@ -1,4 +1,5 @@
 // Checks the built site in dist/. Run after `pnpm build`. Exits 1 on a failure.
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -56,6 +57,16 @@ for (const file of htmlFiles) {
   for (const [tag] of html.matchAll(/<img [^>]*>/g)) {
     if (!/ alt[="\s>]/.test(tag)) fail(name, `image without alt: ${tag.slice(0, 80)}`);
     if (!/ width=/.test(tag) || !/ height=/.test(tag)) fail(name, `image without size: ${tag.slice(0, 80)}`);
+  }
+}
+
+// Names that no text of the site may have. This file may not have them either, so it holds their hashes.
+const FORBIDDEN = new Set(['4f37a58108330d24', '26341521cd5df537', '955c196a938d6cef']);
+const hashes = new Map();
+for (const file of walk(DIST).filter((f) => /\.(html|md|txt|json|xml|yaml|svg)$/.test(f))) {
+  for (const word of new Set(readFileSync(file, 'utf8').toLowerCase().match(/[a-z]{6,20}/g) ?? [])) {
+    if (!hashes.has(word)) hashes.set(word, createHash('sha256').update(word).digest('hex').slice(0, 16));
+    if (FORBIDDEN.has(hashes.get(word))) fail(relative(DIST, file), 'has a name that the texts of Turmite never use. The owner\'s rule names it');
   }
 }
 
