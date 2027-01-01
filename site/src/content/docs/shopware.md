@@ -5,7 +5,7 @@ description: Install the Turmite payment plugin for Shopware 6 and connect it to
 sidebarTitle: Shopware
 ---
 
-The Shopware plugin adds Turmite as a payment method in your shop. The customer pays on the Turmite checkout. A signed IPN updates the payment status of the order. The source is in [loruorg/turmite-shopware](https://github.com/loruorg/turmite-shopware).
+The Shopware plugin adds Turmite as a payment method in your shop. The customer pays on the Turmite checkout. A signed IPN updates the payment status of the order. The source is in [turmitehq/turmite-shopware](https://github.com/turmitehq/turmite-shopware).
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The plugin is tested with Shopware 6.6.5.1, 6.6.10.34, 6.7.0.1 and 6.7.17.1. It 
 
 ## Install
 
-1. Download `TurmitePayment.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite-shopware/releases).
+1. Download `TurmitePayment.zip` from the latest release on [GitHub](https://github.com/turmitehq/turmite-shopware/releases).
 2. In the administration, open **Extensions** → **My extensions** → **Upload extension** and select the zip file.
 3. Click **Install**, then activate the extension.
 

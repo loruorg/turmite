@@ -32,4 +32,4 @@ Read [Install on a server](/docs/install/) first. For a local trial, use the [qu
 
 ## Report problems
 
-Open an issue on [GitHub](https://github.com/loruorg/turmite/issues). Report security problems in private, as the [vulnerability policy](/docs/report-vulnerability/) describes.
+Open an issue on [GitHub](https://github.com/turmitehq/turmite/issues). Report security problems in private, as the [vulnerability policy](/docs/report-vulnerability/) describes.

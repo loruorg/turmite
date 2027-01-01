@@ -5,7 +5,7 @@ description: Install the Turmite payment provider for Medusa v2, connect it to y
 sidebarTitle: Medusa
 ---
 
-The Medusa plugin is a payment module provider. It adds Turmite as a payment provider that you can turn on for each region. The customer pays on the Turmite checkout, and a signed webhook places the order and captures the payment. The source is at [loruorg/turmite-medusa](https://github.com/loruorg/turmite-medusa).
+The Medusa plugin is a payment module provider. It adds Turmite as a payment provider that you can turn on for each region. The customer pays on the Turmite checkout, and a signed webhook places the order and captures the payment. The source is at [turmitehq/turmite-medusa](https://github.com/turmitehq/turmite-medusa).
 
 ## Requirements
 
@@ -53,7 +53,7 @@ The Medusa plugin is a payment module provider. It adds Turmite as a payment pro
 2. Copy the project IPN secret. See [The secrets](/docs/webhooks/#the-secrets).
 3. Put the URL, the key and the secret in the environment of the Medusa server, and start it.
 4. In the Medusa Admin, open **Settings** → **Regions**, edit a region and add **Turmite** to the payment providers.
-5. Add the pay button and the return page to your storefront. The [README](https://github.com/loruorg/turmite-medusa#storefront) has both for the Next.js starter of Medusa.
+5. Add the pay button and the return page to your storefront. The [README](https://github.com/turmitehq/turmite-medusa#storefront) has both for the Next.js starter of Medusa.
 
 Medusa does not start when a required option is missing. The error names the option.
 

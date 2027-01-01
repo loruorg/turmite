@@ -25,7 +25,7 @@ curl -fsSL https://turmite.com/install.sh | sudo sh -s -- --site-url https://pay
 
 Read [Install on a server](https://turmite.com/docs/install/) first. To try it on your computer with simulated chains, see [Quick start](https://turmite.com/docs/quick-start/). With Dokploy, Coolify or another panel, see [Dokploy and other panels](https://turmite.com/docs/panels/).
 
-A coding agent can do the setup: give it [the guide for agents](https://turmite.com/docs/agents.md), or install the skill with `npx skills add loruorg/turmite`. Each server has an MCP server at `/v1/mcp`.
+A coding agent can do the setup: give it [the guide for agents](https://turmite.com/docs/agents.md), or install the skill with `npx skills add turmitehq/turmite`. Each server has an MCP server at `/v1/mcp`.
 
 ## Repository
 
@@ -57,19 +57,19 @@ See [Contributing](https://turmite.com/docs/contributing/).
 
 ## Star History
 
-<a href="https://gitdebt.com/loruorg/turmite?ref=readme">
+<a href="https://gitdebt.com/turmitehq/turmite?ref=readme">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.gitdebt.com/api/repos/loruorg/turmite/chart.svg?theme=dark&animate=1" />
-    <img alt="Cumulative GitHub stars for loruorg/turmite over time" src="https://api.gitdebt.com/api/repos/loruorg/turmite/chart.svg?theme=light&animate=1" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.gitdebt.com/api/repos/turmitehq/turmite/chart.svg?theme=dark&animate=1" />
+    <img alt="Cumulative GitHub stars for turmitehq/turmite over time" src="https://api.gitdebt.com/api/repos/turmitehq/turmite/chart.svg?theme=light&animate=1" />
   </picture>
 </a>
 
 ## Contributors
 
-<a href="https://gitdebt.com/loruorg/turmite?ref=readme">
+<a href="https://gitdebt.com/turmitehq/turmite?ref=readme">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.gitdebt.com/api/repos/loruorg/turmite/stats/contributors.svg?theme=dark&animate=1" />
-    <img alt="Everyone who has landed commits in loruorg/turmite, ranked by commit count" src="https://api.gitdebt.com/api/repos/loruorg/turmite/stats/contributors.svg?theme=light&animate=1" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.gitdebt.com/api/repos/turmitehq/turmite/stats/contributors.svg?theme=dark&animate=1" />
+    <img alt="Everyone who has landed commits in turmitehq/turmite, ranked by commit count" src="https://api.gitdebt.com/api/repos/turmitehq/turmite/stats/contributors.svg?theme=light&animate=1" />
   </picture>
 </a>
 

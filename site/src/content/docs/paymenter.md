@@ -5,7 +5,7 @@ description: Install the Turmite gateway extension for Paymenter and connect it 
 sidebarTitle: Paymenter
 ---
 
-The Paymenter extension adds Turmite as a gateway for your invoices. The customer pays on the Turmite checkout. A signed IPN adds the payment to the invoice. The source is in [loruorg/turmite-paymenter](https://github.com/loruorg/turmite-paymenter).
+The Paymenter extension adds Turmite as a gateway for your invoices. The customer pays on the Turmite checkout. A signed IPN adds the payment to the invoice. The source is in [turmitehq/turmite-paymenter](https://github.com/turmitehq/turmite-paymenter).
 
 ## Requirements
 
@@ -17,7 +17,7 @@ The extension is tested with Paymenter 1.6.2.
 
 ## Install
 
-1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite-paymenter/releases).
+1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/turmitehq/turmite-paymenter/releases).
 2. In the admin area, open **Extensions** → **Available Extensions** → **Ready to Install / Upload**.
 3. Click **Upload Extension**, select the zip file and click **Submit**.
 

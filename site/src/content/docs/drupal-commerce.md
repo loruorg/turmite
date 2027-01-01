@@ -5,7 +5,7 @@ description: Install the Turmite payment gateway module for Drupal Commerce and 
 sidebarTitle: Drupal Commerce
 ---
 
-The Commerce Turmite module adds Turmite as an off-site payment gateway in Drupal Commerce. The customer pays on the Turmite checkout. A signed IPN completes the payment and places the order. The source is on [GitHub](https://github.com/loruorg/turmite-drupal).
+The Commerce Turmite module adds Turmite as an off-site payment gateway in Drupal Commerce. The customer pays on the Turmite checkout. A signed IPN completes the payment and places the order. The source is on [GitHub](https://github.com/turmitehq/turmite-drupal).
 
 ## Requirements
 

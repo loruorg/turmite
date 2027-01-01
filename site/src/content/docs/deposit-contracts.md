@@ -17,7 +17,7 @@ Anyone can deploy the factory and call `flush`. The result is always the same.
 
 ## What the tests check
 
-The source and the tests are in [`contracts/`](https://github.com/loruorg/turmite/tree/main/contracts).
+The source and the tests are in [`contracts/`](https://github.com/turmitehq/turmite/tree/main/contracts).
 
 - A deposit contract sends coins and tokens only to the cold wallet of its factory.
 - The cold wallet never changes. The factory has no owner, no admin and no upgrade path.
@@ -37,7 +37,7 @@ The contracts have no third-party audit.
 1. Build the contracts with [Foundry](https://getfoundry.sh). The settings are in `contracts/foundry.toml`.
 
    ```bash
-   git clone https://github.com/loruorg/turmite.git
+   git clone https://github.com/turmitehq/turmite.git
    cd turmite/contracts
    forge build
    ```

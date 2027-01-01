@@ -13,7 +13,7 @@
 # the first account. Back up the variables and the volumes `pgdata` and `secrets`.
 
 x-turmite: &turmite
-  image: loruorg/turmite:${TURMITE_VERSION:-latest}
+  image: turmitehq/turmite:${TURMITE_VERSION:-latest}
   restart: unless-stopped
   read_only: true
   tmpfs: [/tmp]

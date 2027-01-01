@@ -8,7 +8,7 @@ One command makes a database dump, installs the new version and starts it. Admin
 
 ## Before you upgrade
 
-1. Read the release notes on [GitHub Releases](https://github.com/loruorg/turmite/releases). Look for steps that the release needs.
+1. Read the release notes on [GitHub Releases](https://github.com/turmitehq/turmite/releases). Look for steps that the release needs.
 2. If the passphrase is not stored in `secrets/`, be ready to type it after the upgrade. See [Run without a stored passphrase](/docs/install/#run-without-a-stored-passphrase).
 
 Payments, sweeps and payouts on their way need no action. The worker continues them after the restart.
@@ -52,7 +52,7 @@ sudo docker compose logs --since 10m worker
 ## Upgrade by hand
 
 1. Take a dump: `sudo /opt/turmite/backup.sh`.
-2. Set the new version in `/opt/turmite/.env`, for example `TURMITE_VERSION=0.8.3`. Docker Compose reads the image tag from this variable.
+2. Set the new version in `/opt/turmite/.env`, for example `TURMITE_VERSION=0.8.4`. Docker Compose reads the image tag from this variable.
 3. Pull the image and restart the services:
 
    ```bash
@@ -124,7 +124,7 @@ Root and admin users see the results:
 
 When SMTP is set up, Turmite emails each critical or high advisory that affects the running version to all root and admin users, one time per advisory. Development builds (`-dev` versions) get no advisories.
 
-Checks are on by default. To turn them off, clear **Check for updates every day** on the **Updates** page. This needs a two-factor code. With checks off, Turmite shows no banners. Then watch the [releases](https://github.com/loruorg/turmite/releases) and the [advisories](https://github.com/loruorg/turmite/security/advisories) on GitHub yourself.
+Checks are on by default. To turn them off, clear **Check for updates every day** on the **Updates** page. This needs a two-factor code. With checks off, Turmite shows no banners. Then watch the [releases](https://github.com/turmitehq/turmite/releases) and the [advisories](https://github.com/turmitehq/turmite/security/advisories) on GitHub yourself.
 
 ## Next
 

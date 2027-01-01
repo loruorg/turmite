@@ -37,7 +37,7 @@ The plugin contains no tracking.
 
 The plugin connects to one service: the Turmite server that you run and whose URL you enter in the settings. Without that URL it sends nothing.
 
-When a customer places an order with this payment method, the plugin sends the order total, the currency, the order ID, the order number, the IPN URL of the store, the URL of the order received page and the URL of the checkout page to `/v1/invoice` on that server. Then it sends the customer to the invoice page on the same server. You operate the server, so the shop's own terms and privacy policy apply to this data. The Turmite project does not receive it. Terms of the Turmite project: https://turmite.com/terms/. Privacy policy of the Turmite project: https://turmite.com/privacy/. Source code of the server: https://github.com/loruorg/turmite.
+When a customer places an order with this payment method, the plugin sends the order total, the currency, the order ID, the order number, the IPN URL of the store, the URL of the order received page and the URL of the checkout page to `/v1/invoice` on that server. Then it sends the customer to the invoice page on the same server. You operate the server, so the shop's own terms and privacy policy apply to this data. The Turmite project does not receive it. Terms of the Turmite project: https://turmite.com/terms/. Privacy policy of the Turmite project: https://turmite.com/privacy/. Source code of the server: https://github.com/turmitehq/turmite.
 
 == Installation ==
 

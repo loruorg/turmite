@@ -5,7 +5,7 @@ description: Install the Turmite payment module for PrestaShop 8 or 9 and connec
 sidebarTitle: PrestaShop
 ---
 
-The PrestaShop module adds Turmite as a payment method in your shop. The customer pays on the Turmite checkout. A signed IPN updates the order. The source is in [loruorg/turmite-prestashop](https://github.com/loruorg/turmite-prestashop).
+The PrestaShop module adds Turmite as a payment method in your shop. The customer pays on the Turmite checkout. A signed IPN updates the order. The source is in [turmitehq/turmite-prestashop](https://github.com/turmitehq/turmite-prestashop).
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The module is tested with PrestaShop 8.2.9 and 9.2.2, with the Classic and Hummi
 
 ## Install
 
-1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite-prestashop/releases).
+1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/turmitehq/turmite-prestashop/releases).
 2. In the back office, open **Modules** → **Module Manager** → **Upload a module**.
 3. Select the zip file.
 4. Click **Configure**.

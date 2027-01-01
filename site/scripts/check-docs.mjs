@@ -174,7 +174,7 @@ for (const file of files) {
     const calls = [
       ...joined.matchAll(/(?:^|[\s(]|release\/)turmite[ \t]+(?:turmite[ \t]+)?([a-z-][^\n`|]*)/gm),
       ...joined.matchAll(/docker compose run (?:--[\w-]+ )*(?:api|worker) ([^\n`|]+)/g),
-      ...joined.matchAll(/loruorg\/turmite:\S+ ([a-z][^\n`|]*)/g),
+      ...joined.matchAll(/turmitehq\/turmite:\S+ ([a-z][^\n`|]*)/g),
       ...joined.matchAll(/command: \[([^\]]+)\]/g),
     ];
     for (const [whole, rest] of calls) {

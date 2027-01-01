@@ -1,6 +1,6 @@
 {
   "name": "@turmite/sdk",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "TypeScript client for Turmite, the self-hosted crypto payment gateway: payments, invoices, payouts and webhook verification",
   "keywords": [
     "turmite",
@@ -11,11 +11,11 @@
   ],
   "homepage": "https://turmite.com/docs/sdk/",
   "bugs": {
-    "url": "https://github.com/loruorg/turmite/issues"
+    "url": "https://github.com/turmitehq/turmite/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/loruorg/turmite.git",
+    "url": "git+https://github.com/turmitehq/turmite.git",
     "directory": "sdk/typescript"
   },
   "license": "MIT",

@@ -5,7 +5,7 @@ description: Install the Turmite payment provider for Odoo and take crypto for o
 sidebarTitle: Odoo
 ---
 
-The Odoo module adds Turmite as a payment provider. It works for eCommerce orders, for invoices and for sales orders in the customer portal. The customer pays on the Turmite checkout. A signed IPN updates the payment transaction in Odoo. The source is on [GitHub](https://github.com/loruorg/turmite-odoo).
+The Odoo module adds Turmite as a payment provider. It works for eCommerce orders, for invoices and for sales orders in the customer portal. The customer pays on the Turmite checkout. A signed IPN updates the payment transaction in Odoo. The source is on [GitHub](https://github.com/turmitehq/turmite-odoo).
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The module is tested with the official Odoo 18, 19 and 20 images. It needs no ot
 
 ## Install
 
-1. Download `payment_turmite` for your Odoo version from the [Odoo Apps Store](https://apps.odoo.com/apps/modules/20.0/payment_turmite) or from the [releases](https://github.com/loruorg/turmite-odoo/releases), or clone the branch `18.0`, `19.0` or `20.0`.
+1. Download `payment_turmite` for your Odoo version from the [Odoo Apps Store](https://apps.odoo.com/apps/modules/20.0/payment_turmite) or from the [releases](https://github.com/turmitehq/turmite-odoo/releases), or clone the branch `18.0`, `19.0` or `20.0`.
 2. Put the folder `payment_turmite` in your addons folder. On Odoo.sh, add the repository as a submodule.
 3. In Odoo, turn on the developer mode, open **Apps** and click **Update Apps List**.
 4. Find **Turmite Crypto Payments** and click **Activate**.

@@ -5,7 +5,7 @@ description: Install the Turmite payment gateway for Moodle 4.5 to 5.3 and conne
 sidebarTitle: Moodle
 ---
 
-The Moodle plugin `paygw_turmite` adds Turmite to the payment accounts of Moodle. The user pays on the Turmite checkout. A signed IPN gives the user access. The source is in [loruorg/turmite-moodle](https://github.com/loruorg/turmite-moodle).
+The Moodle plugin `paygw_turmite` adds Turmite to the payment accounts of Moodle. The user pays on the Turmite checkout. A signed IPN gives the user access. The source is in [turmitehq/turmite-moodle](https://github.com/turmitehq/turmite-moodle).
 
 The plugin works with **Enrolment on payment** and with each other plugin that sells through a Moodle payment account.
 
@@ -19,7 +19,7 @@ The plugin is tested with Moodle 4.5 and 5.2 on MariaDB, and with 5.1 and 5.3 on
 
 ## Install
 
-1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite-moodle/releases).
+1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/turmitehq/turmite-moodle/releases).
 2. In Moodle, open **Site administration** → **Plugins** → **Install plugins**.
 3. Select the zip file, then follow the steps on the page.
 

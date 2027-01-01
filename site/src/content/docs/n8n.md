@@ -5,7 +5,7 @@ description: Install the Turmite nodes for n8n, create crypto invoices in a work
 sidebarTitle: n8n
 ---
 
-The n8n package has two nodes. **Turmite** creates invoices and payments and reads them. **Turmite Trigger** starts a workflow when a payment or a payout changes. The source is at [loruorg/turmite-n8n](https://github.com/loruorg/turmite-n8n).
+The n8n package has two nodes. **Turmite** creates invoices and payments and reads them. **Turmite Trigger** starts a workflow when a payment or a payout changes. The source is at [turmitehq/turmite-n8n](https://github.com/turmitehq/turmite-n8n).
 
 ## Requirements
 

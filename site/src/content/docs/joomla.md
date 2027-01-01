@@ -5,7 +5,7 @@ description: Install the Turmite payment plugins for HikaShop or VirtueMart on J
 sidebarTitle: Joomla
 ---
 
-The package `pkg_turmite` adds Turmite as a payment method in HikaShop and in VirtueMart. The customer pays on the Turmite checkout. A signed IPN updates the order. The source is in [loruorg/turmite-joomla](https://github.com/loruorg/turmite-joomla).
+The package `pkg_turmite` adds Turmite as a payment method in HikaShop and in VirtueMart. The customer pays on the Turmite checkout. A signed IPN updates the order. The source is in [turmitehq/turmite-joomla](https://github.com/turmitehq/turmite-joomla).
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The package is tested with HikaShop Starter 6.8.6 on Joomla 5.4.12 and 6.2.2, an
 
 ## Install
 
-1. Download `pkg_turmite.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite-joomla/releases).
+1. Download `pkg_turmite.zip` from the latest release on [GitHub](https://github.com/turmitehq/turmite-joomla/releases).
 2. In the Joomla administration, open **System** → **Install** → **Extensions**.
 3. Upload the zip file.
 

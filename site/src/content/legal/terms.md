@@ -10,7 +10,7 @@ These terms are an agreement between you and Internet Technology Services LLC ("
 
 ## The software
 
-Turmite is free software under the [MIT license](https://github.com/loruorg/turmite/blob/main/LICENSE). The Turmite name and logo are not. Other product names belong to their owners, and we have no connection with them.
+Turmite is free software under the [MIT license](https://github.com/turmitehq/turmite/blob/main/LICENSE). The Turmite name and logo are not. Other product names belong to their owners, and we have no connection with them.
 
 You run Turmite on your own server. We never hold your coins or keys, we do not see payments, and we have no access to your server. You are responsible for the server, its keys and backups, your payments and customers, and the law that applies to you.
 

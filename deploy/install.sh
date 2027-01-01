@@ -9,8 +9,8 @@
 # for the hot-wallet passphrase) and starts PostgreSQL, the API, the worker and Caddy.
 set -eu
 
-REPO=loruorg/turmite
-IMAGE=loruorg/turmite
+REPO=turmitehq/turmite
+IMAGE=turmitehq/turmite
 
 dir=/opt/turmite
 mode=

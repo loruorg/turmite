@@ -5,7 +5,7 @@ description: Call the merchant API and verify webhooks from PHP, Laravel or Symf
 sidebarTitle: PHP SDK
 ---
 
-`turmite/sdk` is the PHP client for the merchant API. It also verifies webhooks. The source is in [loruorg/turmite-php](https://github.com/loruorg/turmite-php).
+`turmite/sdk` is the PHP client for the merchant API. It also verifies webhooks. The source is in [turmitehq/turmite-php](https://github.com/turmitehq/turmite-php).
 
 ## Requirements
 

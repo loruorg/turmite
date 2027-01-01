@@ -51,7 +51,7 @@ FROM gcr.io/distroless/cc-debian13:nonroot@sha256:83b9b50586253821cf63ffcec87d3d
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="Turmite" \
       org.opencontainers.image.description="Self-hosted crypto payment gateway" \
-      org.opencontainers.image.source="https://github.com/loruorg/turmite" \
+      org.opencontainers.image.source="https://github.com/turmitehq/turmite" \
       org.opencontainers.image.url="https://turmite.com" \
       org.opencontainers.image.documentation="https://turmite.com/docs" \
       org.opencontainers.image.licenses="MIT" \

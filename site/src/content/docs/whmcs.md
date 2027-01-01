@@ -5,7 +5,7 @@ description: Install the Turmite gateway module for WHMCS and connect it to your
 sidebarTitle: WHMCS
 ---
 
-The WHMCS module adds Turmite as a payment gateway. The client pays on the Turmite checkout. A signed IPN pays the invoice. The source is in [loruorg/turmite-whmcs](https://github.com/loruorg/turmite-whmcs).
+The WHMCS module adds Turmite as a payment gateway. The client pays on the Turmite checkout. A signed IPN pays the invoice. The source is in [turmitehq/turmite-whmcs](https://github.com/turmitehq/turmite-whmcs).
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The module is tested with WHMCS 8.13.9 and 9.1.3.
 
 ## Install
 
-1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite-whmcs/releases).
+1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/turmitehq/turmite-whmcs/releases).
 2. Unpack the zip into the root folder of WHMCS.
 3. In the admin area, open **Configuration** → **Apps & Integrations** and search for "Turmite".
 4. Click the card, then click **Activate**.

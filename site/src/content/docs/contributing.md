@@ -4,7 +4,7 @@ seoTitle: Build from source and contribute
 description: Build Turmite from source with Rust and Docker, run the tests, and send a pull request that passes the checks.
 ---
 
-Turmite is a community project. The code, the issues and the pull requests are on [GitHub](https://github.com/loruorg/turmite). Contributions are under the MIT license.
+Turmite is a community project. The code, the issues and the pull requests are on [GitHub](https://github.com/turmitehq/turmite). Contributions are under the MIT license.
 
 [Architecture](/docs/architecture/#where-the-code-is) shows where the code is.
 
@@ -22,7 +22,7 @@ Report security problems in private. Do not open a public issue. See [Reporting 
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/loruorg/turmite.git
+   git clone https://github.com/turmitehq/turmite.git
    cd turmite
    ```
 
@@ -91,7 +91,7 @@ scripts/e2e.sh                # every test, with the real-chain tests on every c
 ## Pull requests
 
 - Keep each pull request to one change.
-- Tick the box of the [Contributor License Agreement](https://github.com/loruorg/turmite/blob/main/CONTRIBUTOR_LICENSE_AGREEMENT.md) in the description. You keep the rights to your code.
+- Tick the box of the [Contributor License Agreement](https://github.com/turmitehq/turmite/blob/main/CONTRIBUTOR_LICENSE_AGREEMENT.md) in the description. You keep the rights to your code.
 - Add or update tests for the change.
 - Update the docs in `site/src/content/docs/` when behavior changes.
 - Write user-facing text in ASD-STE100 Simplified Technical English: short sentences, active voice, one fact per sentence.

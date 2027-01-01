@@ -186,10 +186,10 @@ curl -s https://pay.example.com/v1/mcp \
 
 ## Skill
 
-The [skill in the repository](https://github.com/loruorg/turmite/blob/main/skills/turmite/SKILL.md) tells an agent when to use Turmite and sends it to this page:
+The [skill in the repository](https://github.com/turmitehq/turmite/blob/main/skills/turmite/SKILL.md) tells an agent when to use Turmite and sends it to this page:
 
 ```bash
-npx skills add loruorg/turmite
+npx skills add turmitehq/turmite
 ```
 
 ## Docs for agents

@@ -215,4 +215,4 @@ Turmite counts only what arrives at the deposit address. Open the payment and re
 
 ## Ask for help
 
-Open an issue on [GitHub](https://github.com/loruorg/turmite/issues) with the version (`sudo docker compose exec api turmite version`), the mode, the network and the log lines. Remove addresses and order numbers. Report a security problem [in private](/docs/report-vulnerability/).
+Open an issue on [GitHub](https://github.com/turmitehq/turmite/issues) with the version (`sudo docker compose exec api turmite version`), the mode, the network and the log lines. Remove addresses and order numbers. Report a security problem [in private](/docs/report-vulnerability/).

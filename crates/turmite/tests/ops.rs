@@ -207,9 +207,9 @@ async fn update_banners_and_settings() {
     let state = json!({
         "checked_at": Utc::now(),
         "error": null,
-        "latest": { "version": "99.0.0", "url": "https://github.com/loruorg/turmite/releases/tag/v99.0.0", "published_at": null },
+        "latest": { "version": "99.0.0", "url": "https://github.com/turmitehq/turmite/releases/tag/v99.0.0", "published_at": null },
         "advisories": [{ "id": "GHSA-test-test-test", "summary": "Test flaw", "severity": "critical",
-                         "url": "https://github.com/loruorg/turmite/security/advisories/GHSA-test-test-test",
+                         "url": "https://github.com/turmitehq/turmite/security/advisories/GHSA-test-test-test",
                          "ranges": ["< 99.0.0"], "patched": ["99.0.0"], "published_at": null }],
         "emailed": []
     });

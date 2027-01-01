@@ -28,7 +28,7 @@ const { current = 'home', tools = false } = Astro.props;
       <a href="/integrations/" class="more">Integrations</a>
       <a href={best.path} class="more" aria-current={current === 'compare' ? 'page' : undefined}>Compare</a>
       <a href="https://blog.turmite.com/" aria-current={current === 'blog' ? 'page' : undefined}>Blog</a>
-      <a href="https://github.com/loruorg/turmite" class="gh" aria-label="GitHub"><Icon name="github" /><span>GitHub</span></a>
+      <a href="https://github.com/turmitehq/turmite" class="gh" aria-label="GitHub"><Icon name="github" /><span>GitHub</span></a>
       {
         tools && (
           <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme" hidden>

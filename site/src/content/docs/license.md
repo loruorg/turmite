@@ -6,7 +6,7 @@ description: Turmite has the MIT license. You can run it for your own shops or f
 
 Turmite is free software under the MIT license. You can use and change it for any purpose, including commercial use. There is no paid edition and no fee.
 
-The license file is [`LICENSE`](https://github.com/loruorg/turmite/blob/main/LICENSE) in the repository. Third-party dependencies keep their own licenses.
+The license file is [`LICENSE`](https://github.com/turmitehq/turmite/blob/main/LICENSE) in the repository. Third-party dependencies keep their own licenses.
 
 ## MIT License
 

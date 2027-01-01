@@ -17,7 +17,7 @@ export interface IntegrationGroup {
   items: Integration[];
 }
 
-const REPO = 'https://github.com/loruorg/turmite';
+const REPO = 'https://github.com/turmitehq/turmite';
 
 export const integrationGroups: IntegrationGroup[] = [
   {

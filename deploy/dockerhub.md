@@ -7,7 +7,7 @@ Self-hosted crypto payments. You run the server, the coins go to your own wallet
 - Payouts with limits and approvals, team roles, two-factor sign-in and an audit log.
 - A merchant API compatible with the common hosted-gateway API.
 
-[Website](https://turmite.com) | [Docs](https://turmite.com/docs/) | [Source](https://github.com/loruorg/turmite) | [Plugins and SDKs](https://turmite.com/integrations/)
+[Website](https://turmite.com) | [Docs](https://turmite.com/docs/) | [Source](https://github.com/turmitehq/turmite) | [Plugins and SDKs](https://turmite.com/integrations/)
 
 ## Install on a server
 
@@ -28,7 +28,7 @@ Demo mode uses simulated chains. No real coins move, and you need no nodes or wa
 The image prints its guide for agents. Each step from the install to the first paid order has a command:
 
 ```sh
-docker run --rm loruorg/turmite instructions
+docker run --rm turmitehq/turmite instructions
 ```
 
 The same guide is at https://turmite.com/docs/agents.md. Each server has an MCP server at `/v1/mcp`.
@@ -36,12 +36,12 @@ The same guide is at https://turmite.com/docs/agents.md. Each server has an MCP 
 ## Tags
 
 - `latest`: the newest stable release.
-- `X.Y.Z`: one release, for example `0.8.3`. Use this in production.
+- `X.Y.Z`: one release, for example `0.8.4`. Use this in production.
 
 Platforms: `linux/amd64` and `linux/arm64`. Each release has an SBOM and a build attestation. To check it:
 
 ```sh
-gh attestation verify oci://index.docker.io/loruorg/turmite:0.8.3 --repo loruorg/turmite
+gh attestation verify oci://index.docker.io/turmitehq/turmite:0.8.4 --repo turmitehq/turmite
 ```
 
 ## Processes
@@ -55,4 +55,4 @@ The variables are in [Environment variables](https://turmite.com/docs/environmen
 
 ## Help
 
-Questions: contact@turmite.com. Bugs: [GitHub issues](https://github.com/loruorg/turmite/issues). Security reports: [SECURITY.md](https://github.com/loruorg/turmite/blob/main/SECURITY.md).
+Questions: contact@turmite.com. Bugs: [GitHub issues](https://github.com/turmitehq/turmite/issues). Security reports: [SECURITY.md](https://github.com/turmitehq/turmite/blob/main/SECURITY.md).

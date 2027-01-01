@@ -5,7 +5,7 @@ description: Install the Turmite payment module for Magento Open Source, Adobe C
 sidebarTitle: Magento
 ---
 
-The Magento module adds Turmite as a payment method in your store. The customer pays on the Turmite checkout. A signed IPN updates the order. The source is in [loruorg/turmite-magento](https://github.com/loruorg/turmite-magento).
+The Magento module adds Turmite as a payment method in your store. The customer pays on the Turmite checkout. A signed IPN updates the order. The source is in [turmitehq/turmite-magento](https://github.com/turmitehq/turmite-magento).
 
 ## Requirements
 

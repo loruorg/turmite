@@ -23,7 +23,7 @@ Run your own chain nodes on another machine than Turmite. They need much more di
 
 ## Bitcoin and Monero with a panel
 
-For an install from the panel Compose file, [`deploy/panel/nodes.yml`](https://github.com/loruorg/turmite/blob/main/deploy/panel/nodes.yml) runs Bitcoin Core and Monero next to it. No port is open. You set two variables: the network of the Turmite stack and an RPC password. The comments in the file show the URLs for the dashboard.
+For an install from the panel Compose file, [`deploy/panel/nodes.yml`](https://github.com/turmitehq/turmite/blob/main/deploy/panel/nodes.yml) runs Bitcoin Core and Monero next to it. No port is open. You set two variables: the network of the Turmite stack and an RPC password. The comments in the file show the URLs for the dashboard.
 
 - Disk: about 120 GB for each chain. Both are pruned.
 - The first sync takes a day or more. Bitcoin takes no payments until then.

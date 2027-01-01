@@ -1,5 +1,5 @@
 //! Update checks: the latest release and the published security advisories of
-//! loruorg/turmite on GitHub. A minute after the worker starts, then once a day.
+//! turmitehq/turmite on GitHub. A minute after the worker starts, then once a day.
 //! The requests carry `User-Agent: turmite/<version>` and no other data.
 //!
 //! A build whose version has a `dev` pre-release part (`0.2.0-dev`) is a development
@@ -16,9 +16,9 @@ use crate::{
     error::{Error, Result},
 };
 
-pub const RELEASE_URL: &str = "https://api.github.com/repos/loruorg/turmite/releases/latest";
-pub const ADVISORIES_URL: &str = "https://api.github.com/repos/loruorg/turmite/security-advisories?state=published";
-pub const RELEASES_PAGE: &str = "https://github.com/loruorg/turmite/releases";
+pub const RELEASE_URL: &str = "https://api.github.com/repos/turmitehq/turmite/releases/latest";
+pub const ADVISORIES_URL: &str = "https://api.github.com/repos/turmitehq/turmite/security-advisories?state=published";
+pub const RELEASES_PAGE: &str = "https://github.com/turmitehq/turmite/releases";
 pub const UPGRADE_COMMAND: &str = "curl -fsSL https://turmite.com/install.sh | sudo sh -s -- --upgrade";
 
 /// Settings: check on or off (default on), last result, dismissed release banner.
@@ -26,8 +26,9 @@ const ENABLED_KEY: &str = "update_check";
 const STATE_KEY: &str = "update_state";
 const DISMISSED_KEY: &str = "update_dismissed";
 
-/// Package names in an advisory that mean this server (others are the SDK or the plugin).
-const PACKAGES: &[&str] = &["turmite", "loruorg/turmite", "ghcr.io/loruorg/turmite"];
+/// Package names in an advisory that mean this server (others are the SDK or the plugin). The image is also
+/// published as loruorg/turmite, for the servers that were installed from that name.
+const PACKAGES: &[&str] = &["turmite", "turmitehq/turmite", "ghcr.io/turmitehq/turmite", "loruorg/turmite"];
 
 pub fn current() -> &'static str {
     env!("CARGO_PKG_VERSION")
@@ -491,7 +492,7 @@ mod tests {
 
     #[test]
     fn reads_github_answers() {
-        let release = serde_json::json!({ "tag_name": "v0.3.1", "html_url": "https://github.com/loruorg/turmite/releases/tag/v0.3.1", "published_at": "2026-10-01T10:00:00Z" });
+        let release = serde_json::json!({ "tag_name": "v0.3.1", "html_url": "https://github.com/turmitehq/turmite/releases/tag/v0.3.1", "published_at": "2026-10-01T10:00:00Z" });
         let r = parse_release(&release).unwrap();
         assert_eq!(r.version, "0.3.1");
         assert!(r.published_at.is_some());
@@ -499,7 +500,7 @@ mod tests {
 
         let list = serde_json::json!([
             { "ghsa_id": "GHSA-aaaa-bbbb-cccc", "summary": "Webhook signature bypass", "severity": "high",
-              "html_url": "https://github.com/loruorg/turmite/security/advisories/GHSA-aaaa-bbbb-cccc",
+              "html_url": "https://github.com/turmitehq/turmite/security/advisories/GHSA-aaaa-bbbb-cccc",
               "published_at": "2026-09-01T00:00:00Z", "withdrawn_at": null,
               "vulnerabilities": [{ "package": { "ecosystem": "other", "name": "turmite" },
                                     "vulnerable_version_range": ">= 0.1.0, < 0.3.1", "patched_versions": "0.3.1" }] },

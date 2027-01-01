@@ -5,7 +5,7 @@ description: Install the Turmite payment package for Bagisto with Composer and c
 sidebarTitle: Bagisto
 ---
 
-The Bagisto package adds Turmite as a payment method in your shop. The customer pays on the Turmite checkout. A signed IPN updates the order. The source is in [loruorg/turmite-bagisto](https://github.com/loruorg/turmite-bagisto).
+The Bagisto package adds Turmite as a payment method in your shop. The customer pays on the Turmite checkout. A signed IPN updates the order. The source is in [turmitehq/turmite-bagisto](https://github.com/turmitehq/turmite-bagisto).
 
 ## Requirements
 

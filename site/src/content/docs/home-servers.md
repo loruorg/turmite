@@ -51,7 +51,7 @@ The mail server is a variable, `TURMITE_SMTP_URL`. On mainnet, Turmite sends the
 
 ## Package Turmite for an app store
 
-Use the image [`loruorg/turmite`](https://hub.docker.com/r/loruorg/turmite) with a fixed version, and PostgreSQL 18. One container with `serve --role all` is enough. Two containers, `serve --role api` and `serve --role worker`, keep the hot wallet keys out of the process that answers the web. The [Compose file for panels](/docs/panels/#the-compose-file) shows both.
+Use the image [`turmitehq/turmite`](https://hub.docker.com/r/turmitehq/turmite) with a fixed version, and PostgreSQL 18. One container with `serve --role all` is enough. Two containers, `serve --role api` and `serve --role worker`, keep the hot wallet keys out of the process that answers the web. The [Compose file for panels](/docs/panels/#the-compose-file) shows both.
 
 | Variable | Value |
 |---|---|

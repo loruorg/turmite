@@ -11,7 +11,7 @@ On an empty server, [the install script](/docs/install/) is simpler: it also set
 
 ## The Compose file
 
-The file is [`deploy/panel/docker-compose.yml`](https://github.com/loruorg/turmite/blob/main/deploy/panel/docker-compose.yml) in the repository. It starts three services.
+The file is [`deploy/panel/docker-compose.yml`](https://github.com/turmitehq/turmite/blob/main/deploy/panel/docker-compose.yml) in the repository. It starts three services.
 
 | Service | Runs | Port |
 |---|---|---|
@@ -36,14 +36,14 @@ These are optional.
 | Variable | Value |
 |---|---|
 | `TURMITE_SETUP_CODE` | Your own setup code, 16 characters or more. Without it, the code is in the log of `api` |
-| `TURMITE_VERSION` | An image tag, for example `0.8.3`. The default is `latest`. Set a version in production |
+| `TURMITE_VERSION` | An image tag, for example `0.8.4`. The default is `latest`. Set a version in production |
 | `TURMITE_SMTP_URL`, `TURMITE_SMTP_FROM` | The mail server that sends payout approval codes. See [Environment variables](/docs/environment/) |
 | `TURMITE_TRUSTED_PROXIES` | Address ranges of the proxies in front of the server. The default trusts private ranges, which includes the proxy of the panel. If Cloudflare is in front, use the value of [Keep the real visitor IP](/docs/reverse-proxy/#keep-the-real-visitor-ip) |
 
 ## Dokploy
 
 1. Create a project, then **Create Service** → **Compose**.
-2. Under **General**, choose **Raw** and paste the Compose file. As an alternative, choose **Git**, enter `https://github.com/loruorg/turmite.git`, a release tag as the branch and the compose path `deploy/panel/docker-compose.yml`.
+2. Under **General**, choose **Raw** and paste the Compose file. As an alternative, choose **Git**, enter `https://github.com/turmitehq/turmite.git`, a release tag as the branch and the compose path `deploy/panel/docker-compose.yml`.
 3. Under **Environment**, set the variables.
 4. Under **Domains**, add your domain for the service `api` and port `8080`, with HTTPS on.
 5. Click **Deploy**.
@@ -97,4 +97,4 @@ Change `TURMITE_VERSION` and deploy again. Make a dump of the database first. Mi
 
 ## Kubernetes
 
-The repository has a manifest in [`deploy/k8s/turmite.yaml`](https://github.com/loruorg/turmite/blob/main/deploy/k8s/turmite.yaml). The first lines of the file have the commands. Set the image tag and the host of the Ingress, and run one `worker` only.
+The repository has a manifest in [`deploy/k8s/turmite.yaml`](https://github.com/turmitehq/turmite/blob/main/deploy/k8s/turmite.yaml). The first lines of the file have the commands. Set the image tag and the host of the Ingress, and run one `worker` only.

@@ -29,7 +29,7 @@ interface Props {
   updated?: string;
 }
 const { slug, title, seoTitle, description, section, headings, labels, prev, next, updated } = Astro.props;
-const editUrl = `https://github.com/loruorg/turmite/edit/main/site/src/content/docs/${slug}.md`;
+const editUrl = `https://github.com/turmitehq/turmite/edit/main/site/src/content/docs/${slug}.md`;
 const pageTitle = seoTitle ?? title;
 const path = Astro.url.pathname;
 const trail = slug === 'index' ? [{ name: 'Docs', path }] : [{ name: 'Docs', path: '/docs/' }, { name: title, path }];

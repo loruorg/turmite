@@ -5,7 +5,7 @@ description: Install the Turmite payment adapter for FOSSBilling and connect it 
 sidebarTitle: FOSSBilling
 ---
 
-The FOSSBilling adapter adds Turmite as a payment gateway. The client pays on the Turmite checkout. A signed IPN pays the invoice. The source is in [loruorg/turmite-fossbilling](https://github.com/loruorg/turmite-fossbilling).
+The FOSSBilling adapter adds Turmite as a payment gateway. The client pays on the Turmite checkout. A signed IPN pays the invoice. The source is in [turmitehq/turmite-fossbilling](https://github.com/turmitehq/turmite-fossbilling).
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The adapter is tested with FOSSBilling 0.8.9.
 
 ## Install
 
-1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/loruorg/turmite-fossbilling/releases).
+1. Download `turmite.zip` from the latest release on [GitHub](https://github.com/turmitehq/turmite-fossbilling/releases).
 2. On your FOSSBilling server, make the folder `library/Payment/Adapter/Turmite` and unpack the zip into it.
 3. In the admin area, open **System** → **Payment Gateways** and click **New Payment Gateway**.
 4. Find **Turmite** in the list and click the install button.
