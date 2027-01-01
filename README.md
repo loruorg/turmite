@@ -80,3 +80,5 @@ See [Contributing](https://turmite.com/docs/contributing/).
 ## License
 
 [MIT](LICENSE). The WooCommerce plugin is GPLv2 or later.
+
+[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
