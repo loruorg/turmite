@@ -73,7 +73,12 @@ impl BtcDriver {
     /// Connect to bitcoind and load the project wallets it has on disk. Refuses a node on another
     /// network than the mode's: a test chain can be longer than the main chain and win the failover.
     pub async fn connect(base_url: &str, user: Option<String>, password: Option<String>, testnet: bool) -> Result<Self> {
-        let client = reqwest::Client::builder().timeout(Duration::from_secs(120)).build().map_err(|e| Error::Internal(e.to_string()))?;
+        // A new connection for each call: bitcoind closes an idle one after 30 s, and a request that meets that is lost.
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(120))
+            .pool_max_idle_per_host(0)
+            .build()
+            .map_err(|e| Error::Internal(e.to_string()))?;
         let driver = Self {
             client,
             base_url: base_url.trim_end_matches('/').to_string(),
@@ -642,6 +647,49 @@ mod tests {
         assert!(check_synced(&info("signet", true)).is_err());
         assert!(check_synced(&info("main", false)).is_ok());
         assert!(check_synced(&info("regtest", true)).is_ok());
+    }
+
+    /// bitcoind closes an idle connection after 30 s, which is also the pause between two looks of the worker.
+    /// The node here does what the worker then meets: it takes the next request and closes without an answer.
+    #[tokio::test]
+    async fn a_connection_that_the_node_closed_loses_no_call() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        async fn request(s: &mut tokio::net::TcpStream) -> bool {
+            let mut got = Vec::new();
+            let mut buf = [0; 4096];
+            loop {
+                match s.read(&mut buf).await {
+                    Ok(n) if n > 0 => got.extend_from_slice(&buf[..n]),
+                    _ => return false,
+                }
+                let text = String::from_utf8_lossy(&got).to_ascii_lowercase();
+                let Some((head, body)) = text.split_once("\r\n\r\n") else { continue };
+                let length = head.lines().find_map(|l| l.strip_prefix("content-length: ")).and_then(|n| n.parse().ok());
+                if body.len() >= length.unwrap_or(0) {
+                    return true;
+                }
+            }
+        }
+        let node = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", node.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = node.accept().await {
+                tokio::spawn(async move {
+                    if request(&mut s).await {
+                        let body = r#"{"result":{"chain":"main","initialblockdownload":false,"wallets":[]},"error":null}"#;
+                        let answer =
+                            format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                        s.write_all(answer.as_bytes()).await.unwrap();
+                        request(&mut s).await;
+                    }
+                });
+            }
+        });
+        let driver = BtcDriver::connect(&url, None, None, false).await.unwrap();
+        for look in 0..4 {
+            let answer = driver.node("listtransactions", json!([])).await;
+            assert!(answer.is_ok(), "look {look}: {}", answer.unwrap_err());
+        }
     }
 
     #[test]
