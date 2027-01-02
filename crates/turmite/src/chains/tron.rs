@@ -75,16 +75,20 @@ pub struct TronDriver {
 /// request for some seconds, and then no payment is seen.
 struct Credits {
     per_second: f64,
-    /// When the next request can start.
+    /// Until when the credits are spent.
     next: tokio::sync::Mutex<tokio::time::Instant>,
 }
 
 impl Credits {
-    /// 80 % of the limit, because the API process and the worker share it: 300 a second without a key, 500 with one.
-    fn of(base_url: &str, has_key: bool) -> Option<Self> {
+    /// The limit is 300 a second without a key and 500 with one. The API process and the worker share it, and do not
+    /// know of each other: 40 % for the worker, which looks at the payments, and 20 % for the API process. The rest
+    /// is for requests that arrive closer together than they were sent.
+    fn of(base_url: &str, has_key: bool, worker: bool) -> Option<Self> {
         let url = url::Url::parse(base_url).ok()?;
         let grid = url.host_str().is_some_and(|h| h.ends_with(".trongrid.io"));
-        grid.then(|| Self { per_second: if has_key { 400.0 } else { 240.0 }, next: tokio::sync::Mutex::new(tokio::time::Instant::now()) })
+        let limit = if has_key { 500.0 } else { 300.0 };
+        let share = if worker { 0.4 } else { 0.2 };
+        grid.then(|| Self { per_second: limit * share, next: tokio::sync::Mutex::new(tokio::time::Instant::now()) })
     }
 
     /// From https://www.trongrid.io/creditCosts.
@@ -97,10 +101,13 @@ impl Credits {
         }
     }
 
+    /// Wait until the credits of this request are free. Before the request, so that a cheap one right before an
+    /// expensive one does not count into the same second.
     async fn turn(&self, path: &str) {
         let mut next = self.next.lock().await;
-        tokio::time::sleep_until(*next).await;
-        *next = tokio::time::Instant::now() + Duration::from_secs_f64(Self::cost(path) / self.per_second);
+        let start = (*next).max(tokio::time::Instant::now()) + Duration::from_secs_f64(Self::cost(path) / self.per_second);
+        tokio::time::sleep_until(start).await;
+        *next = start;
     }
 
     async fn pause(&self, time: Duration) {
@@ -147,7 +154,7 @@ impl TronDriver {
     /// network than the mode's (see `check_genesis`).
     pub async fn connect(url: &str, master_seed: Option<&str>, testnet: bool, confirmations_required: i32) -> Result<Self> {
         let (base_url, api_key) = crate::chains::registry::split_api_key(url);
-        let credits = Credits::of(&base_url, api_key.is_some());
+        let credits = Credits::of(&base_url, api_key.is_some(), master_seed.is_some());
         let mut d = Self {
             client: reqwest::Client::builder().timeout(Duration::from_secs(20)).build().map_err(|e| Error::Internal(e.to_string()))?,
             base_url,
@@ -1161,12 +1168,39 @@ mod tests {
         assert_eq!(secs(StatusCode::OK, r#"{"Error":"contract does not exist"}"#), None);
     }
 
+    /// Above its limit, TronGrid refuses every request of a key for up to a minute. The API process and the worker connect
+    /// at the same time after a restart, and later the worker looks at many payments while the API process probes the node.
+    /// Without a key, the two can meet once while they connect: that pause is short, and the driver waits for it.
+    #[tokio::test(start_paused = true)]
+    async fn both_processes_together_keep_the_limit_of_trongrid() {
+        for (has_key, limit) in [(true, 500.0), (false, 300.0)] {
+            let sent = Mutex::new(Vec::new());
+            let run = |worker: bool, later: &'static str| {
+                let sent = &sent;
+                async move {
+                    let c = Credits::of("https://api.trongrid.io", has_key, worker).unwrap();
+                    let connect = ["/wallet/getblockbynum", "/wallet/getnowblock", "/v1/accounts/T/transactions/trc20"];
+                    for path in connect.into_iter().filter(|_| has_key).chain([later; 20]) {
+                        c.turn(path).await;
+                        sent.lock().unwrap().push((tokio::time::Instant::now(), Credits::cost(path)));
+                    }
+                }
+            };
+            tokio::join!(run(true, "/v1/accounts/T/transactions/trc20"), run(false, "/wallet/getnowblock"));
+            let sent = sent.into_inner().unwrap();
+            for (from, _) in &sent {
+                let second: f64 =
+                    sent.iter().filter(|(t, _)| t >= from && t.duration_since(*from).as_millis() < 1000).map(|(_, c)| c).sum();
+                assert!(second < limit, "{second} credits in one second, and the limit is {limit} (key: {has_key})");
+            }
+        }
+    }
+
     #[tokio::test]
     async fn requests_to_trongrid_keep_its_limit() {
-        assert!(Credits::of("http://127.0.0.1:9090", false).is_none() && Credits::of("https://trongrid.io.example.com", true).is_none());
-        assert!(Credits::of("https://api.trongrid.io", false).unwrap().per_second < 300.0);
-        let mut c = Credits::of("https://nile.trongrid.io", true).unwrap();
-        assert!(c.per_second < 500.0);
+        assert!(Credits::of("http://127.0.0.1:9090", false, true).is_none());
+        assert!(Credits::of("https://trongrid.io.example.com", true, true).is_none());
+        let mut c = Credits::of("https://nile.trongrid.io", true, true).unwrap();
         // The same, a hundred times faster.
         c.per_second *= 100.0;
         let start = Instant::now();
