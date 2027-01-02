@@ -197,7 +197,8 @@ impl TronDriver {
 
     /// Send a request in its turn, and again after the pause that the node asks for.
     async fn send(&self, path: &str, request: impl Fn(String) -> reqwest::RequestBuilder) -> Result<(reqwest::StatusCode, String)> {
-        let failed = |e: reqwest::Error| Error::Driver(format!("tron {path}: {e}"));
+        // The URL of a node can hold an API key.
+        let failed = |e: reqwest::Error| Error::Driver(format!("tron {path}: {}", e.without_url()));
         for attempt in 0.. {
             if let Some(c) = &self.credits {
                 c.turn(path).await;
@@ -1088,6 +1089,13 @@ mod tests {
             heights: Default::default(),
             blocks: Mutex::new(HashMap::new()),
         }
+    }
+
+    #[tokio::test]
+    async fn errors_do_not_show_the_node_url() {
+        let d = TronDriver { base_url: "http://127.0.0.1:1/node-key".into(), ..driver(None) };
+        let e = d.rpc("/wallet/getnowblock", json!({})).await.unwrap_err().to_string();
+        assert!(e.contains("tron /wallet/getnowblock") && !e.contains("node-key"), "{e}");
     }
 
     #[tokio::test]

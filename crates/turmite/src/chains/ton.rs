@@ -107,11 +107,12 @@ impl TonDriver {
                 }
                 Ok(r) => r,
                 Err(e) => {
-                    last = e.to_string();
+                    // The URL of a node can hold an API key.
+                    last = e.without_url().to_string();
                     continue;
                 }
             };
-            let v: Value = resp.json().await.map_err(|e| Error::Driver(format!("ton {method} decode: {e}")))?;
+            let v: Value = resp.json().await.map_err(|e| Error::Driver(format!("ton {method} decode: {}", e.without_url())))?;
             if v.get("ok").and_then(Value::as_bool) != Some(true) {
                 return Err(Error::Driver(format!("ton {method}: {v}")));
             }
@@ -483,6 +484,13 @@ mod tests {
             testnet: true,
             confirmations_required: 1,
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn errors_do_not_show_the_node_url() {
+        let d = TonDriver { base_url: "http://127.0.0.1:1/node-key".into(), ..driver() };
+        let e = d.get("getMasterchainInfo", &[]).await.unwrap_err().to_string();
+        assert!(e.contains("ton getMasterchainInfo") && !e.contains("node-key"), "{e}");
     }
 
     #[tokio::test]

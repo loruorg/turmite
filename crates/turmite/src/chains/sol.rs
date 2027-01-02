@@ -105,8 +105,10 @@ impl SolDriver {
 
     async fn rpc(&self, method: &str, params: Value) -> Result<Value> {
         let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
-        let resp = self.client.post(&self.rpc_url).json(&body).send().await.map_err(|e| Error::Driver(format!("solana {method}: {e}")))?;
-        let v: Value = resp.json().await.map_err(|e| Error::Driver(format!("solana {method}: {e}")))?;
+        // The URL of a node can hold an API key.
+        let failed = |e: reqwest::Error| Error::Driver(format!("solana {method}: {}", e.without_url()));
+        let resp = self.client.post(&self.rpc_url).json(&body).send().await.map_err(failed)?;
+        let v: Value = resp.json().await.map_err(failed)?;
         if let Some(err) = v.get("error").filter(|e| !e.is_null()) {
             return Err(Error::Driver(format!("solana {method}: {err}")));
         }
@@ -818,6 +820,13 @@ mod tests {
             token_programs: Mutex::new(HashMap::new()),
             deltas: Mutex::new(HashMap::new()),
         }
+    }
+
+    #[tokio::test]
+    async fn errors_do_not_show_the_node_url() {
+        let d = SolDriver { rpc_url: "http://127.0.0.1:1/?api-key=node-key".into(), ..driver(None) };
+        let e = d.rpc("getHealth", json!([])).await.unwrap_err().to_string();
+        assert!(e.contains("solana getHealth") && !e.contains("node-key"), "{e}");
     }
 
     #[tokio::test]

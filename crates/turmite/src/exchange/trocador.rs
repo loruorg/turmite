@@ -161,7 +161,8 @@ impl Trocador {
             .timeout(std::time::Duration::from_secs(30))
             .send()
             .await
-            .map_err(|e| Error::Unavailable(format!("exchange {method}: {e}")))?;
+            // The query has the addresses of the customer and the secret of the webhook.
+            .map_err(|e| Error::Unavailable(format!("exchange {method}: {}", e.without_url())))?;
         let status = resp.status();
         let body: Value = resp.json().await.unwrap_or(Value::Null);
         if !status.is_success() {
@@ -271,6 +272,13 @@ impl Trocador {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[tokio::test]
+    async fn errors_do_not_show_the_query() {
+        let client = Trocador::with_base(reqwest::Client::new(), "http://127.0.0.1:1", "");
+        let e = client.get("new_trade", &[("webhook_key", "hook-key".into())]).await.unwrap_err().to_string();
+        assert!(e.contains("exchange new_trade") && !e.contains("hook-key"), "{e}");
+    }
 
     #[test]
     fn parses_trades_in_both_shapes() {
