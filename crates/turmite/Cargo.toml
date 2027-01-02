@@ -3,7 +3,7 @@ name = "turmite"
 description = "Self-hosted crypto payment gateway"
 edition = "2024"
 license = "MIT"
-version = "0.8.4"
+version = "0.8.5"
 repository = "https://github.com/turmitehq/turmite"
 homepage = "https://turmite.com"
 

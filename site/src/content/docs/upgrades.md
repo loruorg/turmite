@@ -52,7 +52,7 @@ sudo docker compose logs --since 10m worker
 ## Upgrade by hand
 
 1. Take a dump: `sudo /opt/turmite/backup.sh`.
-2. Set the new version in `/opt/turmite/.env`, for example `TURMITE_VERSION=0.8.4`. Docker Compose reads the image tag from this variable.
+2. Set the new version in `/opt/turmite/.env`, for example `TURMITE_VERSION=0.8.5`. Docker Compose reads the image tag from this variable.
 3. Pull the image and restart the services:
 
    ```bash
