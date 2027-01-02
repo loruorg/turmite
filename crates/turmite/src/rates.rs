@@ -204,7 +204,7 @@ impl RateProvider for LiveRates {
             return Ok(Decimal::ONE);
         }
         if vs.is_empty() || !vs.bytes().all(|b| b.is_ascii_alphanumeric()) {
-            return Err(Error::Rate(format!("no currency `{vs}`")));
+            return Err(Error::BadRequest("The price currency is not a currency code, such as `usd`.".into()));
         }
         match self.prices(&vs).await.get(id) {
             Some(Ok(p)) => Ok(*p),
@@ -284,6 +284,15 @@ mod tests {
 
     fn d(s: &str) -> Decimal {
         s.parse().unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_price_currency_that_is_no_code_is_the_callers_mistake() {
+        let live = LiveRates::with_bases("http://127.0.0.1:1", "http://127.0.0.1:1");
+        for vs in ["", "usd'", "usd&precision=2", "http://127.0.0.1/"] {
+            let e = live.price("bitcoin", vs).await.unwrap_err();
+            assert!(matches!(e, Error::BadRequest(_)), "{vs}: {e}");
+        }
     }
 
     #[test]
