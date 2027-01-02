@@ -253,7 +253,7 @@ function build(doc: Json): ApiModel {
 /** Markdown version of the reference, for the .md page and llms-full.txt. */
 export function apiMarkdown(api: ApiModel | null): string {
   if (!api) return '';
-  const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n+/g, ' ');
+  const esc = (s: string) => s.replace(/[\\|]/g, '\\$&').replace(/\n+/g, ' ');
   let md = '';
   for (const g of api.groups) {
     md += `\n## ${g.name}\n\n`;
