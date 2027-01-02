@@ -56,6 +56,13 @@ interface RequestSpec {
   token?: string | undefined;
 }
 
+/** A loop, because the time of a regular expression grows with the square of the number of slashes. */
+function withoutEndSlashes(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}
+
 export class Turmite {
   readonly baseUrl: string;
   readonly #apiKey: string | undefined;
@@ -65,7 +72,7 @@ export class Turmite {
 
   constructor(options: TurmiteOptions) {
     if (!options?.baseUrl) throw new TypeError('baseUrl is required');
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    this.baseUrl = withoutEndSlashes(options.baseUrl);
     this.#apiKey = options.apiKey;
     const f = options.fetch ?? (globalThis.fetch as FetchLike | undefined);
     if (!f) throw new TypeError('No fetch available. Pass the fetch option.');

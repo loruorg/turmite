@@ -28,6 +28,16 @@ describe('Turmite client', () => {
     assert.equal(m.calls[0].init.headers.authorization, undefined);
   });
 
+  it('removes the slashes at the end of the base URL in linear time', () => {
+    const base = (baseUrl) => client(mock(), { baseUrl }).baseUrl;
+    assert.equal(base('https://shop.example/pay///'), 'https://shop.example/pay');
+    assert.equal(base('///'), '');
+    const long = `https://shop.example${'/'.repeat(200_000)}pay`;
+    const start = performance.now();
+    assert.equal(base(long), long);
+    assert.ok(performance.now() - start < 1000);
+  });
+
   it('maps every method to its path', async () => {
     const m = mock();
     const t = client(m);
